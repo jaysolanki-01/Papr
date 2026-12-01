@@ -1,0 +1,65 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
+
+interface ActionResult {
+  success: boolean;
+  error?: string;
+}
+
+export async function updateProfile(formData: FormData): Promise<ActionResult> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  const fullName = formData.get("full_name") as string;
+  const phone = formData.get("phone") as string | null;
+
+  if (!fullName) {
+    return { success: false, error: "Full name is required." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      full_name: fullName,
+      phone: phone || null,
+    })
+    .eq("id", profile.id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/settings/profile");
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+export async function updatePassword(formData: FormData): Promise<ActionResult> {
+  await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  const newPassword = formData.get("new_password") as string;
+  const confirmPassword = formData.get("confirm_password") as string;
+
+  if (!newPassword || newPassword.length < 8) {
+    return {
+      success: false,
+      error: "Password must be at least 8 characters.",
+    };
+  }
+
+  if (newPassword !== confirmPassword) {
+    return { success: false, error: "Passwords do not match." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true };
+}

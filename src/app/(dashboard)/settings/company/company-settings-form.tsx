@@ -1,0 +1,453 @@
+"use client";
+
+import { useState } from "react";
+import {
+  updateCompanyDetails,
+  updateCompanySettings,
+} from "@/app/actions/company";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { INDIAN_STATES } from "@/lib/utils/constants";
+import type { Company, CompanySettings } from "@/types";
+
+function StatusMessage({
+  success,
+  error,
+}: {
+  success: boolean;
+  error: string | null;
+}) {
+  if (success) {
+    return <p className="text-sm text-green-600 dark:text-green-400">Saved successfully.</p>;
+  }
+  if (error) {
+    return <p className="text-sm text-destructive">{error}</p>;
+  }
+  return null;
+}
+
+export function CompanySettingsForm({
+  company,
+  settings,
+}: {
+  company: Company;
+  settings: CompanySettings;
+}) {
+  return (
+    <Tabs defaultValue="details">
+      <TabsList>
+        <TabsTrigger value="details">Company Details</TabsTrigger>
+        <TabsTrigger value="banking">Banking</TabsTrigger>
+        <TabsTrigger value="documents">Documents</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="details" className="mt-4">
+        <CompanyDetailsTab company={company} />
+      </TabsContent>
+
+      <TabsContent value="banking" className="mt-4">
+        <BankingTab settings={settings} />
+      </TabsContent>
+
+      <TabsContent value="documents" className="mt-4">
+        <DocumentsTab settings={settings} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function CompanyDetailsTab({ company }: { company: Company }) {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setSuccess(false);
+    setError(null);
+
+    const result = await updateCompanyDetails(new FormData(e.currentTarget));
+    setLoading(false);
+
+    if (result.success) {
+      setSuccess(true);
+    } else {
+      setError(result.error ?? "Failed to save.");
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <h2 className="text-lg font-medium">Company Information</h2>
+        <p className="text-sm text-muted-foreground">
+          Basic details about your company. These appear on invoices and proposals.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="name">Company Name *</Label>
+              <Input id="name" name="name" defaultValue={company.name} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                defaultValue={company.email ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone</Label>
+              <Input
+                id="phone"
+                name="phone"
+                defaultValue={company.phone ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="website">Website</Label>
+              <Input
+                id="website"
+                name="website"
+                defaultValue={company.website ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="gstin">GSTIN</Label>
+              <Input
+                id="gstin"
+                name="gstin"
+                defaultValue={company.gstin ?? ""}
+                placeholder="e.g. 24AABCU9603R1ZP"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pan">PAN</Label>
+              <Input
+                id="pan"
+                name="pan"
+                defaultValue={company.pan ?? ""}
+                placeholder="e.g. AABCU9603R"
+              />
+            </div>
+          </div>
+
+          <hr className="border-border" />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="address_line1">Address Line 1</Label>
+              <Input
+                id="address_line1"
+                name="address_line1"
+                defaultValue={company.address_line1 ?? ""}
+              />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="address_line2">Address Line 2</Label>
+              <Input
+                id="address_line2"
+                name="address_line2"
+                defaultValue={company.address_line2 ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="city">City</Label>
+              <Input
+                id="city"
+                name="city"
+                defaultValue={company.city ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="state">State</Label>
+              <select
+                id="state"
+                name="state"
+                defaultValue={company.state ?? ""}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                onChange={(e) => {
+                  const selected = INDIAN_STATES.find(
+                    (s) => s.name === e.target.value
+                  );
+                  const codeInput = document.getElementById(
+                    "state_code"
+                  ) as HTMLInputElement;
+                  if (codeInput && selected) {
+                    codeInput.value = selected.code;
+                  }
+                }}
+              >
+                <option value="">Select state</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s.code} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="hidden"
+                id="state_code"
+                name="state_code"
+                defaultValue={company.state_code ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pincode">Pincode</Label>
+              <Input
+                id="pincode"
+                name="pincode"
+                defaultValue={company.pincode ?? ""}
+              />
+            </div>
+          </div>
+
+          <StatusMessage success={success} error={error} />
+
+          <Button type="submit" disabled={loading}>
+            {loading ? "Saving..." : "Save Company Details"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BankingTab({ settings }: { settings: CompanySettings }) {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setSuccess(false);
+    setError(null);
+
+    const formData = new FormData(e.currentTarget);
+    formData.set("invoice_prefix", settings.invoice_prefix);
+    formData.set("proposal_prefix", settings.proposal_prefix);
+
+    const result = await updateCompanySettings(formData);
+    setLoading(false);
+
+    if (result.success) {
+      setSuccess(true);
+    } else {
+      setError(result.error ?? "Failed to save.");
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <h2 className="text-lg font-medium">Banking Details</h2>
+        <p className="text-sm text-muted-foreground">
+          Bank account details that appear on invoices for payments.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="bank_name">Bank Name</Label>
+              <Input
+                id="bank_name"
+                name="bank_name"
+                defaultValue={settings.bank_name ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bank_account_name">Account Holder Name</Label>
+              <Input
+                id="bank_account_name"
+                name="bank_account_name"
+                defaultValue={settings.bank_account_name ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bank_account_number">Account Number</Label>
+              <Input
+                id="bank_account_number"
+                name="bank_account_number"
+                defaultValue={settings.bank_account_number ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bank_ifsc">IFSC Code</Label>
+              <Input
+                id="bank_ifsc"
+                name="bank_ifsc"
+                defaultValue={settings.bank_ifsc ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bank_branch">Branch</Label>
+              <Input
+                id="bank_branch"
+                name="bank_branch"
+                defaultValue={settings.bank_branch ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bank_upi_id">UPI ID</Label>
+              <Input
+                id="bank_upi_id"
+                name="bank_upi_id"
+                defaultValue={settings.bank_upi_id ?? ""}
+                placeholder="e.g. yourname@bankname"
+              />
+            </div>
+          </div>
+
+          <hr className="border-border" />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="authorized_signatory_name">
+                Authorized Signatory Name
+              </Label>
+              <Input
+                id="authorized_signatory_name"
+                name="authorized_signatory_name"
+                defaultValue={settings.authorized_signatory_name ?? ""}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="authorized_signatory_title">
+                Authorized Signatory Title
+              </Label>
+              <Input
+                id="authorized_signatory_title"
+                name="authorized_signatory_title"
+                defaultValue={settings.authorized_signatory_title ?? ""}
+                placeholder="e.g. Director"
+              />
+            </div>
+          </div>
+
+          <StatusMessage success={success} error={error} />
+
+          <Button type="submit" disabled={loading}>
+            {loading ? "Saving..." : "Save Banking Details"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DocumentsTab({ settings }: { settings: CompanySettings }) {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setSuccess(false);
+    setError(null);
+
+    const result = await updateCompanySettings(new FormData(e.currentTarget));
+    setLoading(false);
+
+    if (result.success) {
+      setSuccess(true);
+    } else {
+      setError(result.error ?? "Failed to save.");
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <h2 className="text-lg font-medium">Document Settings</h2>
+        <p className="text-sm text-muted-foreground">
+          Prefixes, default terms, and notes for invoices and proposals.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="invoice_prefix">Invoice Prefix *</Label>
+              <Input
+                id="invoice_prefix"
+                name="invoice_prefix"
+                defaultValue={settings.invoice_prefix}
+                required
+                placeholder="e.g. SPL"
+              />
+              <p className="text-xs text-muted-foreground">
+                Format: SPL/26-27/001
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="proposal_prefix">Proposal Prefix *</Label>
+              <Input
+                id="proposal_prefix"
+                name="proposal_prefix"
+                defaultValue={settings.proposal_prefix}
+                required
+                placeholder="e.g. SAR/PROP"
+              />
+              <p className="text-xs text-muted-foreground">
+                Format: SAR/PROP/26-27/001
+              </p>
+            </div>
+          </div>
+
+          <hr className="border-border" />
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="default_payment_terms">Default Payment Terms</Label>
+              <Textarea
+                id="default_payment_terms"
+                name="default_payment_terms"
+                defaultValue={settings.default_payment_terms ?? ""}
+                rows={3}
+                placeholder="e.g. Payment due within 30 days of invoice date."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="default_invoice_notes">Default Invoice Notes</Label>
+              <Textarea
+                id="default_invoice_notes"
+                name="default_invoice_notes"
+                defaultValue={settings.default_invoice_notes ?? ""}
+                rows={3}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="default_proposal_terms">
+                Default Proposal Terms & Conditions
+              </Label>
+              <Textarea
+                id="default_proposal_terms"
+                name="default_proposal_terms"
+                defaultValue={settings.default_proposal_terms ?? ""}
+                rows={3}
+              />
+            </div>
+          </div>
+
+          <StatusMessage success={success} error={error} />
+
+          <Button type="submit" disabled={loading}>
+            {loading ? "Saving..." : "Save Document Settings"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

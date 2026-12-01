@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Menu, Bell, Search } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -75,7 +76,12 @@ export function Header({ profile, onMenuClick, onSignOut }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onSignOut} className="text-destructive">
+            <DropdownMenuItem
+              render={<Link href="/settings/profile" />}
+            >
+              Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onSignOut} variant="destructive">
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
