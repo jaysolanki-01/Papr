@@ -1,6 +1,6 @@
 # Sarvopaya Business Management System — Project Status
 
-## Current Phase: Phase 1 — Foundation (Complete)
+## Current Phase: Phase 2 — Authentication and Permissions (In Progress)
 
 **Last updated**: 2026-12-01
 
@@ -12,7 +12,7 @@
 |-------|-------------|--------|
 | **Phase 0** | Project Audit and Planning | Complete |
 | **Phase 1** | Foundation (Next.js, Tailwind, shadcn/ui, Supabase, layout) | Complete |
-| Phase 2 | Authentication and Permissions | Pending |
+| **Phase 2** | Authentication and Permissions | **In Progress** |
 | Phase 3 | Dashboard and Navigation | Pending |
 | Phase 4 | Client Management | Pending |
 | Phase 5 | Service Catalogue | Pending |
@@ -85,6 +85,27 @@
 
 ---
 
+## Phase 2 Deliverables
+
+| Deliverable | Status |
+|-------------|--------|
+| Auth guard utilities (requirePermission, requireRole) | Done |
+| One-time /setup page (create company + owner) | Done |
+| Auth callback route for email verification | Done |
+| Server action: sign out | Done |
+| Server actions: company settings CRUD | Done |
+| Server actions: user management (invite, role, deactivate) | Done |
+| Server actions: profile update + password change | Done |
+| Company Settings page (details, banking, documents tabs) | Done |
+| User Management page (invite, list, deactivate) | Done |
+| Profile page (edit info, change password) | Done |
+| Settings index with role-filtered nav cards | Done |
+| Auth trigger migration (00003) | Done — awaiting SQL execution |
+| TypeScript compiles with zero errors | Done |
+| Production build passes | Done |
+
+---
+
 ## Next Step
 
-**Awaiting Owner approval of Phase 1 before starting Phase 2 (Authentication and Permissions).**
+**Run migration `00003_auth_trigger.sql` in Supabase SQL Editor, then visit `/setup` to create the owner account.**
