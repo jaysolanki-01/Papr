@@ -1,6 +1,6 @@
 # Sarvopaya Business Management System — Project Status
 
-## Current Phase: Phase 8 — Payment Management (Complete)
+## Current Phase: Phase 9 — Expenses and Reports (Complete)
 
 **Last updated**: 2026-12-02
 
@@ -19,7 +19,7 @@
 | **Phase 6** | Proposal Management | **Complete** |
 | **Phase 7** | Invoice Management | **Complete** |
 | **Phase 8** | Payment Management | **Complete** |
-| Phase 9 | Expenses and Reports | Pending |
+| **Phase 9** | Expenses and Reports | **Complete** |
 | Phase 10 | Testing and Deployment | Pending |
 
 ---
@@ -249,6 +249,37 @@
 
 ---
 
+## Phase 9 Deliverables
+
+| Deliverable | Status |
+|-------------|--------|
+| Server actions: list, get, create, update expenses | Done |
+| Server actions: archive/unarchive expense toggle | Done |
+| Server actions: financial report aggregation with date range | Done |
+| Expense categories from EXPENSE_CATEGORIES constant | Done |
+| FormData pattern for simple expense CRUD | Done |
+| Rupees-to-paise conversion on server | Done |
+| GST amount tracking for input tax credit (ITC) | Done |
+| Expenses list page with search, category filter, running total | Done |
+| New expense page with form (details, amount, notes) | Done |
+| Expense detail page with amount, category, vendor, payment method | Done |
+| Edit expense page with pre-filled form | Done |
+| Archive/restore expense button on detail page | Done |
+| Financial reports page with date range picker | Done |
+| Revenue breakdown: invoiced, collected, outstanding, overdue | Done |
+| Expenses by category with count and totals | Done |
+| Proposals summary by status with values | Done |
+| Payments summary by method with counts | Done |
+| Net income calculation (revenue minus expenses) | Done |
+| GST claimable (ITC) total in report | Done |
+| Default date range: current financial year to today | Done |
+| Reports page requires reports:full permission | Done |
+| Role-based access (expenses:manage, expenses:view, reports:full) | Done |
+| TypeScript compiles with zero errors | Done |
+| Production build passes | Done |
+
+---
+
 ## Next Step
 
-**Phase 9: Expenses and Reports — Track business expenses and generate financial reports.**
+**Phase 10: Testing and Deployment — End-to-end testing, security audit, and production deployment.**
