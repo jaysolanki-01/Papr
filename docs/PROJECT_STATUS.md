@@ -1,6 +1,6 @@
 # Sarvopaya Business Management System — Project Status
 
-## Current Phase: Phase 7 — Invoice Management (Complete)
+## Current Phase: Phase 8 — Payment Management (Complete)
 
 **Last updated**: 2026-12-02
 
@@ -18,7 +18,7 @@
 | **Phase 5** | Service Catalogue | **Complete** |
 | **Phase 6** | Proposal Management | **Complete** |
 | **Phase 7** | Invoice Management | **Complete** |
-| Phase 8 | Payment Management | Pending |
+| **Phase 8** | Payment Management | **Complete** |
 | Phase 9 | Expenses and Reports | Pending |
 | Phase 10 | Testing and Deployment | Pending |
 
@@ -225,6 +225,30 @@
 
 ---
 
+## Phase 8 Deliverables
+
+| Deliverable | Status |
+|-------------|--------|
+| Server actions: list, get, record, delete payments | Done |
+| Server actions: get payable invoices (issued/partially_paid/overdue) | Done |
+| Server actions: get payments for specific invoice | Done |
+| Payment records invoice balance (amount_paid, outstanding) on invoice | Done |
+| Invoice status auto-transition: issued → partially_paid → paid | Done |
+| Delete payment reverses invoice balance and status | Done |
+| Overpayment guard (amount cannot exceed outstanding) | Done |
+| Payment methods: UPI, bank transfer, cash, cheque, other | Done |
+| Transaction ID and bank reference tracking | Done |
+| Payment list page with search, method filter | Done |
+| Record payment page with invoice selector and outstanding display | Done |
+| "Pay full outstanding" quick-fill button | Done |
+| Payment detail page with amount, method, references, invoice link | Done |
+| Delete payment with confirmation dialog and balance reversal | Done |
+| Role-based access (payments:record, payments:view) | Done |
+| TypeScript compiles with zero errors | Done |
+| Production build passes | Done |
+
+---
+
 ## Next Step
 
-**Phase 8: Payment Management — Record, track, and reconcile payments against invoices.**
+**Phase 9: Expenses and Reports — Track business expenses and generate financial reports.**

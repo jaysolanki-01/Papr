@@ -1,0 +1,140 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Search, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/calculations/money";
+import { formatDate } from "@/lib/utils/dates";
+import type { PaymentWithRelations } from "@/app/actions/payments";
+
+const methodLabels: Record<string, string> = {
+  bank_transfer: "Bank Transfer",
+  upi: "UPI",
+  cash: "Cash",
+  cheque: "Cheque",
+  other: "Other",
+};
+
+interface PaymentListProps {
+  payments: PaymentWithRelations[];
+  canRecord: boolean;
+}
+
+export function PaymentList({ payments, canRecord }: PaymentListProps) {
+  const [search, setSearch] = useState("");
+  const [methodFilter, setMethodFilter] = useState<string>("all");
+
+  const filtered = payments.filter((p) => {
+    if (methodFilter !== "all" && p.payment_method !== methodFilter) return false;
+
+    if (search) {
+      const term = search.toLowerCase();
+      return (
+        (p.client?.[0]?.client_name?.toLowerCase().includes(term) ?? false) ||
+        (p.invoice?.[0]?.invoice_number?.toLowerCase().includes(term) ?? false) ||
+        (p.transaction_id?.toLowerCase().includes(term) ?? false)
+      );
+    }
+
+    return true;
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search payments..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+            className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+          >
+            <option value="all">All methods</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="upi">UPI</option>
+            <option value="cash">Cash</option>
+            <option value="cheque">Cheque</option>
+            <option value="other">Other</option>
+          </select>
+          {canRecord && (
+            <Button size="sm" render={<Link href="/payments/new" />}>
+              <Plus className="mr-1 h-4 w-4" />
+              Record Payment
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            {search || methodFilter !== "all" ? (
+              <p>No payments match your filters.</p>
+            ) : (
+              <>
+                <p>No payments recorded yet.</p>
+                {canRecord && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={<Link href="/payments/new" />}
+                  >
+                    Record your first payment
+                  </Button>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((payment) => (
+            <Link
+              key={payment.id}
+              href={`/payments/${payment.id}`}
+              className="flex items-center justify-between rounded-md border border-border p-4 transition-colors hover:bg-muted/50"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-medium">
+                    {payment.client?.[0]?.client_name ?? "Unknown Client"}
+                  </p>
+                  <Badge variant="outline" className="shrink-0">
+                    {methodLabels[payment.payment_method] ?? payment.payment_method}
+                  </Badge>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {payment.invoice?.[0]?.invoice_number ?? "No invoice"}
+                  {" · "}
+                  {formatDate(payment.payment_date)}
+                  {payment.transaction_id && ` · ${payment.transaction_id}`}
+                </p>
+              </div>
+              <div className="ml-4 text-right">
+                <p className="text-sm font-medium text-green-600 dark:text-green-400">
+                  +{formatCurrency(payment.amount_paise)}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        {filtered.length} payment{filtered.length !== 1 ? "s" : ""}
+      </p>
+    </div>
+  );
+}
