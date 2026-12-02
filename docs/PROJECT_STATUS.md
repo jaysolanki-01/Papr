@@ -1,6 +1,6 @@
 # Sarvopaya Business Management System — Project Status
 
-## Current Phase: Phase 5 — Service Catalogue (Complete)
+## Current Phase: Phase 6 — Proposal Management (Complete)
 
 **Last updated**: 2026-12-02
 
@@ -16,7 +16,7 @@
 | **Phase 3** | Dashboard and Navigation | Complete |
 | **Phase 4** | Client Management | Complete |
 | **Phase 5** | Service Catalogue | **Complete** |
-| Phase 6 | Proposal Management | Pending |
+| **Phase 6** | Proposal Management | **Complete** |
 | Phase 7 | Invoice Management | Pending |
 | Phase 8 | Payment Management | Pending |
 | Phase 9 | Expenses and Reports | Pending |
@@ -165,6 +165,36 @@
 
 ---
 
+## Phase 6 Deliverables
+
+| Deliverable | Status |
+|-------------|--------|
+| Server actions: list, get, create, update proposals | Done |
+| Server actions: submit, approve, reject, request changes | Done |
+| Server actions: mark sent, mark accepted, cancel | Done |
+| Server-side financial recalculation (paise arithmetic) | Done |
+| Owner-only approval workflow (non-negotiable) | Done |
+| Atomic proposal numbering via generate_document_number RPC | Done |
+| Proposal list page with search, status filter, status badges | Done |
+| New proposal page with dynamic line items form | Done |
+| Service dropdown auto-fill (name, unit, rate, tax, HSN/SAC) | Done |
+| Per-item: quantity, unit, rate, discount %, tax %, optional flag | Done |
+| Live subtotal/discount/tax/grand total calculation | Done |
+| Discount type (percentage/fixed) with discount value | Done |
+| Additional details: scope, deliverables, timeline, payment terms, T&C, notes | Done |
+| Proposal detail page with line items table and financial summary | Done |
+| Changes requested / rejection reason display cards | Done |
+| Edit proposal page (draft/changes_requested only) | Done |
+| Approval workflow action buttons (submit, approve, reject, request changes) | Done |
+| Mark as Sent / Mark as Accepted status transitions | Done |
+| Cancel Proposal (owner only) | Done |
+| Role-based access throughout (create, edit, submit, approve, mark_sent) | Done |
+| Sidebar logo integration (Image component for full/icon logos) | Done |
+| TypeScript compiles with zero errors | Done |
+| Production build passes | Done |
+
+---
+
 ## Next Step
 
-**Phase 6: Proposal Management — Create, edit, approve, and track proposals with line items.**
+**Phase 7: Invoice Management — Generate, track, and manage GST-compliant invoices.**
