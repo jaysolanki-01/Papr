@@ -1,6 +1,6 @@
 # Sarvopaya Business Management System — Project Status
 
-## Current Phase: Phase 6 — Proposal Management (Complete)
+## Current Phase: Phase 7 — Invoice Management (Complete)
 
 **Last updated**: 2026-12-02
 
@@ -17,7 +17,7 @@
 | **Phase 4** | Client Management | Complete |
 | **Phase 5** | Service Catalogue | **Complete** |
 | **Phase 6** | Proposal Management | **Complete** |
-| Phase 7 | Invoice Management | Pending |
+| **Phase 7** | Invoice Management | **Complete** |
 | Phase 8 | Payment Management | Pending |
 | Phase 9 | Expenses and Reports | Pending |
 | Phase 10 | Testing and Deployment | Pending |
@@ -195,6 +195,36 @@
 
 ---
 
+## Phase 7 Deliverables
+
+| Deliverable | Status |
+|-------------|--------|
+| Server actions: list, get, create, update invoices | Done |
+| Server actions: issue invoice (atomic numbering via RPC) | Done |
+| Server actions: cancel invoice (with reason, payment guard) | Done |
+| Server-side financial recalculation (paise arithmetic) | Done |
+| GST support: CGST/SGST split (intrastate) vs IGST (interstate) | Done |
+| Client snapshot on invoice (name, address, GSTIN frozen at creation) | Done |
+| Supplier GSTIN fetched from company settings | Done |
+| Place of supply with Indian state dropdown | Done |
+| Invoice types: standard, advance, partial, final | Done |
+| Invoice list page with search, status filter, outstanding amounts | Done |
+| New invoice page with dynamic line items form | Done |
+| Per-item: description, HSN/SAC, quantity, unit, rate, discount %, tax % | Done |
+| Live subtotal/discount/tax/grand total calculation | Done |
+| Invoice detail page with line items table, GST breakdown, payment status | Done |
+| Billing address snapshot and GST details cards | Done |
+| Edit invoice page (draft only) | Done |
+| Issue/Cancel action buttons with permission checks | Done |
+| Cancel invoice dialog with reason and payment guard | Done |
+| Amount paid and outstanding tracking fields | Done |
+| Role-based access (create, edit_draft, issue, cancel, view) | Done |
+| Accepted proposals helper for future "invoice from proposal" flow | Done |
+| TypeScript compiles with zero errors | Done |
+| Production build passes | Done |
+
+---
+
 ## Next Step
 
-**Phase 7: Invoice Management — Generate, track, and manage GST-compliant invoices.**
+**Phase 8: Payment Management — Record, track, and reconcile payments against invoices.**

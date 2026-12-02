@@ -1,0 +1,509 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  getAuthenticatedProfile,
+  requirePermission,
+  requireRole,
+} from "@/lib/auth/guard";
+import { hasPermission } from "@/lib/permissions/roles";
+import {
+  rupeesToPaise,
+  calculatePercentage,
+  calculateTax,
+  calculateLineItemTotal,
+} from "@/lib/calculations/money";
+import type { Invoice, InvoiceItem, UserRole } from "@/types";
+
+export interface InvoiceWithClient extends Omit<Invoice, "client"> {
+  client: { client_name: string; company_name: string | null }[] | null;
+}
+
+export interface InvoiceLineItemInput {
+  description: string;
+  hsn_sac: string;
+  quantity: number;
+  unit: string;
+  rate: number;
+  discount_percent: number;
+  tax_percent: number;
+}
+
+function recalculateInvoiceItem(
+  item: InvoiceLineItemInput,
+  isInterstate: boolean
+) {
+  const ratePaise = rupeesToPaise(item.rate);
+  const { discountPaise, taxablePaise } = calculateLineItemTotal(
+    item.quantity,
+    ratePaise,
+    item.discount_percent
+  );
+  const { cgstPaise, sgstPaise, igstPaise, totalTaxPaise } = calculateTax(
+    taxablePaise,
+    item.tax_percent,
+    isInterstate
+  );
+  const totalPaise = taxablePaise + totalTaxPaise;
+  const halfRate = item.tax_percent / 2;
+
+  return {
+    rate_paise: ratePaise,
+    discount_amount_paise: discountPaise,
+    taxable_amount_paise: taxablePaise,
+    cgst_percent: isInterstate ? 0 : halfRate,
+    cgst_amount_paise: cgstPaise,
+    sgst_percent: isInterstate ? 0 : halfRate,
+    sgst_amount_paise: sgstPaise,
+    igst_percent: isInterstate ? item.tax_percent : 0,
+    igst_amount_paise: igstPaise,
+    total_tax_paise: totalTaxPaise,
+    total_paise: totalPaise,
+  };
+}
+
+function recalculateInvoiceTotals(
+  items: InvoiceLineItemInput[],
+  isInterstate: boolean,
+  discountAmountRupees: number
+) {
+  let subtotalPaise = 0;
+  let cgstPaise = 0;
+  let sgstPaise = 0;
+  let igstPaise = 0;
+  let totalTaxPaise = 0;
+
+  for (const item of items) {
+    const calc = recalculateInvoiceItem(item, isInterstate);
+    subtotalPaise += calc.taxable_amount_paise;
+    cgstPaise += calc.cgst_amount_paise;
+    sgstPaise += calc.sgst_amount_paise;
+    igstPaise += calc.igst_amount_paise;
+    totalTaxPaise += calc.total_tax_paise;
+  }
+
+  const discountAmountPaise = rupeesToPaise(discountAmountRupees);
+  const taxableAmountPaise = subtotalPaise - discountAmountPaise;
+  const grandTotalPaise = taxableAmountPaise + totalTaxPaise;
+
+  return {
+    subtotalPaise,
+    discountAmountPaise,
+    taxableAmountPaise,
+    cgstPaise,
+    sgstPaise,
+    igstPaise,
+    totalTaxPaise,
+    grandTotalPaise,
+  };
+}
+
+export async function getInvoices(options?: {
+  search?: string;
+  status?: string;
+}): Promise<InvoiceWithClient[]> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("invoices")
+    .select("*, client:clients(client_name, company_name)")
+    .eq("company_id", profile.company_id)
+    .order("created_at", { ascending: false });
+
+  if (options?.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  if (options?.search) {
+    const term = `%${options.search}%`;
+    query = query.or(
+      `invoice_number.ilike.${term},client_name_snapshot.ilike.${term}`
+    );
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error("Failed to load invoices");
+  }
+
+  return (data ?? []) as InvoiceWithClient[];
+}
+
+export async function getInvoice(id: string): Promise<InvoiceWithClient> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("invoices")
+    .select("*, client:clients(client_name, company_name)")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (error || !data) {
+    redirect("/invoices");
+  }
+
+  return data as InvoiceWithClient;
+}
+
+export async function getInvoiceItems(
+  invoiceId: string
+): Promise<InvoiceItem[]> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("invoice_items")
+    .select("*")
+    .eq("invoice_id", invoiceId)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    throw new Error("Failed to load invoice items");
+  }
+
+  return (data ?? []) as InvoiceItem[];
+}
+
+export async function createInvoice(formJson: string): Promise<{
+  error?: string;
+  id?: string;
+}> {
+  const profile = await requirePermission("invoices:create");
+  const supabase = await createClient();
+  const payload = JSON.parse(formJson);
+
+  const clientId: string = payload.client_id;
+  const items: InvoiceLineItemInput[] = payload.items;
+  const isInterstate: boolean = payload.is_interstate ?? false;
+  const isGstInvoice: boolean = payload.is_gst_invoice ?? false;
+
+  if (!clientId || !items || items.length === 0) {
+    return { error: "Client and at least one line item are required." };
+  }
+
+  const { data: client } = await supabase
+    .from("clients")
+    .select("client_name, billing_address, city, state, pincode, gstin")
+    .eq("id", clientId)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!client) {
+    return { error: "Client not found." };
+  }
+
+  const clientAddress = [
+    client.billing_address,
+    client.city,
+    client.state,
+    client.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  let supplierGstin: string | null = null;
+  let placeOfSupply: string | null = payload.place_of_supply || null;
+  if (isGstInvoice) {
+    const { data: company } = await supabase
+      .from("companies")
+      .select("gstin")
+      .eq("id", profile.company_id)
+      .single();
+    supplierGstin = company?.gstin ?? null;
+  }
+
+  const discountAmountRupees = Number(payload.discount_amount) || 0;
+  const totals = recalculateInvoiceTotals(
+    items,
+    isInterstate,
+    discountAmountRupees
+  );
+
+  const invoiceRow = {
+    company_id: profile.company_id,
+    client_id: clientId,
+    invoice_date: payload.invoice_date || new Date().toISOString().slice(0, 10),
+    due_date: payload.due_date || null,
+    invoice_type: payload.invoice_type || "standard",
+    proposal_id: payload.proposal_id || null,
+    is_gst_invoice: isGstInvoice,
+    client_name_snapshot: client.client_name,
+    client_address_snapshot: clientAddress || null,
+    client_gstin_snapshot: client.gstin || null,
+    supplier_gstin: supplierGstin,
+    place_of_supply: placeOfSupply,
+    is_interstate: isInterstate,
+    subtotal_paise: totals.subtotalPaise,
+    discount_amount_paise: totals.discountAmountPaise,
+    taxable_amount_paise: totals.taxableAmountPaise,
+    cgst_amount_paise: totals.cgstPaise,
+    sgst_amount_paise: totals.sgstPaise,
+    igst_amount_paise: totals.igstPaise,
+    total_tax_paise: totals.totalTaxPaise,
+    grand_total_paise: totals.grandTotalPaise,
+    amount_paid_paise: 0,
+    outstanding_paise: totals.grandTotalPaise,
+    payment_terms: payload.payment_terms || null,
+    notes: payload.notes || null,
+    status: "draft",
+    created_by: profile.id,
+  };
+
+  const { data: invoice, error: invoiceError } = await supabase
+    .from("invoices")
+    .insert(invoiceRow)
+    .select("id")
+    .single();
+
+  if (invoiceError || !invoice) {
+    return { error: invoiceError?.message ?? "Failed to create invoice." };
+  }
+
+  const itemRows = items.map((item, idx) => {
+    const calc = recalculateInvoiceItem(item, isInterstate);
+    return {
+      invoice_id: invoice.id,
+      sort_order: idx + 1,
+      description: item.description,
+      hsn_sac: item.hsn_sac || null,
+      quantity: item.quantity,
+      unit: item.unit,
+      ...calc,
+    };
+  });
+
+  const { error: itemsError } = await supabase
+    .from("invoice_items")
+    .insert(itemRows);
+
+  if (itemsError) {
+    return { error: itemsError.message };
+  }
+
+  revalidatePath("/invoices");
+  return { id: invoice.id };
+}
+
+export async function updateInvoice(
+  id: string,
+  formJson: string
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("invoices:edit_draft");
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from("invoices")
+    .select("status, company_id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!existing || existing.status !== "draft") {
+    return { error: "Only draft invoices can be edited." };
+  }
+
+  const payload = JSON.parse(formJson);
+  const items: InvoiceLineItemInput[] = payload.items;
+  const isInterstate: boolean = payload.is_interstate ?? false;
+  const isGstInvoice: boolean = payload.is_gst_invoice ?? false;
+
+  if (!items || items.length === 0) {
+    return { error: "At least one line item is required." };
+  }
+
+  let supplierGstin: string | null = null;
+  if (isGstInvoice) {
+    const { data: company } = await supabase
+      .from("companies")
+      .select("gstin")
+      .eq("id", profile.company_id)
+      .single();
+    supplierGstin = company?.gstin ?? null;
+  }
+
+  const discountAmountRupees = Number(payload.discount_amount) || 0;
+  const totals = recalculateInvoiceTotals(
+    items,
+    isInterstate,
+    discountAmountRupees
+  );
+
+  const updates = {
+    invoice_date: payload.invoice_date,
+    due_date: payload.due_date || null,
+    invoice_type: payload.invoice_type || "standard",
+    is_gst_invoice: isGstInvoice,
+    supplier_gstin: supplierGstin,
+    place_of_supply: payload.place_of_supply || null,
+    is_interstate: isInterstate,
+    subtotal_paise: totals.subtotalPaise,
+    discount_amount_paise: totals.discountAmountPaise,
+    taxable_amount_paise: totals.taxableAmountPaise,
+    cgst_amount_paise: totals.cgstPaise,
+    sgst_amount_paise: totals.sgstPaise,
+    igst_amount_paise: totals.igstPaise,
+    total_tax_paise: totals.totalTaxPaise,
+    grand_total_paise: totals.grandTotalPaise,
+    outstanding_paise: totals.grandTotalPaise,
+    payment_terms: payload.payment_terms || null,
+    notes: payload.notes || null,
+  };
+
+  const { error: updateError } = await supabase
+    .from("invoices")
+    .update(updates)
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  await supabase.from("invoice_items").delete().eq("invoice_id", id);
+
+  const itemRows = items.map((item, idx) => {
+    const calc = recalculateInvoiceItem(item, isInterstate);
+    return {
+      invoice_id: id,
+      sort_order: idx + 1,
+      description: item.description,
+      hsn_sac: item.hsn_sac || null,
+      quantity: item.quantity,
+      unit: item.unit,
+      ...calc,
+    };
+  });
+
+  const { error: itemsError } = await supabase
+    .from("invoice_items")
+    .insert(itemRows);
+
+  if (itemsError) {
+    return { error: itemsError.message };
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath(`/invoices/${id}`);
+  return {};
+}
+
+export async function issueInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("invoices:issue");
+  const supabase = await createClient();
+
+  const { data: invoice } = await supabase
+    .from("invoices")
+    .select("status, company_id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!invoice || invoice.status !== "draft") {
+    return { error: "Only draft invoices can be issued." };
+  }
+
+  const admin = createAdminClient();
+  const { data: numResult, error: numError } = await admin.rpc(
+    "generate_document_number",
+    {
+      p_company_id: profile.company_id,
+      p_document_type: "invoice",
+    }
+  );
+
+  if (numError || !numResult) {
+    return { error: "Failed to generate invoice number." };
+  }
+
+  const { error: updateError } = await supabase
+    .from("invoices")
+    .update({
+      status: "issued",
+      invoice_number: numResult,
+      issued_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath(`/invoices/${id}`);
+  return {};
+}
+
+export async function cancelInvoice(
+  id: string,
+  reason: string
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("invoices:cancel");
+  const supabase = await createClient();
+
+  const { data: invoice } = await supabase
+    .from("invoices")
+    .select("status, amount_paid_paise, company_id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!invoice) {
+    return { error: "Invoice not found." };
+  }
+
+  if (invoice.status === "cancelled") {
+    return { error: "Invoice is already cancelled." };
+  }
+
+  if (invoice.status === "paid") {
+    return { error: "Cannot cancel a fully paid invoice." };
+  }
+
+  if (invoice.amount_paid_paise > 0) {
+    return { error: "Cannot cancel an invoice with recorded payments. Reverse payments first." };
+  }
+
+  const { error: updateError } = await supabase
+    .from("invoices")
+    .update({
+      status: "cancelled",
+      cancelled_at: new Date().toISOString(),
+      cancellation_reason: reason || null,
+    })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath(`/invoices/${id}`);
+  return {};
+}
+
+export async function getAcceptedProposals(): Promise<
+  { id: string; project_title: string; proposal_number: string | null; client_id: string }[]
+> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("proposals")
+    .select("id, project_title, proposal_number, client_id")
+    .eq("company_id", profile.company_id)
+    .eq("status", "accepted")
+    .order("approved_at", { ascending: false });
+
+  return data ?? [];
+}

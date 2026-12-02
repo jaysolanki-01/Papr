@@ -1,0 +1,154 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Search, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/calculations/money";
+import { formatDate } from "@/lib/utils/dates";
+import type { InvoiceWithClient } from "@/app/actions/invoices";
+
+const statusColors: Record<
+  string,
+  "default" | "secondary" | "outline" | "destructive"
+> = {
+  draft: "secondary",
+  issued: "default",
+  partially_paid: "outline",
+  paid: "default",
+  overdue: "destructive",
+  cancelled: "destructive",
+};
+
+interface InvoiceListProps {
+  invoices: InvoiceWithClient[];
+  canCreate: boolean;
+}
+
+export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const filtered = invoices.filter((inv) => {
+    if (statusFilter !== "all" && inv.status !== statusFilter) return false;
+
+    if (search) {
+      const term = search.toLowerCase();
+      return (
+        (inv.invoice_number?.toLowerCase().includes(term) ?? false) ||
+        inv.client_name_snapshot.toLowerCase().includes(term)
+      );
+    }
+
+    return true;
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search invoices..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+          >
+            <option value="all">All statuses</option>
+            <option value="draft">Draft</option>
+            <option value="issued">Issued</option>
+            <option value="partially_paid">Partially Paid</option>
+            <option value="paid">Paid</option>
+            <option value="overdue">Overdue</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          {canCreate && (
+            <Button size="sm" render={<Link href="/invoices/new" />}>
+              <Plus className="mr-1 h-4 w-4" />
+              New Invoice
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            {search || statusFilter !== "all" ? (
+              <p>No invoices match your filters.</p>
+            ) : (
+              <>
+                <p>No invoices yet.</p>
+                {canCreate && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={<Link href="/invoices/new" />}
+                  >
+                    Create your first invoice
+                  </Button>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((inv) => (
+            <Link
+              key={inv.id}
+              href={`/invoices/${inv.id}`}
+              className="flex items-center justify-between rounded-md border border-border p-4 transition-colors hover:bg-muted/50"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-medium">
+                    {inv.invoice_number ?? "Draft Invoice"}
+                  </p>
+                  <Badge
+                    variant={statusColors[inv.status] ?? "secondary"}
+                    className="shrink-0"
+                  >
+                    {inv.status.replace(/_/g, " ")}
+                  </Badge>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {inv.client_name_snapshot}
+                  {" · "}
+                  {formatDate(inv.invoice_date)}
+                  {inv.is_gst_invoice && " · GST"}
+                </p>
+              </div>
+              <div className="ml-4 text-right">
+                <p className="text-sm font-medium">
+                  {formatCurrency(inv.grand_total_paise)}
+                </p>
+                {inv.outstanding_paise > 0 &&
+                  inv.status !== "draft" &&
+                  inv.status !== "cancelled" && (
+                    <p className="text-xs text-muted-foreground">
+                      Due: {formatCurrency(inv.outstanding_paise)}
+                    </p>
+                  )}
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        {filtered.length} invoice{filtered.length !== 1 ? "s" : ""}
+      </p>
+    </div>
+  );
+}
