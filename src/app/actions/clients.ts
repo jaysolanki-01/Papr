@@ -1,0 +1,228 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import {
+  getAuthenticatedProfile,
+  requirePermission,
+} from "@/lib/auth/guard";
+import { hasPermission } from "@/lib/permissions/roles";
+import type { Client, UserRole } from "@/types";
+
+export async function getClients(options?: {
+  search?: string;
+  clientType?: string;
+  showArchived?: boolean;
+}): Promise<Client[]> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("clients")
+    .select("*")
+    .eq("company_id", profile.company_id)
+    .order("client_name", { ascending: true });
+
+  if (!options?.showArchived) {
+    query = query.eq("is_archived", false);
+  }
+
+  if (options?.clientType && options.clientType !== "all") {
+    query = query.eq("client_type", options.clientType);
+  }
+
+  if (options?.search) {
+    const term = `%${options.search}%`;
+    query = query.or(
+      `client_name.ilike.${term},company_name.ilike.${term},email.ilike.${term},phone.ilike.${term}`
+    );
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error("Failed to load clients");
+  }
+
+  return data as Client[];
+}
+
+export async function getClient(id: string): Promise<Client> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("clients")
+    .select("*")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (error || !data) {
+    redirect("/clients");
+  }
+
+  return data as Client;
+}
+
+export async function createClientAction(
+  formData: FormData
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:create");
+  const supabase = await createClient();
+
+  const clientName = formData.get("client_name") as string;
+  if (!clientName?.trim()) {
+    return { error: "Client name is required." };
+  }
+
+  const { error } = await supabase.from("clients").insert({
+    company_id: profile.company_id,
+    client_name: clientName.trim(),
+    company_name: (formData.get("company_name") as string)?.trim() || null,
+    email: (formData.get("email") as string)?.trim() || null,
+    phone: (formData.get("phone") as string)?.trim() || null,
+    alternate_phone:
+      (formData.get("alternate_phone") as string)?.trim() || null,
+    website: (formData.get("website") as string)?.trim() || null,
+    gstin: (formData.get("gstin") as string)?.trim().toUpperCase() || null,
+    billing_address:
+      (formData.get("billing_address") as string)?.trim() || null,
+    shipping_address:
+      (formData.get("shipping_address") as string)?.trim() || null,
+    city: (formData.get("city") as string)?.trim() || null,
+    state: (formData.get("state") as string)?.trim() || null,
+    state_code: (formData.get("state_code") as string)?.trim() || null,
+    country: (formData.get("country") as string)?.trim() || "India",
+    pincode: (formData.get("pincode") as string)?.trim() || null,
+    client_type:
+      (formData.get("client_type") as string)?.trim() || null,
+    notes: (formData.get("notes") as string)?.trim() || null,
+    created_by: profile.id,
+  });
+
+  if (error) {
+    return { error: "Failed to create client. Please try again." };
+  }
+
+  revalidatePath("/clients");
+  redirect("/clients");
+}
+
+export async function updateClientAction(
+  id: string,
+  formData: FormData
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:edit");
+  const supabase = await createClient();
+
+  const clientName = formData.get("client_name") as string;
+  if (!clientName?.trim()) {
+    return { error: "Client name is required." };
+  }
+
+  const { error } = await supabase
+    .from("clients")
+    .update({
+      client_name: clientName.trim(),
+      company_name:
+        (formData.get("company_name") as string)?.trim() || null,
+      email: (formData.get("email") as string)?.trim() || null,
+      phone: (formData.get("phone") as string)?.trim() || null,
+      alternate_phone:
+        (formData.get("alternate_phone") as string)?.trim() || null,
+      website: (formData.get("website") as string)?.trim() || null,
+      gstin: (formData.get("gstin") as string)?.trim().toUpperCase() || null,
+      billing_address:
+        (formData.get("billing_address") as string)?.trim() || null,
+      shipping_address:
+        (formData.get("shipping_address") as string)?.trim() || null,
+      city: (formData.get("city") as string)?.trim() || null,
+      state: (formData.get("state") as string)?.trim() || null,
+      state_code: (formData.get("state_code") as string)?.trim() || null,
+      country: (formData.get("country") as string)?.trim() || "India",
+      pincode: (formData.get("pincode") as string)?.trim() || null,
+      client_type:
+        (formData.get("client_type") as string)?.trim() || null,
+      notes: (formData.get("notes") as string)?.trim() || null,
+    })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) {
+    return { error: "Failed to update client. Please try again." };
+  }
+
+  revalidatePath("/clients");
+  revalidatePath(`/clients/${id}`);
+  redirect(`/clients/${id}`);
+}
+
+export async function toggleClientArchive(
+  id: string,
+  archive: boolean
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:archive");
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("clients")
+    .update({ is_archived: archive })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) {
+    return { error: `Failed to ${archive ? "archive" : "restore"} client.` };
+  }
+
+  revalidatePath("/clients");
+  revalidatePath(`/clients/${id}`);
+  return {};
+}
+
+export async function getClientStats(clientId: string): Promise<{
+  proposalCount: number;
+  invoiceCount: number;
+  totalInvoicedPaise: number;
+  totalPaidPaise: number;
+}> {
+  const profile = await getAuthenticatedProfile();
+  const role = profile.role as UserRole;
+  const supabase = await createClient();
+
+  const [proposalsResult, invoicesResult] = await Promise.all([
+    supabase
+      .from("proposals")
+      .select("*", { count: "exact", head: true })
+      .eq("company_id", profile.company_id)
+      .eq("client_id", clientId),
+    supabase
+      .from("invoices")
+      .select("grand_total_paise, outstanding_paise")
+      .eq("company_id", profile.company_id)
+      .eq("client_id", clientId)
+      .neq("status", "cancelled"),
+  ]);
+
+  const totalInvoicedPaise = (invoicesResult.data ?? []).reduce(
+    (sum, inv) => sum + (inv.grand_total_paise ?? 0),
+    0
+  );
+
+  const totalOutstanding = (invoicesResult.data ?? []).reduce(
+    (sum, inv) => sum + (inv.outstanding_paise ?? 0),
+    0
+  );
+
+  return {
+    proposalCount: proposalsResult.count ?? 0,
+    invoiceCount: invoicesResult.data?.length ?? 0,
+    totalInvoicedPaise: hasPermission(role, "dashboard:view_financial")
+      ? totalInvoicedPaise
+      : 0,
+    totalPaidPaise: hasPermission(role, "dashboard:view_financial")
+      ? totalInvoicedPaise - totalOutstanding
+      : 0,
+  };
+}
