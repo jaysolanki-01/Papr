@@ -1,13 +1,168 @@
-export default function SecuritySettingsPage() {
+import { connection } from "next/server";
+import Link from "next/link";
+import { Shield, KeyRound, Users, Clock } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { requirePermission } from "@/lib/auth/guard";
+import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/utils/dates";
+
+export const instant = false;
+
+export default async function SecuritySettingsPage() {
+  await connection();
+  const profile = await requirePermission("settings:company");
+  const supabase = await createClient();
+
+  const { data: teamMembers } = await supabase
+    .from("profiles")
+    .select("id, full_name, role, is_active, created_at")
+    .eq("company_id", profile.company_id)
+    .order("created_at", { ascending: true });
+
+  const members = teamMembers ?? [];
+  const activeCount = members.filter((m) => m.is_active).length;
+  const inactiveCount = members.filter((m) => !m.is_active).length;
+
+  const roleCounts = members.reduce(
+    (acc, m) => {
+      if (m.is_active) {
+        acc[m.role] = (acc[m.role] || 0) + 1;
+      }
+      return acc;
+    },
+    {} as Record<string, number>
+  );
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Security</h1>
-        <p className="text-sm text-muted-foreground">Account and security settings.</p>
+        <p className="text-sm text-muted-foreground">
+          Account overview and security information.
+        </p>
       </div>
-      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-border">
-        <p className="text-muted-foreground">Coming in Phase 2</p>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardContent className="flex items-start gap-3 p-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Active Users</p>
+              <p className="text-lg font-semibold">{activeCount}</p>
+              {inactiveCount > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {inactiveCount} deactivated
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-start gap-3 p-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <Shield className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Roles in Use</p>
+              <div className="mt-1 space-y-0.5">
+                {Object.entries(roleCounts).map(([role, count]) => (
+                  <p key={role} className="text-sm">
+                    <span className="capitalize">{role}</span>:{" "}
+                    <span className="font-medium">{count}</span>
+                  </p>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-start gap-3 p-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Your Account</p>
+              <p className="text-sm font-medium">{profile.full_name}</p>
+              <p className="text-xs text-muted-foreground capitalize">
+                {profile.role} · joined {formatDate(profile.created_at)}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Security Actions</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="flex items-center gap-3">
+              <KeyRound className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Change Password</p>
+                <p className="text-xs text-muted-foreground">
+                  Update your account password from your profile settings.
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/settings/profile" />}
+            >
+              Go to Profile
+            </Button>
+          </div>
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="flex items-center gap-3">
+              <Users className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Manage Team</p>
+                <p className="text-xs text-muted-foreground">
+                  Invite or deactivate users and manage role assignments.
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/settings/users" />}
+            >
+              Manage Users
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Security Policies</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>
+            All data is scoped to your company via Row Level Security (RLS)
+            policies on every table.
+          </p>
+          <p>
+            Only the owner can approve proposals. Role-based access controls
+            restrict all actions.
+          </p>
+          <p>
+            Financial calculations are performed server-side — browser-submitted
+            totals are never trusted.
+          </p>
+          <p>
+            Service-role keys are used exclusively on the server. No sensitive
+            credentials reach the browser.
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }
