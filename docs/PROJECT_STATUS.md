@@ -1,6 +1,6 @@
 # Sarvopaya Business Management System — Project Status
 
-## Current Phase: Phase 4 — Client Management (Complete)
+## Current Phase: Phase 5 — Service Catalogue (Complete)
 
 **Last updated**: 2026-12-02
 
@@ -14,8 +14,8 @@
 | **Phase 1** | Foundation (Next.js, Tailwind, shadcn/ui, Supabase, layout) | Complete |
 | **Phase 2** | Authentication and Permissions | Complete |
 | **Phase 3** | Dashboard and Navigation | Complete |
-| **Phase 4** | Client Management | **Complete** |
-| Phase 5 | Service Catalogue | Pending |
+| **Phase 4** | Client Management | Complete |
+| **Phase 5** | Service Catalogue | **Complete** |
 | Phase 6 | Proposal Management | Pending |
 | Phase 7 | Invoice Management | Pending |
 | Phase 8 | Payment Management | Pending |
@@ -145,6 +145,26 @@
 
 ---
 
+## Phase 5 Deliverables
+
+| Deliverable | Status |
+|-------------|--------|
+| Server actions: list, get, create, update, toggle active | Done |
+| Rate parsing (rupees to paise conversion, server-side) | Done |
+| Services list page with search, category filter, active/inactive toggle | Done |
+| Services table with name, category, billing unit, rate, tax columns | Done |
+| New service page with form (details + pricing cards) | Done |
+| Edit service page with pre-filled form | Done |
+| SERVICE_CATEGORIES and BILLING_UNITS from constants | Done |
+| COMMON_TAX_RATES dropdown (0%, 5%, 12%, 18%, 28%) | Done |
+| HSN/SAC code field for GST compliance | Done |
+| Role-based access (services:manage, services:view) | Done |
+| Activate/deactivate services from action menu | Done |
+| TypeScript compiles with zero errors | Done |
+| Production build passes | Done |
+
+---
+
 ## Next Step
 
-**Phase 5: Service Catalogue — CRUD for services with categories, pricing, and billing units.**
+**Phase 6: Proposal Management — Create, edit, approve, and track proposals with line items.**
