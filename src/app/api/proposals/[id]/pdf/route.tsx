@@ -16,7 +16,7 @@ export async function GET(
     const [proposalRes, itemsRes, companyRes, settingsRes] = await Promise.all([
       supabase
         .from("proposals")
-        .select("*, client:clients(client_name)")
+        .select("*, client:clients(client_name, email, phone, gstin, billing_address, city, state, pincode)")
         .eq("id", id)
         .eq("company_id", profile.company_id)
         .single(),
@@ -41,12 +41,34 @@ export async function GET(
       return new Response("Not found", { status: 404 });
     }
 
-    const proposal = proposalRes.data as Proposal & { client: { client_name: string }[] };
-    const clientName = proposal.client?.[0]?.client_name ?? "Unknown Client";
+    type ClientJoin = {
+      client_name: string;
+      email: string | null;
+      phone: string | null;
+      gstin: string | null;
+      billing_address: string | null;
+      city: string | null;
+      state: string | null;
+      pincode: string | null;
+    };
+
+    const proposal = proposalRes.data as Proposal & { client: ClientJoin[] };
+    const client = proposal.client?.[0];
+    const clientName = client?.client_name ?? "Unknown Client";
+    const clientAddress = client
+      ? [client.billing_address, client.city, client.state, client.pincode].filter(Boolean).join(", ")
+      : null;
 
     const buffer = await renderToBuffer(
       <ProposalPdf
-        proposal={{ ...proposal, client_name: clientName }}
+        proposal={{
+          ...proposal,
+          client_name: clientName,
+          client_email: client?.email ?? null,
+          client_phone: client?.phone ?? null,
+          client_gstin: client?.gstin ?? null,
+          client_address: clientAddress,
+        }}
         items={(itemsRes.data ?? []) as ProposalItem[]}
         company={companyRes.data as Company}
         settings={settingsRes.data as CompanySettings}

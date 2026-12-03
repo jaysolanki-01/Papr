@@ -79,3 +79,13 @@ export const BILLING_UNITS = [
 ] as const;
 
 export const COMMON_TAX_RATES = [0, 5, 12, 18, 28] as const;
+
+export const HSN_CODES = [
+  { code: "998361", description: "Digital marketing and advertising services" },
+  { code: "998314", description: "Website, software and mobile application development" },
+  { code: "998313", description: "IT consultancy and support services" },
+  { code: "998312", description: "Business consultancy services" },
+  { code: "998391", description: "Graphic designing and specialty design services" },
+  { code: "998315", description: "Website hosting and cloud infrastructure services" },
+  { code: "998397", description: "Brand promotion services" },
+] as const;

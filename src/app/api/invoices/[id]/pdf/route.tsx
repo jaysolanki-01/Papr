@@ -43,12 +43,21 @@ export async function GET(
 
     const invoice = invoiceRes.data as Invoice;
 
+    const clientRes = await supabase
+      .from("clients")
+      .select("phone, email")
+      .eq("id", invoice.client_id)
+      .eq("company_id", profile.company_id)
+      .single();
+
     const buffer = await renderToBuffer(
       <InvoicePdf
         invoice={invoice}
         items={(itemsRes.data ?? []) as InvoiceItem[]}
         company={companyRes.data as Company}
         settings={settingsRes.data as CompanySettings}
+        clientPhone={clientRes.data?.phone ?? null}
+        clientEmail={clientRes.data?.email ?? null}
       />
     );
 
