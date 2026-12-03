@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { MobileNav } from "./mobile-nav";
+import { RouteProgress } from "@/components/ui/route-progress";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/types";
@@ -28,6 +29,7 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
 
   return (
     <TooltipProvider delay={0}>
+      <RouteProgress />
       <div className="relative min-h-screen">
         <div className="hidden lg:block">
           <Sidebar
@@ -54,7 +56,7 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
             onMenuClick={() => setMobileNavOpen(true)}
             onSignOut={handleSignOut}
           />
-          <main className="flex-1 p-4 lg:p-6">{children}</main>
+          <main className="flex-1 p-4 lg:p-6 animate-in fade-in slide-in-from-bottom-1 duration-300 fill-mode-both">{children}</main>
         </div>
       </div>
     </TooltipProvider>
