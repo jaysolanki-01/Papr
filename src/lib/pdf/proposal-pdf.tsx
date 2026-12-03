@@ -6,10 +6,16 @@ import {
   Image,
   StyleSheet,
 } from "@react-pdf/renderer";
+import fs from "fs";
+import path from "path";
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
-const LOGO_SRC = process.cwd() + "/public/sarvopaya-logo.png";
+let LOGO_SRC = "";
+try {
+  const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
+  LOGO_SRC = `data:image/png;base64,${buf.toString("base64")}`;
+} catch { /* logo will be hidden if file missing */ }
 
 const RED = "#C0392B";
 const BLACK = "#1a1a1a";
@@ -106,7 +112,7 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
         <View style={s.header}>
           <View style={{ maxWidth: 320 }}>
             <View style={s.logoWrap}>
-              <Image src={LOGO_SRC} style={s.logo} />
+              {LOGO_SRC ? <Image src={LOGO_SRC} style={s.logo} /> : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", letterSpacing: 2 }}>SARVOPAYA</Text>}
             </View>
             <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold", fontSize: 8 }]}>{company.name}</Text>
             {addr1 ? <Text style={s.companyLine}>{addr1}</Text> : null}
