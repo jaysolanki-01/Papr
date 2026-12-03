@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAuthenticatedProfile,
   requirePermission,
@@ -411,8 +410,7 @@ export async function issueInvoice(
     return { error: "Only draft invoices can be issued." };
   }
 
-  const admin = createAdminClient();
-  const { data: numResult, error: numError } = await admin.rpc(
+  const { data: numResult, error: numError } = await supabase.rpc(
     "generate_document_number",
     {
       p_company_id: profile.company_id,
