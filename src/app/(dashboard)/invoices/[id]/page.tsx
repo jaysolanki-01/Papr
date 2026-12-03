@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import Link from "next/link";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,16 +81,26 @@ export default async function InvoiceDetailsPage({
             </p>
           </div>
         </div>
-        {canEdit && (
+        <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            render={<Link href={`/invoices/${id}/edit`} />}
+            render={<a href={`/api/invoices/${id}/pdf`} download />}
           >
-            <Pencil className="mr-1 h-4 w-4" />
-            Edit
+            <Download className="mr-1 h-4 w-4" />
+            PDF
           </Button>
-        )}
+          {canEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href={`/invoices/${id}/edit`} />}
+            >
+              <Pencil className="mr-1 h-4 w-4" />
+              Edit
+            </Button>
+          )}
+        </div>
       </div>
 
       <InvoiceActions

@@ -1,0 +1,68 @@
+import { renderToBuffer } from "@react-pdf/renderer";
+import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
+import { InvoicePdf } from "@/lib/pdf/invoice-pdf";
+import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const profile = await getAuthenticatedProfile();
+    const supabase = await createClient();
+
+    const [invoiceRes, itemsRes, companyRes, settingsRes] = await Promise.all([
+      supabase
+        .from("invoices")
+        .select("*")
+        .eq("id", id)
+        .eq("company_id", profile.company_id)
+        .single(),
+      supabase
+        .from("invoice_items")
+        .select("*")
+        .eq("invoice_id", id)
+        .order("sort_order"),
+      supabase
+        .from("companies")
+        .select("*")
+        .eq("id", profile.company_id)
+        .single(),
+      supabase
+        .from("company_settings")
+        .select("*")
+        .eq("company_id", profile.company_id)
+        .single(),
+    ]);
+
+    if (!invoiceRes.data || !companyRes.data || !settingsRes.data) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    const invoice = invoiceRes.data as Invoice;
+
+    const buffer = await renderToBuffer(
+      <InvoicePdf
+        invoice={invoice}
+        items={(itemsRes.data ?? []) as InvoiceItem[]}
+        company={companyRes.data as Company}
+        settings={settingsRes.data as CompanySettings}
+      />
+    );
+
+    const filename = invoice.invoice_number
+      ? `${invoice.invoice_number.replace(/\//g, "-")}.pdf`
+      : `Invoice-Draft-${id.slice(0, 8)}.pdf`;
+
+    return new Response(new Uint8Array(buffer), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+    });
+  } catch {
+    return new Response("Failed to generate PDF", { status: 500 });
+  }
+}
