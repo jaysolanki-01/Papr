@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,9 +19,6 @@ import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, InvoiceStatus } from "@/types";
-
-export const instant = false;
-
 const statusColors: Record<
   string,
   "default" | "secondary" | "outline" | "destructive"
@@ -40,7 +36,6 @@ export default async function InvoiceDetailsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   const profile = await getAuthenticatedProfile();

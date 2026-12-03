@@ -1,18 +1,14 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { getClient, updateClientAction } from "@/app/actions/clients";
 import { ClientForm } from "@/components/clients/client-form";
 
-export const instant = false;
-
 export default async function EditClientPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   await requirePermission("clients:edit");

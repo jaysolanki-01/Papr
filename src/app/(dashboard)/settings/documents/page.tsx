@@ -1,11 +1,7 @@
-import { connection } from "next/server";
 import { getCompanyWithSettings } from "@/app/actions/company";
 import { DocumentSettingsForm } from "@/components/settings/document-settings-form";
 
-export const instant = false;
-
 export default async function DocumentSettingsPage() {
-  await connection();
   const { settings } = await getCompanyWithSettings();
 
   if (!settings) {

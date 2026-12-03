@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -8,14 +7,11 @@ import { getClients } from "@/app/actions/clients";
 import { InvoiceForm } from "@/components/invoices/invoice-form";
 import type { Invoice } from "@/types";
 
-export const instant = false;
-
 export default async function EditInvoicePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   await requirePermission("invoices:edit_draft");

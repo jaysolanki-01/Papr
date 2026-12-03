@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,14 +11,11 @@ import { formatDate } from "@/lib/utils/dates";
 import { ArchiveExpenseButton } from "@/components/expenses/archive-expense-button";
 import type { UserRole } from "@/types";
 
-export const instant = false;
-
 export default async function ExpenseDetailsPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   const profile = await getAuthenticatedProfile();

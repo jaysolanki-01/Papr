@@ -1,11 +1,12 @@
 "use server";
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Profile, UserRole } from "@/types";
 
-export async function getAuthenticatedProfile(): Promise<Profile> {
+export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -26,7 +27,7 @@ export async function getAuthenticatedProfile(): Promise<Profile> {
   }
 
   return profile as Profile;
-}
+});
 
 export async function requirePermission(
   permission: Parameters<typeof hasPermission>[1]

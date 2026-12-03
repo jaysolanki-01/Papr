@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Profile, UserRole } from "@/types";
 import { UserManagementPanel } from "./user-management-panel";
 
-export const instant = false;
-
 export default async function UserManagementPage() {
-  await connection();
   const supabase = await createClient();
 
   const {

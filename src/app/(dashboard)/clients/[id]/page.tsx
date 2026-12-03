@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -23,14 +22,11 @@ import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole } from "@/types";
 
-export const instant = false;
-
 export default async function ClientDetailsPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   const profile = await getAuthenticatedProfile();

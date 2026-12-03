@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
@@ -6,10 +5,7 @@ import { getClients } from "@/app/actions/clients";
 import { getServices } from "@/app/actions/services";
 import { ProposalForm } from "@/components/proposals/proposal-form";
 
-export const instant = false;
-
 export default async function NewProposalPage() {
-  await connection();
   await requirePermission("proposals:create");
 
   const [clients, services] = await Promise.all([
