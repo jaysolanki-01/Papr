@@ -3,63 +3,80 @@ import {
   Page,
   Text,
   View,
+  Image,
   StyleSheet,
 } from "@react-pdf/renderer";
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
+const LOGO_SRC = process.cwd() + "/public/sarvopaya-logo.png";
+
 const RED = "#C0392B";
 const BLACK = "#1a1a1a";
-const BORDER = "#94a3b8";
+const BORDER = "#cbd5e1";
+const TABLE_BORDER = "#94a3b8";
 const MUTED = "#64748b";
-const LIGHT_BG = "#f8fafc";
+const LIGHT = "#f8fafc";
 
 const s = StyleSheet.create({
-  page: { paddingBottom: 60, fontSize: 9, fontFamily: "Helvetica", color: BLACK },
-  accentBar: { height: 4, backgroundColor: RED },
-  header: { flexDirection: "row", justifyContent: "space-between", padding: 30, paddingBottom: 15 },
-  brandName: { fontSize: 20, fontFamily: "Helvetica-Bold", color: BLACK, letterSpacing: 2 },
-  companySubtitle: { fontSize: 8, color: MUTED, marginTop: 1 },
-  companyDetail: { fontSize: 8, color: "#475569", marginTop: 1.5 },
-  proposalTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: RED },
-  proposalNumber: { fontSize: 10, color: "#475569", marginTop: 3 },
-  proposalMeta: { fontSize: 8, color: "#475569", marginTop: 2 },
-  separatorAccent: { borderBottomWidth: 2, borderBottomColor: RED, marginHorizontal: 30 },
-  separator: { borderBottomWidth: 1, borderBottomColor: "#e2e8f0", marginHorizontal: 30 },
-  twoCol: { flexDirection: "row", paddingHorizontal: 30, paddingVertical: 12, gap: 30 },
-  halfCol: { flex: 1 },
-  sectionLabel: { fontSize: 8, fontFamily: "Helvetica-Bold", color: RED, marginBottom: 5, textTransform: "uppercase", letterSpacing: 1 },
-  sectionTitle: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 6, marginHorizontal: 30, color: BLACK },
+  page: { paddingBottom: 55, fontSize: 9, fontFamily: "Helvetica", color: BLACK },
+  bar: { height: 4, backgroundColor: RED },
+
+  header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 20, paddingBottom: 12 },
+  logoWrap: { marginBottom: 6 },
+  logo: { width: 140, height: 28 },
+  companyLine: { fontSize: 7.5, color: "#475569", marginTop: 1.5 },
+  titleWrap: { alignItems: "flex-end" },
+  title: { fontSize: 18, fontFamily: "Helvetica-Bold", color: RED },
+  docNo: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 4 },
+  meta: { fontSize: 8, color: "#475569", marginTop: 2 },
+
+  divider: { borderBottomWidth: 2, borderBottomColor: RED, marginHorizontal: 30 },
+  thinDiv: { borderBottomWidth: 0.5, borderBottomColor: BORDER, marginHorizontal: 30 },
+
+  cols: { flexDirection: "row", paddingHorizontal: 30, paddingVertical: 12, gap: 20 },
+  box: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 10 },
+  secLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: RED, textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 },
   bold: { fontFamily: "Helvetica-Bold" },
-  fieldLabel: { fontSize: 8, color: MUTED },
-  fieldValue: { fontSize: 9, marginTop: 1, marginBottom: 3 },
-  table: { marginHorizontal: 30, marginTop: 8, borderWidth: 0.5, borderColor: BORDER },
-  thRow: { flexDirection: "row", backgroundColor: RED },
-  tdRow: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER },
-  tdRowAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, backgroundColor: "#fafafa" },
-  th: { paddingVertical: 5, paddingHorizontal: 4, color: "white", fontFamily: "Helvetica-Bold", fontSize: 8 },
-  td: { paddingVertical: 5, paddingHorizontal: 4, fontSize: 9 },
-  right: { textAlign: "right" },
-  colSr: { width: 25 },
-  colService: { flex: 1 },
-  colHsn: { width: 55 },
-  colQty: { width: 40 },
-  colRate: { width: 65 },
-  colTax: { width: 45 },
-  colAmt: { width: 70 },
-  totalsWrap: { flexDirection: "row", justifyContent: "flex-end", marginHorizontal: 30, marginTop: 8 },
-  totalsBox: { width: 220 },
-  totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2, paddingHorizontal: 6 },
-  totLabel: { color: MUTED, fontSize: 9 },
-  totValue: { fontFamily: "Helvetica-Bold", fontSize: 9, textAlign: "right" },
-  grandRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, paddingHorizontal: 6, backgroundColor: RED, marginTop: 3 },
-  grandText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 10 },
-  wordsRow: { marginHorizontal: 30, marginTop: 8, padding: 6, backgroundColor: LIGHT_BG, borderRadius: 2 },
+  fieldLabel: { fontSize: 7.5, color: MUTED, marginTop: 4 },
+  fieldVal: { fontSize: 9, marginTop: 1 },
+
+  sectionTitle: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 6, marginHorizontal: 30, color: BLACK },
   textBlock: { marginHorizontal: 30, fontSize: 9, lineHeight: 1.5, marginBottom: 8 },
-  bottomSection: { flexDirection: "row", marginHorizontal: 30, marginTop: 15, gap: 30 },
+
+  table: { marginHorizontal: 30, marginTop: 8, borderWidth: 0.5, borderColor: TABLE_BORDER },
+  thRow: { flexDirection: "row", backgroundColor: RED },
+  tdRow: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: TABLE_BORDER },
+  tdRowAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: TABLE_BORDER, backgroundColor: "#fafafa" },
+  right: { textAlign: "right" },
+  hc: { paddingVertical: 6, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: "rgba(255,255,255,0.3)" },
+  hcEnd: { paddingVertical: 6, paddingHorizontal: 5 },
+  hText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 7.5 },
+  dc: { paddingVertical: 5, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: BORDER },
+  dcEnd: { paddingVertical: 5, paddingHorizontal: 5 },
+  cSr: { width: 25 },
+  cDesc: { flex: 1 },
+  cHsn: { width: 52 },
+  cQty: { width: 32 },
+  cRate: { width: 68 },
+  cTax: { width: 38 },
+  cAmt: { width: 78 },
+
+  totWrap: { flexDirection: "row", justifyContent: "flex-end", marginHorizontal: 30, marginTop: 8 },
+  totBox: { width: 230 },
+  totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2.5, paddingHorizontal: 8 },
+  totLabel: { color: MUTED, fontSize: 9 },
+  totVal: { fontFamily: "Helvetica-Bold", fontSize: 9, textAlign: "right" },
+  grandRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 8, backgroundColor: RED, marginTop: 4 },
+  grandText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 11 },
+
+  wordsRow: { marginHorizontal: 30, marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: LIGHT, borderRadius: 2 },
+
+  bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 15, gap: 20 },
   sigBox: { flex: 1, alignItems: "flex-end", justifyContent: "flex-end", paddingBottom: 5 },
-  sigLine: { width: 150, borderBottomWidth: 1, borderBottomColor: BLACK, marginBottom: 5, marginTop: 25 },
-  footer: { position: "absolute", bottom: 20, left: 30, right: 30, borderTopWidth: 0.5, borderTopColor: BORDER, paddingTop: 6, textAlign: "center", fontSize: 7, color: MUTED },
+  sigLine: { width: 150, borderBottomWidth: 1, borderBottomColor: BLACK, marginBottom: 4, marginTop: 20 },
+
+  footer: { position: "absolute", bottom: 16, left: 30, right: 30, borderTopWidth: 0.5, borderTopColor: BORDER, paddingTop: 5, textAlign: "center", fontSize: 7, color: MUTED },
 });
 
 interface ProposalPdfProps {
@@ -76,136 +93,141 @@ interface ProposalPdfProps {
 }
 
 export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfProps) {
-  const companyAddr = [company.address_line1, company.address_line2, company.city, company.state, company.pincode]
-    .filter(Boolean)
-    .join(", ");
+  const addr1 = company.address_line1 || "";
+  const addr2 = company.address_line2 || "";
+  const cityLine = [company.city, company.state].filter(Boolean).join(", ") + (company.pincode ? " - " + company.pincode : "");
 
   return (
     <Document>
       <Page size="A4" style={s.page}>
-        <View style={s.accentBar} />
+        <View style={s.bar} />
 
-        {/* Header */}
+        {/* ========== HEADER ========== */}
         <View style={s.header}>
-          <View>
-            <Text style={s.brandName}>SARVOPAYA</Text>
-            <Text style={s.companySubtitle}>{company.name}</Text>
-            {companyAddr && <Text style={s.companyDetail}>{companyAddr}</Text>}
-            {company.phone && <Text style={s.companyDetail}>Phone: {company.phone}</Text>}
-            {company.email && <Text style={s.companyDetail}>Email: {company.email}</Text>}
-            {company.gstin && <Text style={s.companyDetail}>GSTIN: {company.gstin}</Text>}
+          <View style={{ maxWidth: 320 }}>
+            <View style={s.logoWrap}>
+              <Image src={LOGO_SRC} style={s.logo} />
+            </View>
+            <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold", fontSize: 8 }]}>{company.name}</Text>
+            {addr1 ? <Text style={s.companyLine}>{addr1}</Text> : null}
+            {addr2 ? <Text style={s.companyLine}>{addr2}</Text> : null}
+            {cityLine.trim() ? <Text style={s.companyLine}>{cityLine}</Text> : null}
+            {company.phone ? <Text style={s.companyLine}>Phone: {company.phone}</Text> : null}
+            {company.email ? <Text style={s.companyLine}>Email: {company.email}</Text> : null}
+            {company.gstin ? <Text style={s.companyLine}>GSTIN: {company.gstin}</Text> : null}
           </View>
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={s.proposalTitle}>PROPOSAL</Text>
-            {proposal.proposal_number && (
-              <Text style={s.proposalNumber}>{proposal.proposal_number}</Text>
+
+          <View style={s.titleWrap}>
+            <Text style={s.title}>PROPOSAL</Text>
+            {proposal.proposal_number ? (
+              <Text style={s.docNo}>{proposal.proposal_number}</Text>
+            ) : (
+              <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
             )}
-            <Text style={s.proposalMeta}>Date: {fmtDate(proposal.proposal_date)}</Text>
-            {proposal.expiry_date && (
-              <Text style={s.proposalMeta}>Valid Until: {fmtDate(proposal.expiry_date)}</Text>
-            )}
+            <Text style={s.meta}>Date: {fmtDate(proposal.proposal_date)}</Text>
+            {proposal.expiry_date ? <Text style={s.meta}>Valid Until: {fmtDate(proposal.expiry_date)}</Text> : null}
           </View>
         </View>
 
-        <View style={s.separatorAccent} />
+        <View style={s.divider} />
 
-        {/* Client Details */}
-        <View style={s.twoCol}>
-          <View style={s.halfCol}>
-            <Text style={s.sectionLabel}>Prepared For</Text>
-            <Text style={[s.fieldValue, s.bold]}>{proposal.client_name}</Text>
-            {proposal.client_address && <Text style={s.fieldValue}>{proposal.client_address}</Text>}
-            {proposal.client_gstin && (
-              <View>
+        {/* ========== CLIENT + PROJECT ========== */}
+        <View style={s.cols}>
+          <View style={s.box}>
+            <Text style={s.secLabel}>Prepared For</Text>
+            <Text style={[s.bold, { fontSize: 10 }]}>{proposal.client_name}</Text>
+            {proposal.client_address ? (
+              <Text style={{ fontSize: 8.5, marginTop: 3, lineHeight: 1.4 }}>{proposal.client_address}</Text>
+            ) : null}
+            {proposal.client_gstin ? (
+              <View style={{ marginTop: 4 }}>
                 <Text style={s.fieldLabel}>GSTIN</Text>
-                <Text style={s.fieldValue}>{proposal.client_gstin}</Text>
+                <Text style={s.fieldVal}>{proposal.client_gstin}</Text>
               </View>
-            )}
-            {proposal.client_phone && (
+            ) : null}
+            {proposal.client_phone ? (
               <View>
                 <Text style={s.fieldLabel}>Mobile</Text>
-                <Text style={s.fieldValue}>{proposal.client_phone}</Text>
+                <Text style={s.fieldVal}>{proposal.client_phone}</Text>
               </View>
-            )}
-            {proposal.client_email && (
+            ) : null}
+            {proposal.client_email ? (
               <View>
                 <Text style={s.fieldLabel}>Email</Text>
-                <Text style={s.fieldValue}>{proposal.client_email}</Text>
+                <Text style={s.fieldVal}>{proposal.client_email}</Text>
               </View>
-            )}
+            ) : null}
           </View>
-          <View style={s.halfCol}>
-            <Text style={s.sectionLabel}>Project</Text>
-            <Text style={[s.fieldValue, s.bold]}>{proposal.project_title}</Text>
-            {proposal.project_description && (
-              <Text style={{ fontSize: 8, lineHeight: 1.4, color: "#475569" }}>
+
+          <View style={s.box}>
+            <Text style={s.secLabel}>Project</Text>
+            <Text style={[s.bold, { fontSize: 10 }]}>{proposal.project_title}</Text>
+            {proposal.project_description ? (
+              <Text style={{ fontSize: 8.5, lineHeight: 1.4, color: "#475569", marginTop: 3 }}>
                 {proposal.project_description}
               </Text>
-            )}
+            ) : null}
           </View>
         </View>
 
-        <View style={s.separator} />
-
-        {/* Pricing Table */}
+        {/* ========== PRICING TABLE ========== */}
         <Text style={s.sectionTitle}>Pricing</Text>
         <View style={s.table}>
           <View style={s.thRow}>
-            <View style={s.colSr}><Text style={s.th}>Sr.</Text></View>
-            <View style={s.colService}><Text style={s.th}>Service</Text></View>
-            <View style={s.colHsn}><Text style={s.th}>HSN/SAC</Text></View>
-            <View style={s.colQty}><Text style={[s.th, s.right]}>Qty</Text></View>
-            <View style={s.colRate}><Text style={[s.th, s.right]}>Rate</Text></View>
-            <View style={s.colTax}><Text style={[s.th, s.right]}>Tax %</Text></View>
-            <View style={s.colAmt}><Text style={[s.th, s.right]}>Amount</Text></View>
+            <View style={[s.hc, s.cSr]}><Text style={s.hText}>Sr.</Text></View>
+            <View style={[s.hc, s.cDesc]}><Text style={s.hText}>Service</Text></View>
+            <View style={[s.hc, s.cHsn]}><Text style={s.hText}>HSN/SAC</Text></View>
+            <View style={[s.hc, s.cQty]}><Text style={[s.hText, s.right]}>Qty</Text></View>
+            <View style={[s.hc, s.cRate]}><Text style={[s.hText, s.right]}>Rate</Text></View>
+            <View style={[s.hc, s.cTax]}><Text style={[s.hText, s.right]}>Tax</Text></View>
+            <View style={[s.hcEnd, s.cAmt]}><Text style={[s.hText, s.right]}>Amount</Text></View>
           </View>
           {items.map((item, i) => (
             <View key={item.id} style={i % 2 === 1 ? s.tdRowAlt : s.tdRow}>
-              <View style={s.colSr}><Text style={s.td}>{i + 1}</Text></View>
-              <View style={s.colService}>
-                <Text style={s.td}>
+              <View style={[s.dc, s.cSr]}><Text style={{ fontSize: 9, paddingLeft: 2 }}>{i + 1}</Text></View>
+              <View style={[s.dc, s.cDesc]}>
+                <Text style={{ fontSize: 9 }}>
                   {item.service_name}
                   {item.is_optional ? " (optional)" : ""}
                 </Text>
-                {item.description && (
-                  <Text style={{ fontSize: 7, color: MUTED, paddingHorizontal: 4 }}>{item.description}</Text>
-                )}
+                {item.description ? (
+                  <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>{item.description}</Text>
+                ) : null}
+                {item.unit && item.unit !== "unit" ? (
+                  <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>Unit: {item.unit}</Text>
+                ) : null}
               </View>
-              <View style={s.colHsn}><Text style={s.td}>{item.hsn_sac || "-"}</Text></View>
-              <View style={s.colQty}>
-                <Text style={[s.td, s.right]}>{item.quantity} {item.unit}</Text>
-              </View>
-              <View style={s.colRate}>
-                <Text style={[s.td, s.right]}>{fmtCurrency(item.rate_paise)}</Text>
-              </View>
-              <View style={s.colTax}>
-                <Text style={[s.td, s.right]}>{item.tax_percent}%</Text>
-              </View>
-              <View style={s.colAmt}>
-                <Text style={[s.td, s.right, s.bold]}>{fmtCurrency(item.total_paise)}</Text>
+              <View style={[s.dc, s.cHsn]}><Text style={{ fontSize: 8.5 }}>{item.hsn_sac || "-"}</Text></View>
+              <View style={[s.dc, s.cQty]}><Text style={[{ fontSize: 9 }, s.right]}>{item.quantity}</Text></View>
+              <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 9 }, s.right]}>{fmtCurrency(item.rate_paise)}</Text></View>
+              <View style={[s.dc, s.cTax]}><Text style={[{ fontSize: 9 }, s.right]}>{item.tax_percent}%</Text></View>
+              <View style={[s.dcEnd, s.cAmt]}>
+                <Text style={[{ fontSize: 9, fontFamily: "Helvetica-Bold" }, s.right]}>
+                  {fmtCurrency(item.total_paise)}
+                </Text>
               </View>
             </View>
           ))}
         </View>
 
-        {/* Totals */}
-        <View style={s.totalsWrap}>
-          <View style={s.totalsBox}>
+        {/* ========== TOTALS ========== */}
+        <View style={s.totWrap}>
+          <View style={s.totBox}>
             <View style={s.totRow}>
               <Text style={s.totLabel}>Subtotal</Text>
-              <Text style={s.totValue}>{fmtCurrency(proposal.subtotal_paise)}</Text>
+              <Text style={s.totVal}>{fmtCurrency(proposal.subtotal_paise)}</Text>
             </View>
-            {proposal.discount_amount_paise > 0 && (
+            {proposal.discount_amount_paise > 0 ? (
               <View style={s.totRow}>
                 <Text style={s.totLabel}>
                   Discount ({proposal.discount_type === "percentage" ? `${proposal.discount_value}%` : "fixed"})
                 </Text>
-                <Text style={s.totValue}>-{fmtCurrency(proposal.discount_amount_paise)}</Text>
+                <Text style={s.totVal}>-{fmtCurrency(proposal.discount_amount_paise)}</Text>
               </View>
-            )}
+            ) : null}
             <View style={s.totRow}>
               <Text style={s.totLabel}>Tax</Text>
-              <Text style={s.totValue}>{fmtCurrency(proposal.tax_amount_paise)}</Text>
+              <Text style={s.totVal}>{fmtCurrency(proposal.tax_amount_paise)}</Text>
             </View>
             <View style={s.grandRow}>
               <Text style={s.grandText}>Total</Text>
@@ -214,64 +236,64 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
           </View>
         </View>
 
-        {/* Amount in words */}
+        {/* ========== AMOUNT IN WORDS ========== */}
         <View style={s.wordsRow}>
-          <Text style={{ fontSize: 8, fontStyle: "italic" }}>
+          <Text style={{ fontSize: 8, fontStyle: "italic", color: "#475569" }}>
             Amount in words: {numberToWords(proposal.total_paise)}
           </Text>
         </View>
 
-        {/* Terms sections */}
-        {proposal.scope_of_work && (
+        {/* ========== CONTENT SECTIONS ========== */}
+        {proposal.scope_of_work ? (
           <>
             <Text style={s.sectionTitle}>Scope of Work</Text>
             <Text style={s.textBlock}>{proposal.scope_of_work}</Text>
           </>
-        )}
-        {proposal.deliverables && (
+        ) : null}
+        {proposal.deliverables ? (
           <>
             <Text style={s.sectionTitle}>Deliverables</Text>
             <Text style={s.textBlock}>{proposal.deliverables}</Text>
           </>
-        )}
-        {proposal.timeline && (
+        ) : null}
+        {proposal.timeline ? (
           <>
             <Text style={s.sectionTitle}>Timeline</Text>
             <Text style={s.textBlock}>{proposal.timeline}</Text>
           </>
-        )}
-        {proposal.payment_terms && (
+        ) : null}
+        {proposal.payment_terms ? (
           <>
             <Text style={s.sectionTitle}>Payment Terms</Text>
             <Text style={s.textBlock}>{proposal.payment_terms}</Text>
           </>
-        )}
-        {proposal.terms_and_conditions && (
+        ) : null}
+        {proposal.terms_and_conditions ? (
           <>
             <Text style={s.sectionTitle}>Terms & Conditions</Text>
             <Text style={s.textBlock}>{proposal.terms_and_conditions}</Text>
           </>
-        )}
+        ) : null}
 
-        {/* Signature */}
-        <View style={s.bottomSection}>
+        {/* ========== SIGNATURE ========== */}
+        <View style={s.bottom}>
           <View style={{ flex: 1 }} />
           <View style={s.sigBox}>
             <Text style={{ fontSize: 8, color: MUTED }}>For {company.name}</Text>
             <View style={s.sigLine} />
-            <Text style={{ fontSize: 8, color: MUTED, textAlign: "center" }}>Authorized Signatory</Text>
-            {settings.authorized_signatory_name && (
-              <Text style={[s.bold, { fontSize: 9, marginTop: 3 }]}>
+            <Text style={{ fontSize: 8, color: MUTED }}>Authorized Signatory</Text>
+            {settings.authorized_signatory_name ? (
+              <Text style={[s.bold, { fontSize: 9, marginTop: 4 }]}>
                 {settings.authorized_signatory_name}
               </Text>
-            )}
-            {settings.authorized_signatory_title && (
+            ) : null}
+            {settings.authorized_signatory_title ? (
               <Text style={{ fontSize: 8, color: MUTED }}>{settings.authorized_signatory_title}</Text>
-            )}
+            ) : null}
           </View>
         </View>
 
-        {/* Footer */}
+        {/* ========== FOOTER ========== */}
         <Text style={s.footer}>
           {company.name}
           {company.cin ? ` | CIN: ${company.cin}` : ""}
