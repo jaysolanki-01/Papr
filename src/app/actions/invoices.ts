@@ -402,7 +402,7 @@ export async function issueInvoice(
 
   const { data: invoice } = await supabase
     .from("invoices")
-    .select("status, company_id")
+    .select("status, company_id, invoice_date")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -417,6 +417,7 @@ export async function issueInvoice(
     {
       p_company_id: profile.company_id,
       p_document_type: "invoice",
+      p_date: invoice.invoice_date,
     }
   );
 
