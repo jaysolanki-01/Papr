@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -36,24 +35,18 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
       <div className="flex h-14 items-center border-b border-sidebar-border px-4">
         {!collapsed ? (
           <Link href="/dashboard" className="flex items-center gap-2">
-            <Image
-              src="/logo-full.png"
+            <img
+              src="/logo-full.jpg"
               alt="Papr"
-              width={150}
-              height={84}
-              className="h-9 w-auto"
-              priority
+              className="h-9 w-auto rounded"
             />
           </Link>
         ) : (
           <Link href="/dashboard" className="mx-auto">
-            <Image
+            <img
               src="/logo-icon.png"
               alt="Papr"
-              width={32}
-              height={32}
-              className="h-8 w-8 rounded-md"
-              priority
+              className="h-8 w-8 rounded"
             />
           </Link>
         )}
