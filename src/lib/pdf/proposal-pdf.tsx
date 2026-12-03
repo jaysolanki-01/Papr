@@ -13,8 +13,8 @@ import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
 let LOGO_SRC = "";
 try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.jpg"));
-  LOGO_SRC = `data:image/jpeg;base64,${buf.toString("base64")}`;
+  const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
+  LOGO_SRC = `data:image/png;base64,${buf.toString("base64")}`;
 } catch { /* logo will be hidden if file missing */ }
 
 let SIG_SRC = "";
@@ -36,7 +36,7 @@ const s = StyleSheet.create({
 
   header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 20, paddingBottom: 12 },
   logoWrap: { marginBottom: 6 },
-  logo: { width: 130, height: 73 },
+  logo: { width: 140, height: 28 },
   companyLine: { fontSize: 7.5, color: "#475569", marginTop: 1.5 },
   titleWrap: { alignItems: "flex-end" },
   title: { fontSize: 18, fontFamily: "Helvetica-Bold", color: RED },
@@ -118,7 +118,7 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
         <View style={s.header}>
           <View style={{ maxWidth: 320 }}>
             <View style={s.logoWrap}>
-              {LOGO_SRC ? <Image src={LOGO_SRC} style={s.logo} /> : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", letterSpacing: 2 }}>Papr</Text>}
+              {LOGO_SRC ? <Image src={LOGO_SRC} style={s.logo} /> : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", letterSpacing: 2 }}>SARVOPAYA</Text>}
             </View>
             <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold", fontSize: 8 }]}>{company.name}</Text>
             {addr1 ? <Text style={s.companyLine}>{addr1}</Text> : null}

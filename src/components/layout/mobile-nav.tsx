@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -30,12 +31,14 @@ export function MobileNav({ open, onClose, userRole }: MobileNavProps) {
       <SheetContent side="left" className="w-60 bg-sidebar p-0">
         <SheetHeader className="border-b border-sidebar-border px-4 py-3">
           <SheetTitle className="flex items-center gap-2 text-sidebar-foreground">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-sidebar-primary">
-              <span className="text-sm font-bold text-sidebar-primary-foreground">
-                S
-              </span>
-            </div>
-            Sarvopaya
+            <Image
+              src="/logo-icon.png"
+              alt="Papr"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-md"
+            />
+            Papr
           </SheetTitle>
         </SheetHeader>
         <nav className="space-y-1 p-2">

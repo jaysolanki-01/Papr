@@ -38,10 +38,10 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
           <Link href="/dashboard" className="flex items-center gap-2">
             <Image
               src="/logo-full.png"
-              alt="Sarvopaya"
+              alt="Papr"
               width={150}
-              height={32}
-              className="h-8 w-auto dark:invert"
+              height={84}
+              className="h-9 w-auto"
               priority
             />
           </Link>
@@ -49,10 +49,10 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
           <Link href="/dashboard" className="mx-auto">
             <Image
               src="/logo-icon.png"
-              alt="S"
+              alt="Papr"
               width={32}
               height={32}
-              className="h-8 w-8"
+              className="h-8 w-8 rounded-md"
               priority
             />
           </Link>
