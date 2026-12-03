@@ -17,6 +17,12 @@ try {
   LOGO_SRC = `data:image/png;base64,${buf.toString("base64")}`;
 } catch { /* logo will be hidden if file missing */ }
 
+let SIG_SRC = "";
+try {
+  const buf = fs.readFileSync(path.join(process.cwd(), "public", "signature.png"));
+  SIG_SRC = `data:image/png;base64,${buf.toString("base64")}`;
+} catch { /* signature will fall back to line */ }
+
 const RED = "#C0392B";
 const BLACK = "#1a1a1a";
 const BORDER = "#cbd5e1";
@@ -286,7 +292,7 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
           <View style={{ flex: 1 }} />
           <View style={s.sigBox}>
             <Text style={{ fontSize: 8, color: MUTED }}>For {company.name}</Text>
-            <View style={s.sigLine} />
+            {SIG_SRC ? <Image src={SIG_SRC} style={{ width: 100, height: 60, marginTop: 6, marginBottom: 4 }} /> : <View style={s.sigLine} />}
             <Text style={{ fontSize: 8, color: MUTED }}>Authorized Signatory</Text>
             {settings.authorized_signatory_name ? (
               <Text style={[s.bold, { fontSize: 9, marginTop: 4 }]}>
