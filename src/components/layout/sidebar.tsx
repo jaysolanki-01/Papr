@@ -32,13 +32,13 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
         collapsed ? "w-16" : "w-60"
       )}
     >
-      <div className="flex h-20 items-center border-b border-sidebar-border px-3">
+      <div className="flex h-24 items-center border-b border-sidebar-border px-3">
         {!collapsed ? (
           <Link href="/dashboard" className="flex items-center">
             <img
               src="/logo-full.png"
               alt="Papr"
-              className="h-16 w-auto"
+              className="h-20 w-auto"
             />
           </Link>
         ) : (
@@ -46,7 +46,7 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
             <img
               src="/logo-icon.png"
               alt="Papr"
-              className="h-8 w-8"
+              className="h-10 w-10"
             />
           </Link>
         )}
