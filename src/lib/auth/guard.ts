@@ -26,6 +26,10 @@ export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
     redirect("/login");
   }
 
+  if (!profile.is_active) {
+    redirect("/login");
+  }
+
   return profile as Profile;
 });
 
