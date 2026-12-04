@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/guard";
@@ -122,6 +122,7 @@ export async function updateUserRole(
   }
 
   revalidatePath("/settings/users");
+  updateTag(`profile:${userId}`);
   return { success: true };
 }
 
@@ -152,5 +153,6 @@ export async function toggleUserActive(
   }
 
   revalidatePath("/settings/users");
+  updateTag(`profile:${userId}`);
   return { success: true };
 }

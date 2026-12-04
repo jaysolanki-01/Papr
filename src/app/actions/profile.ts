@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 
@@ -34,6 +34,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
 
   revalidatePath("/settings/profile");
   revalidatePath("/", "layout");
+  updateTag(`profile:${profile.id}`);
   return { success: true };
 }
 
