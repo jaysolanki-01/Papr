@@ -51,7 +51,7 @@ export async function setupCompany(formData: FormData): Promise<SetupResult> {
       name: companyName,
       email,
       country: "India",
-      cin: "U73100GJ2026PTC185571",
+      cin: process.env.COMPANY_CIN ?? null,
     })
     .select("id")
     .single();

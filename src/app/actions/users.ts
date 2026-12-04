@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/guard";
@@ -57,10 +57,9 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "A user with this email already exists." };
   }
 
-  const tempPassword =
-    Math.random().toString(36).slice(2) +
-    Math.random().toString(36).slice(2).toUpperCase() +
-    "!1";
+  const array = new Uint8Array(24);
+  crypto.getRandomValues(array);
+  const tempPassword = Buffer.from(array).toString("base64url");
 
   const { data: authUser, error: authError } =
     await admin.auth.admin.createUser({
@@ -123,6 +122,7 @@ export async function updateUserRole(
   }
 
   revalidatePath("/settings/users");
+  updateTag(`profile:${userId}`);
   return { success: true };
 }
 
@@ -153,5 +153,6 @@ export async function toggleUserActive(
   }
 
   revalidatePath("/settings/users");
+  updateTag(`profile:${userId}`);
   return { success: true };
 }
