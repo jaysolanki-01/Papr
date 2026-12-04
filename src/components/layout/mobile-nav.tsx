@@ -33,7 +33,7 @@ export function MobileNav({ open, onClose, userRole }: MobileNavProps) {
             <img
               src="/logo-icon.png"
               alt="Papr"
-              className="h-8 w-8 rounded"
+              className="h-8 w-8"
             />
             Papr
           </SheetTitle>
