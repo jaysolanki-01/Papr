@@ -56,7 +56,7 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
             onMenuClick={() => setMobileNavOpen(true)}
             onSignOut={handleSignOut}
           />
-          <main className="flex-1 p-4 lg:p-6 animate-in fade-in duration-150 fill-mode-both">{children}</main>
+          <main className="flex-1 p-4 lg:p-6 animate-in fade-in duration-100 fill-mode-both">{children}</main>
         </div>
       </div>
     </TooltipProvider>

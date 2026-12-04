@@ -23,15 +23,17 @@ async function fetchProfileById(userId: string): Promise<Profile | null> {
 
 export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
   const supabase = await createClient();
+  // getSession reads the JWT from the cookie with no network call.
+  // getUser() would make a round-trip to Supabase Auth on every navigation.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  if (!user) {
+  if (!session?.user) {
     redirect("/login");
   }
 
-  const profile = await fetchProfileById(user.id);
+  const profile = await fetchProfileById(session.user.id);
 
   if (!profile) {
     redirect("/login");
