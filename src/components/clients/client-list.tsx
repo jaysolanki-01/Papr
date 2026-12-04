@@ -14,6 +14,7 @@ import {
   ArchiveRestore,
   MoreHorizontal,
   Download,
+  Trash2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toggleClientArchive } from "@/app/actions/clients";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toggleClientArchive, deleteClient } from "@/app/actions/clients";
 import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import type { Client } from "@/types";
 
@@ -34,6 +43,7 @@ interface ClientListProps {
   canCreate: boolean;
   canArchive: boolean;
   canEdit: boolean;
+  canDelete: boolean;
 }
 
 export function ClientList({
@@ -41,12 +51,14 @@ export function ClientList({
   canCreate,
   canArchive,
   canEdit,
+  canDelete,
 }: ClientListProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showArchived, setShowArchived] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
 
   const filtered = clients.filter((c) => {
     if (!showArchived && c.is_archived) return false;
@@ -88,6 +100,15 @@ export function ClientList({
   function handleArchiveToggle(id: string, archive: boolean) {
     startTransition(async () => {
       await toggleClientArchive(id, archive);
+      router.refresh();
+    });
+  }
+
+  function handleDeleteConfirm() {
+    if (!deleteTarget) return;
+    startTransition(async () => {
+      await deleteClient(deleteTarget.id);
+      setDeleteTarget(null);
       router.refresh();
     });
   }
@@ -241,6 +262,16 @@ export function ClientList({
                               )}
                             </DropdownMenuItem>
                           )}
+                          {canDelete && (
+                            <DropdownMenuItem
+                              onClick={() => setDeleteTarget(client)}
+                              disabled={pending}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
@@ -277,6 +308,25 @@ export function ClientList({
         {filtered.length} client{filtered.length !== 1 ? "s" : ""}
         {showArchived ? " (archived)" : ""}
       </p>
+
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete client?</DialogTitle>
+            <DialogDescription>
+              <strong>{deleteTarget?.client_name}</strong> and all associated data will be permanently deleted. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={pending}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteConfirm} disabled={pending}>
+              {pending ? "Deleting…" : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

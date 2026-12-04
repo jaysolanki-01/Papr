@@ -23,6 +23,7 @@ export default async function ClientsPage() {
         canCreate={hasPermission(role, "clients:create")}
         canEdit={hasPermission(role, "clients:edit")}
         canArchive={hasPermission(role, "clients:archive")}
+        canDelete={hasPermission(role, "clients:delete")}
       />
     </div>
   );
