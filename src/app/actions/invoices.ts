@@ -601,16 +601,18 @@ export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSend
 export async function sendInvoiceByEmail(
   invoiceId: string
 ): Promise<{ success: boolean; error?: string }> {
-  await requirePermission("invoices:view");
+  const profile = await requirePermission("invoices:view");
 
-  const { createTransporter, FROM_ADDRESS } = await import("@/lib/email/transporter");
+  const { getCompanySmtpConfig } = await import("@/app/actions/company");
+  const { createTransporter, formatFrom } = await import("@/lib/email/transporter");
   const { buildInvoiceEmailHtml } = await import("@/lib/email/invoice-template");
 
-  let transporter: Awaited<ReturnType<typeof createTransporter>>;
-  try {
-    transporter = createTransporter();
-  } catch (e: unknown) {
-    return { success: false, error: (e as Error).message };
+  const smtpConfig = await getCompanySmtpConfig(profile.company_id);
+  if (!smtpConfig) {
+    return {
+      success: false,
+      error: "Email not configured. Go to Settings → Integrations to set up SMTP.",
+    };
   }
 
   const data = await getInvoiceSendData(invoiceId);
@@ -638,8 +640,9 @@ export async function sendInvoiceByEmail(
   });
 
   try {
+    const transporter = createTransporter(smtpConfig);
     await transporter.sendMail({
-      from: `${data.companyName} <${FROM_ADDRESS}>`,
+      from: formatFrom(smtpConfig),
       to: data.clientEmail,
       subject: `Invoice ${data.invoiceNumber} from ${data.companyName}`,
       html,
@@ -647,7 +650,7 @@ export async function sendInvoiceByEmail(
     return { success: true };
   } catch (e: unknown) {
     console.error("Email send failed:", e);
-    return { success: false, error: "Failed to send email. Please try again." };
+    return { success: false, error: "Failed to send email. Check your SMTP settings." };
   }
 }
 

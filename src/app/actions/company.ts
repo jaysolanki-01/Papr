@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/guard";
 import type { Company, CompanySettings } from "@/types";
+import type { SmtpConfig } from "@/lib/email/transporter";
 
 interface ActionResult {
   success: boolean;
@@ -116,4 +117,86 @@ export async function updateCompanySettings(
 
   revalidatePath("/settings/company");
   return { success: true };
+}
+
+export async function getIntegrationSettings(): Promise<{
+  smtp: Partial<SmtpConfig> & { configured: boolean };
+  whatsappNumber: string | null;
+}> {
+  const profile = await requirePermission("settings:company");
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("company_settings")
+    .select("smtp_host,smtp_port,smtp_user,smtp_from_name,smtp_from_email,whatsapp_number")
+    .eq("company_id", profile.company_id)
+    .single();
+
+  return {
+    smtp: {
+      host: data?.smtp_host ?? "",
+      port: data?.smtp_port ?? 465,
+      user: data?.smtp_user ?? "",
+      fromName: data?.smtp_from_name ?? "",
+      fromEmail: data?.smtp_from_email ?? "",
+      configured: !!(data?.smtp_host && data?.smtp_user),
+    },
+    whatsappNumber: data?.whatsapp_number ?? null,
+  };
+}
+
+export async function updateIntegrationSettings(
+  formData: FormData
+): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const supabase = await createClient();
+
+  const smtpPass = formData.get("smtp_pass") as string | null;
+
+  const updates: Record<string, unknown> = {
+    smtp_host: (formData.get("smtp_host") as string) || null,
+    smtp_port: parseInt(formData.get("smtp_port") as string) || 465,
+    smtp_user: (formData.get("smtp_user") as string) || null,
+    smtp_from_name: (formData.get("smtp_from_name") as string) || null,
+    smtp_from_email: (formData.get("smtp_from_email") as string) || null,
+    whatsapp_number: (formData.get("whatsapp_number") as string) || null,
+  };
+
+  if (smtpPass && smtpPass.trim() !== "") {
+    updates.smtp_pass = smtpPass;
+  }
+
+  const { error } = await supabase
+    .from("company_settings")
+    .update(updates)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/integrations");
+  return { success: true };
+}
+
+export async function getCompanySmtpConfig(
+  companyId: string
+): Promise<SmtpConfig | null> {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  const { data } = await admin
+    .from("company_settings")
+    .select("smtp_host,smtp_port,smtp_user,smtp_pass,smtp_from_name,smtp_from_email")
+    .eq("company_id", companyId)
+    .single();
+
+  if (!data?.smtp_host || !data?.smtp_user || !data?.smtp_pass) return null;
+
+  return {
+    host: data.smtp_host,
+    port: data.smtp_port ?? 465,
+    user: data.smtp_user,
+    pass: data.smtp_pass,
+    fromName: data.smtp_from_name ?? data.smtp_user,
+    fromEmail: data.smtp_from_email ?? data.smtp_user,
+  };
 }

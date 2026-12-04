@@ -95,6 +95,14 @@ export interface CompanySettings {
   bank_upi_id: string | null;
   authorized_signatory_name: string | null;
   authorized_signatory_title: string | null;
+  // Integration settings
+  smtp_host: string | null;
+  smtp_port: number | null;
+  smtp_user: string | null;
+  smtp_pass: string | null;
+  smtp_from_name: string | null;
+  smtp_from_email: string | null;
+  whatsapp_number: string | null;
   created_at: string;
   updated_at: string;
 }
