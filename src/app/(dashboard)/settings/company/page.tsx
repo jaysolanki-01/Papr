@@ -1,28 +1,18 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Company, CompanySettings, UserRole } from "@/types";
 import { CompanySettingsForm } from "./company-settings-form";
 
 export default async function CompanySettingsPage() {
-  const supabase = await createClient();
+  const profile = await getAuthenticatedProfile();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile || !hasPermission(profile.role as UserRole, "settings:company")) {
+  if (!hasPermission(profile.role as UserRole, "settings:company")) {
     redirect("/dashboard");
   }
 
+  const supabase = await createClient();
   const [companyResult, settingsResult] = await Promise.all([
     supabase
       .from("companies")

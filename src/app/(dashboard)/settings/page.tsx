@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
 import Link from "next/link";
@@ -44,22 +43,7 @@ const settingsLinks = [
 ];
 
 export default async function SettingsPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile) redirect("/login");
-
+  const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
 
   const visibleLinks = settingsLinks.filter(

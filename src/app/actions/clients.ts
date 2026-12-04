@@ -91,6 +91,7 @@ export async function createClientAction(
 
   revalidatePath("/clients");
   updateTag(`clients:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   redirect("/clients");
 }
 
@@ -141,6 +142,7 @@ export async function updateClientAction(
   revalidatePath("/clients");
   revalidatePath(`/clients/${id}`);
   updateTag(`clients:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   redirect(`/clients/${id}`);
 }
 
@@ -164,6 +166,7 @@ export async function toggleClientArchive(
   revalidatePath("/clients");
   revalidatePath(`/clients/${id}`);
   updateTag(`clients:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -183,6 +186,7 @@ export async function deleteClient(id: string): Promise<{ error?: string }> {
 
   revalidatePath("/clients");
   updateTag(`clients:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   redirect("/clients");
 }
 

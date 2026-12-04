@@ -23,6 +23,12 @@ try {
   SIG_SRC = `data:image/png;base64,${buf.toString("base64")}`;
 } catch { /* signature will fall back to line */ }
 
+let UPI_QR_SRC = "";
+try {
+  const buf = fs.readFileSync(path.join(process.cwd(), "public", "upi-qr.jpg"));
+  UPI_QR_SRC = `data:image/jpeg;base64,${buf.toString("base64")}`;
+} catch { /* QR hidden if file missing */ }
+
 const RED = "#C0392B";
 const BLACK = "#1a1a1a";
 const BORDER = "#cbd5e1";
@@ -359,6 +365,11 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                 <View style={s.bankRow}>
                   <Text style={s.bankLbl}>UPI ID</Text>
                   <Text style={s.bankVal}>{settings.bank_upi_id}</Text>
+                </View>
+              ) : null}
+              {UPI_QR_SRC ? (
+                <View style={{ marginTop: 8, alignItems: "flex-start" }}>
+                  <Image src={UPI_QR_SRC} style={{ width: 72, height: 72 }} />
                 </View>
               ) : null}
             </View>

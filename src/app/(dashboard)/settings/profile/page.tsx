@@ -1,24 +1,8 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/types";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile) redirect("/login");
+  const profile = await getAuthenticatedProfile();
 
   return (
     <div className="space-y-6">
@@ -28,7 +12,7 @@ export default async function ProfilePage() {
           Update your personal information and password.
         </p>
       </div>
-      <ProfileForm profile={profile as Profile} />
+      <ProfileForm profile={profile} />
     </div>
   );
 }

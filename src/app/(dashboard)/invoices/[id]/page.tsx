@@ -171,6 +171,18 @@ export default async function InvoiceDetailsPage({
         </div>
       )}
 
+      {invoice.status !== "draft" && invoice.status !== "cancelled" && (
+        <div className="flex flex-col items-center gap-2 py-2">
+          <p className="text-xs text-muted-foreground">Pay via UPI</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/upi-qr.jpg"
+            alt="UPI QR Code"
+            className="w-48 h-48 object-contain"
+          />
+        </div>
+      )}
+
       {invoice.client_address_snapshot && (
         <Card>
           <CardHeader>
