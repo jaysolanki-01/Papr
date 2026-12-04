@@ -531,6 +531,126 @@ export async function cancelInvoice(
   return {};
 }
 
+// ── Invoice sending ──────────────────────────────────────────────────────────
+
+export interface InvoiceSendData {
+  invoiceId: string;
+  invoiceNumber: string;
+  clientName: string;
+  clientEmail: string | null;
+  clientPhone: string | null;
+  companyName: string;
+  companyEmail: string | null;
+  companyPhone: string | null;
+  grandTotal: string;
+  amountPaid: string;
+  outstanding: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  status: string;
+  upiId: string | null;
+}
+
+export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSendData> {
+  const profile = await getAuthenticatedProfile();
+  const admin = createAdminClient();
+
+  const [{ data: invoice }, { data: settings }, { data: company }] = await Promise.all([
+    admin
+      .from("invoices")
+      .select("*, client:clients(client_name, company_name, email, phone)")
+      .eq("id", invoiceId)
+      .eq("company_id", profile.company_id)
+      .single(),
+    admin
+      .from("company_settings")
+      .select("bank_upi_id")
+      .eq("company_id", profile.company_id)
+      .single(),
+    admin
+      .from("companies")
+      .select("name, email, phone")
+      .eq("id", profile.company_id)
+      .single(),
+  ]);
+
+  if (!invoice) throw new Error("Invoice not found");
+
+  const client = Array.isArray(invoice.client) ? invoice.client[0] : invoice.client;
+  const paise = (n: number) => `₹${(n / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+
+  return {
+    invoiceId,
+    invoiceNumber: invoice.invoice_number ?? "Draft",
+    clientName: client?.client_name ?? invoice.client_name_snapshot ?? "Client",
+    clientEmail: (client as { email?: string | null })?.email ?? null,
+    clientPhone: (client as { phone?: string | null })?.phone ?? null,
+    companyName: company?.name ?? "Company",
+    companyEmail: company?.email ?? null,
+    companyPhone: company?.phone ?? null,
+    grandTotal: paise(invoice.grand_total_paise),
+    amountPaid: paise(invoice.amount_paid_paise),
+    outstanding: paise(invoice.outstanding_paise),
+    invoiceDate: invoice.invoice_date,
+    dueDate: invoice.due_date ?? null,
+    status: invoice.status,
+    upiId: settings?.bank_upi_id ?? null,
+  };
+}
+
+export async function sendInvoiceByEmail(
+  invoiceId: string
+): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("invoices:view");
+
+  const { createTransporter, FROM_ADDRESS } = await import("@/lib/email/transporter");
+  const { buildInvoiceEmailHtml } = await import("@/lib/email/invoice-template");
+
+  let transporter: Awaited<ReturnType<typeof createTransporter>>;
+  try {
+    transporter = createTransporter();
+  } catch (e: unknown) {
+    return { success: false, error: (e as Error).message };
+  }
+
+  const data = await getInvoiceSendData(invoiceId);
+  if (!data.clientEmail) {
+    return { success: false, error: "Client has no email address on file." };
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+  const pdfUrl = `${appUrl}/api/invoices/${invoiceId}/pdf`;
+
+  const html = buildInvoiceEmailHtml({
+    invoiceNumber: data.invoiceNumber,
+    clientName: data.clientName,
+    companyName: data.companyName,
+    companyEmail: data.companyEmail,
+    companyPhone: data.companyPhone,
+    invoiceDate: data.invoiceDate,
+    dueDate: data.dueDate,
+    grandTotal: data.grandTotal,
+    amountPaid: data.amountPaid,
+    outstanding: data.outstanding,
+    status: data.status,
+    pdfUrl,
+    upiId: data.upiId,
+  });
+
+  try {
+    await transporter.sendMail({
+      from: `${data.companyName} <${FROM_ADDRESS}>`,
+      to: data.clientEmail,
+      subject: `Invoice ${data.invoiceNumber} from ${data.companyName}`,
+      html,
+    });
+    return { success: true };
+  } catch (e: unknown) {
+    console.error("Email send failed:", e);
+    return { success: false, error: "Failed to send email. Please try again." };
+  }
+}
+
 export async function getAcceptedProposals(): Promise<
   { id: string; project_title: string; proposal_number: string | null; client_id: string }[]
 > {

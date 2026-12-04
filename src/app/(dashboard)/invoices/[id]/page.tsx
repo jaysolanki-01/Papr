@@ -14,8 +14,9 @@ import {
 } from "@/components/ui/table";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
-import { getInvoice, getInvoiceItems } from "@/app/actions/invoices";
+import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/invoices";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
+import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, InvoiceStatus } from "@/types";
@@ -41,9 +42,10 @@ export default async function InvoiceDetailsPage({
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
 
-  const [invoice, items] = await Promise.all([
+  const [invoice, items, sendData] = await Promise.all([
     getInvoice(id),
     getInvoiceItems(id),
+    getInvoiceSendData(id),
   ]);
 
   const canEdit =
@@ -76,7 +78,10 @@ export default async function InvoiceDetailsPage({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {hasPermission(role, "invoices:view") && (
+            <InvoiceSendButtons invoiceId={id} sendData={sendData} />
+          )}
           <Button
             variant="outline"
             size="sm"
