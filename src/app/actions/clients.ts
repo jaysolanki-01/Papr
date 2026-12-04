@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, cacheTag, cacheLife, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAuthenticatedProfile,
   requirePermission,
@@ -10,42 +11,24 @@ import {
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Client, UserRole } from "@/types";
 
-export async function getClients(options?: {
-  search?: string;
-  clientType?: string;
-  showArchived?: boolean;
-}): Promise<Client[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  let query = supabase
+async function fetchClientsList(companyId: string): Promise<Client[]> {
+  "use cache";
+  cacheTag(`clients:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("clients")
     .select("*")
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
+    .eq("is_archived", false)
     .order("client_name", { ascending: true });
-
-  if (!options?.showArchived) {
-    query = query.eq("is_archived", false);
-  }
-
-  if (options?.clientType && options.clientType !== "all") {
-    query = query.eq("client_type", options.clientType);
-  }
-
-  if (options?.search) {
-    const term = `%${options.search}%`;
-    query = query.or(
-      `client_name.ilike.${term},company_name.ilike.${term},email.ilike.${term},phone.ilike.${term}`
-    );
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new Error("Failed to load clients");
-  }
-
+  if (error) throw new Error("Failed to load clients");
   return data as Client[];
+}
+
+export async function getClients(): Promise<Client[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchClientsList(profile.company_id);
 }
 
 export async function getClient(id: string): Promise<Client> {
@@ -107,6 +90,7 @@ export async function createClientAction(
   }
 
   revalidatePath("/clients");
+  updateTag(`clients:${profile.company_id}`);
   redirect("/clients");
 }
 
@@ -156,6 +140,7 @@ export async function updateClientAction(
 
   revalidatePath("/clients");
   revalidatePath(`/clients/${id}`);
+  updateTag(`clients:${profile.company_id}`);
   redirect(`/clients/${id}`);
 }
 
@@ -178,7 +163,27 @@ export async function toggleClientArchive(
 
   revalidatePath("/clients");
   revalidatePath(`/clients/${id}`);
+  updateTag(`clients:${profile.company_id}`);
   return {};
+}
+
+export async function deleteClient(id: string): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:delete");
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("clients")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) {
+    return { error: "Failed to delete client." };
+  }
+
+  revalidatePath("/clients");
+  updateTag(`clients:${profile.company_id}`);
+  redirect("/clients");
 }
 
 export async function getClientStats(clientId: string): Promise<{

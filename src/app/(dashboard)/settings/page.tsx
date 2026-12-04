@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission } from "@/lib/permissions/roles";
@@ -6,9 +5,6 @@ import type { UserRole } from "@/types";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Building2, Users, FileText, Shield, User } from "lucide-react";
-
-export const instant = false;
-
 const settingsLinks = [
   {
     title: "Company",
@@ -48,7 +44,6 @@ const settingsLinks = [
 ];
 
 export default async function SettingsPage() {
-  await connection();
   const supabase = await createClient();
 
   const {

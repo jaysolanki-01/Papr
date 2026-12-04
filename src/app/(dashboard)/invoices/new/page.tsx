@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { getClients } from "@/app/actions/clients";
 import { InvoiceForm } from "@/components/invoices/invoice-form";
 
-export const instant = false;
-
 export default async function NewInvoicePage() {
-  await connection();
   await requirePermission("invoices:create");
 
   const clients = await getClients();

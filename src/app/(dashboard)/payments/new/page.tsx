@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { getPayableInvoices } from "@/app/actions/payments";
 import { PaymentForm } from "@/components/payments/payment-form";
 
-export const instant = false;
-
 export default async function RecordPaymentPage() {
-  await connection();
   await requirePermission("payments:record");
 
   const invoices = await getPayableInvoices();

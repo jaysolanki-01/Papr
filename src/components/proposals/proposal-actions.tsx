@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -12,6 +11,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
+import { useRouter } from "next/navigation";
 import {
   submitProposal,
   approveProposal,
@@ -20,6 +20,7 @@ import {
   markProposalSent,
   markProposalAccepted,
   cancelProposal,
+  convertProposalToInvoice,
 } from "@/app/actions/proposals";
 import type { ProposalStatus, UserRole } from "@/types";
 
@@ -29,6 +30,8 @@ interface ProposalActionsProps {
   role: UserRole;
   canSubmit: boolean;
   canMarkSent: boolean;
+  canConvert: boolean;
+  hasInvoice: boolean;
 }
 
 export function ProposalActions({
@@ -37,21 +40,21 @@ export function ProposalActions({
   role,
   canSubmit,
   canMarkSent,
+  canConvert,
+  hasInvoice,
 }: ProposalActionsProps) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [changeNotes, setChangeNotes] = useState("");
 
-  function handleAction(action: () => Promise<{ error?: string }>) {
+  function handleAction(action: () => Promise<{ error?: string } | void>) {
     startTransition(async () => {
       const result = await action();
-      if (result.error) {
+      if (result && result.error) {
         setError(result.error);
       } else {
         setError("");
-        router.refresh();
       }
     });
   }
@@ -179,6 +182,25 @@ export function ProposalActions({
             Mark as Accepted
           </Button>
         )}
+
+        {canConvert &&
+          ["accepted", "sent", "approved"].includes(status) && (
+            hasInvoice ? (
+              <Button size="sm" variant="outline" disabled>
+                Invoice Created
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="default"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                onClick={() => handleAction(() => convertProposalToInvoice(proposalId))}
+                disabled={pending}
+              >
+                Convert to Invoice
+              </Button>
+            )
+          )}
 
         {role === "owner" &&
           status !== "cancelled" &&

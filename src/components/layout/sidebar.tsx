@@ -36,9 +36,9 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
         {!collapsed ? (
           <Link href="/dashboard" className="flex items-center">
             <img
-              src="/logo-full.jpg"
+              src="/logo-full.png"
               alt="Papr"
-              className="h-16 w-auto rounded"
+              className="h-16 w-auto"
             />
           </Link>
         ) : (
@@ -46,7 +46,7 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
             <img
               src="/logo-icon.png"
               alt="Papr"
-              className="h-8 w-8 rounded"
+              className="h-8 w-8"
             />
           </Link>
         )}
@@ -92,6 +92,7 @@ function SidebarItem({
   const content = (
     <Link
       href={item.href}
+      prefetch={true}
       className={cn(
         "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all duration-150",
         isActive

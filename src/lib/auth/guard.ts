@@ -1,11 +1,27 @@
 "use server";
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
+import { cacheTag, cacheLife } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Profile, UserRole } from "@/types";
 
-export async function getAuthenticatedProfile(): Promise<Profile> {
+async function fetchProfileById(userId: string): Promise<Profile | null> {
+  "use cache";
+  cacheTag(`profile:${userId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .single();
+  return (data as Profile) ?? null;
+}
+
+export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -15,18 +31,18 @@ export async function getAuthenticatedProfile(): Promise<Profile> {
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const profile = await fetchProfileById(user.id);
 
   if (!profile) {
     redirect("/login");
   }
 
-  return profile as Profile;
-}
+  if (!profile.is_active) {
+    redirect("/login");
+  }
+
+  return profile;
+});
 
 export async function requirePermission(
   permission: Parameters<typeof hasPermission>[1]

@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, cacheTag, cacheLife, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAuthenticatedProfile,
   requirePermission,
@@ -100,37 +101,23 @@ function recalculateInvoiceTotals(
   };
 }
 
-export async function getInvoices(options?: {
-  search?: string;
-  status?: string;
-}): Promise<InvoiceWithClient[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  let query = supabase
+async function fetchInvoicesList(companyId: string): Promise<InvoiceWithClient[]> {
+  "use cache";
+  cacheTag(`invoices:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("invoices")
     .select("*, client:clients(client_name, company_name)")
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .order("created_at", { ascending: false });
-
-  if (options?.status && options.status !== "all") {
-    query = query.eq("status", options.status);
-  }
-
-  if (options?.search) {
-    const term = `%${options.search}%`;
-    query = query.or(
-      `invoice_number.ilike.${term},client_name_snapshot.ilike.${term}`
-    );
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new Error("Failed to load invoices");
-  }
-
+  if (error) throw new Error("Failed to load invoices");
   return (data ?? []) as InvoiceWithClient[];
+}
+
+export async function getInvoices(): Promise<InvoiceWithClient[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchInvoicesList(profile.company_id);
 }
 
 export async function getInvoice(id: string): Promise<InvoiceWithClient> {
@@ -287,6 +274,7 @@ export async function createInvoice(formJson: string): Promise<{
   }
 
   revalidatePath("/invoices");
+  updateTag(`invoices:${profile.company_id}`);
   return { id: invoice.id };
 }
 
@@ -390,6 +378,7 @@ export async function updateInvoice(
 
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
+  updateTag(`invoices:${profile.company_id}`);
   return {};
 }
 
@@ -439,6 +428,7 @@ export async function issueInvoice(
 
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
+  updateTag(`invoices:${profile.company_id}`);
   return {};
 }
 
@@ -488,6 +478,7 @@ export async function cancelInvoice(
 
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
+  updateTag(`invoices:${profile.company_id}`);
   return {};
 }
 

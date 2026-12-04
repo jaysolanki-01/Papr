@@ -1,18 +1,14 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { getExpense } from "@/app/actions/expenses";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 
-export const instant = false;
-
 export default async function EditExpensePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   await requirePermission("expenses:manage");

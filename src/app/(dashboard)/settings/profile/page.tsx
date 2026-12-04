@@ -1,13 +1,9 @@
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types";
 import { ProfileForm } from "./profile-form";
 
-export const instant = false;
-
 export default async function ProfilePage() {
-  await connection();
   const supabase = await createClient();
 
   const {

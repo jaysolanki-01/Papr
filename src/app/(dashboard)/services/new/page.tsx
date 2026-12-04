@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { createServiceAction } from "@/app/actions/services";
 import { ServiceForm } from "@/components/services/service-form";
 
-export const instant = false;
-
 export default async function NewServicePage() {
-  await connection();
   await requirePermission("services:manage");
 
   async function handleCreate(

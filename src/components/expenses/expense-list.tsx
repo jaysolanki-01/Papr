@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Plus, Archive } from "lucide-react";
+import { Search, Plus, Archive, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import { EXPENSE_CATEGORIES } from "@/lib/utils/constants";
 import type { Expense } from "@/types";
 
@@ -20,9 +21,13 @@ interface ExpenseListProps {
 export function ExpenseList({ expenses, canManage }: ExpenseListProps) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const filtered = expenses.filter((e) => {
     if (categoryFilter !== "all" && e.category !== categoryFilter) return false;
+    if (dateFrom && e.expense_date < dateFrom) return false;
+    if (dateTo && e.expense_date > dateTo) return false;
 
     if (search) {
       const term = search.toLowerCase();
@@ -36,6 +41,29 @@ export function ExpenseList({ expenses, canManage }: ExpenseListProps) {
   });
 
   const totalPaise = filtered.reduce((sum, e) => sum + e.amount_paise, 0);
+
+  function handleExportCsv() {
+    const headers = ["Expense Name", "Category", "Vendor", "Date", "Amount (Rs)", "GST (Rs)", "Total (Rs)", "Payment Method", "Notes"];
+    const rows = filtered.map((e) => [
+      e.expense_name,
+      e.category,
+      e.vendor,
+      formatDate(e.expense_date),
+      (e.amount_paise / 100).toFixed(2),
+      (e.gst_amount_paise / 100).toFixed(2),
+      ((e.amount_paise + e.gst_amount_paise) / 100).toFixed(2),
+      e.payment_method,
+      e.notes,
+    ]);
+    const datePart = dateFrom && dateTo
+      ? `${dateFrom}-to-${dateTo}`
+      : dateFrom
+      ? `from-${dateFrom}`
+      : dateTo
+      ? `to-${dateTo}`
+      : new Date().toISOString().slice(0, 10);
+    downloadCsv(buildCsv(headers, rows), `expenses-${datePart}.csv`);
+  }
 
   return (
     <div className="space-y-4">
@@ -62,6 +90,15 @@ export function ExpenseList({ expenses, canManage }: ExpenseListProps) {
               </option>
             ))}
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
+          </Button>
           {canManage && (
             <Button size="sm" render={<Link href="/expenses/new" />}>
               <Plus className="mr-1 h-4 w-4" />
@@ -71,10 +108,35 @@ export function ExpenseList({ expenses, canManage }: ExpenseListProps) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Date:</span>
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        <span className="text-muted-foreground">to</span>
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        {(dateFrom || dateTo) && (
+          <button
+            onClick={() => { setDateFrom(""); setDateTo(""); }}
+            className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {filtered.length === 0 ? (
         <Card>
           <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-            {search || categoryFilter !== "all" ? (
+            {search || categoryFilter !== "all" || dateFrom || dateTo ? (
               <p>No expenses match your filters.</p>
             ) : (
               <>

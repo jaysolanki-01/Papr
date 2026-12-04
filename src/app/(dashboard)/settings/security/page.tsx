@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { Shield, KeyRound, Users, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,10 +6,7 @@ import { requirePermission } from "@/lib/auth/guard";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils/dates";
 
-export const instant = false;
-
 export default async function SecuritySettingsPage() {
-  await connection();
   const profile = await requirePermission("settings:company");
   const supabase = await createClient();
 

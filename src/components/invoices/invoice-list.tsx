@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import type { InvoiceWithClient } from "@/app/actions/invoices";
 
 const statusColors: Record<
@@ -31,9 +32,13 @@ interface InvoiceListProps {
 export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const filtered = invoices.filter((inv) => {
     if (statusFilter !== "all" && inv.status !== statusFilter) return false;
+    if (dateFrom && inv.invoice_date < dateFrom) return false;
+    if (dateTo && inv.invoice_date > dateTo) return false;
 
     if (search) {
       const term = search.toLowerCase();
@@ -45,6 +50,29 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
 
     return true;
   });
+
+  function handleExportCsv() {
+    const headers = ["Invoice No", "Client", "Date", "Due Date", "GST Invoice", "Total (Rs)", "Paid (Rs)", "Outstanding (Rs)", "Status"];
+    const rows = filtered.map((inv) => [
+      inv.invoice_number ?? "Draft",
+      inv.client_name_snapshot,
+      formatDate(inv.invoice_date),
+      inv.due_date ? formatDate(inv.due_date) : "",
+      inv.is_gst_invoice ? "Yes" : "No",
+      (inv.grand_total_paise / 100).toFixed(2),
+      (inv.amount_paid_paise / 100).toFixed(2),
+      (inv.outstanding_paise / 100).toFixed(2),
+      inv.status.replace(/_/g, " "),
+    ]);
+    const datePart = dateFrom && dateTo
+      ? `${dateFrom}-to-${dateTo}`
+      : dateFrom
+      ? `from-${dateFrom}`
+      : dateTo
+      ? `to-${dateTo}`
+      : new Date().toISOString().slice(0, 10);
+    downloadCsv(buildCsv(headers, rows), `invoices-${datePart}.csv`);
+  }
 
   return (
     <div className="space-y-4">
@@ -72,6 +100,15 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
             <option value="overdue">Overdue</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
+          </Button>
           {canCreate && (
             <Button size="sm" render={<Link href="/invoices/new" />}>
               <Plus className="mr-1 h-4 w-4" />
@@ -81,10 +118,35 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Date:</span>
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        <span className="text-muted-foreground">to</span>
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        {(dateFrom || dateTo) && (
+          <button
+            onClick={() => { setDateFrom(""); setDateTo(""); }}
+            className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {filtered.length === 0 ? (
         <Card>
           <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-            {search || statusFilter !== "all" ? (
+            {search || statusFilter !== "all" || dateFrom || dateTo ? (
               <p>No invoices match your filters.</p>
             ) : (
               <>

@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Company, CompanySettings, UserRole } from "@/types";
 import { CompanySettingsForm } from "./company-settings-form";
 
-export const instant = false;
-
 export default async function CompanySettingsPage() {
-  await connection();
   const supabase = await createClient();
 
   const {
