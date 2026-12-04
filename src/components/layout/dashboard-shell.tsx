@@ -47,7 +47,7 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
 
         <div
           className={cn(
-            "flex min-h-screen flex-col transition-all duration-200",
+            "flex min-h-screen flex-col",
             sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"
           )}
         >
@@ -56,7 +56,7 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
             onMenuClick={() => setMobileNavOpen(true)}
             onSignOut={handleSignOut}
           />
-          <main className="flex-1 p-4 lg:p-6 animate-in fade-in duration-100 fill-mode-both">{children}</main>
+          <main className="flex-1 p-4 lg:p-6">{children}</main>
         </div>
       </div>
     </TooltipProvider>
