@@ -120,6 +120,51 @@ export async function getInvoices(): Promise<InvoiceWithClient[]> {
   return fetchInvoicesList(profile.company_id);
 }
 
+async function fetchOverdueInvoices(companyId: string): Promise<InvoiceWithClient[]> {
+  "use cache";
+  cacheTag(`invoices:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("invoices")
+    .select("*, client:clients(client_name, company_name)")
+    .eq("company_id", companyId)
+    .eq("status", "overdue")
+    .order("due_date", { ascending: true });
+  return (data ?? []) as InvoiceWithClient[];
+}
+
+export async function getOverdueInvoices(): Promise<InvoiceWithClient[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchOverdueInvoices(profile.company_id);
+}
+
+export async function markOverdueInvoices(): Promise<{ updated: number }> {
+  const profile = await getAuthenticatedProfile();
+  const admin = createAdminClient();
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data, error } = await admin
+    .from("invoices")
+    .update({ status: "overdue", updated_at: new Date().toISOString() })
+    .eq("company_id", profile.company_id)
+    .in("status", ["issued", "partially_paid"])
+    .lt("due_date", today)
+    .select("id");
+
+  if (error) {
+    console.error("Failed to mark overdue invoices:", error.message);
+    return { updated: 0 };
+  }
+
+  const updatedCount = data?.length ?? 0;
+  if (updatedCount > 0) {
+    updateTag(`invoices:${profile.company_id}`);
+  }
+
+  return { updated: updatedCount };
+}
+
 export async function getInvoice(id: string): Promise<InvoiceWithClient> {
   const profile = await getAuthenticatedProfile();
   const supabase = await createClient();
