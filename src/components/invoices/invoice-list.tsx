@@ -32,9 +32,13 @@ interface InvoiceListProps {
 export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const filtered = invoices.filter((inv) => {
     if (statusFilter !== "all" && inv.status !== statusFilter) return false;
+    if (dateFrom && inv.invoice_date < dateFrom) return false;
+    if (dateTo && inv.invoice_date > dateTo) return false;
 
     if (search) {
       const term = search.toLowerCase();
@@ -60,7 +64,14 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
       (inv.outstanding_paise / 100).toFixed(2),
       inv.status.replace(/_/g, " "),
     ]);
-    downloadCsv(buildCsv(headers, rows), `invoices-${new Date().toISOString().slice(0, 10)}.csv`);
+    const datePart = dateFrom && dateTo
+      ? `${dateFrom}-to-${dateTo}`
+      : dateFrom
+      ? `from-${dateFrom}`
+      : dateTo
+      ? `to-${dateTo}`
+      : new Date().toISOString().slice(0, 10);
+    downloadCsv(buildCsv(headers, rows), `invoices-${datePart}.csv`);
   }
 
   return (
@@ -107,10 +118,35 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Date:</span>
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        <span className="text-muted-foreground">to</span>
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        {(dateFrom || dateTo) && (
+          <button
+            onClick={() => { setDateFrom(""); setDateTo(""); }}
+            className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {filtered.length === 0 ? (
         <Card>
           <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-            {search || statusFilter !== "all" ? (
+            {search || statusFilter !== "all" || dateFrom || dateTo ? (
               <p>No invoices match your filters.</p>
             ) : (
               <>
