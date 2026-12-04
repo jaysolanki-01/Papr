@@ -15,6 +15,7 @@ import {
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getProposal, getProposalItems } from "@/app/actions/proposals";
+import { createClient } from "@/lib/supabase/server";
 import { ProposalActions } from "@/components/proposals/proposal-actions";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
@@ -43,10 +44,17 @@ export default async function ProposalDetailsPage({
 
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
+  const supabase = await createClient();
 
-  const [proposal, items] = await Promise.all([
+  const [proposal, items, existingInvoice] = await Promise.all([
     getProposal(id),
     getProposalItems(id),
+    supabase
+      .from("invoices")
+      .select("id")
+      .eq("proposal_id", id)
+      .eq("company_id", profile.company_id)
+      .maybeSingle(),
   ]);
 
   const canEdit =
@@ -111,6 +119,8 @@ export default async function ProposalDetailsPage({
         role={role}
         canSubmit={hasPermission(role, "proposals:submit")}
         canMarkSent={hasPermission(role, "proposals:mark_sent")}
+        canConvert={hasPermission(role, "invoices:create")}
+        hasInvoice={!!existingInvoice.data}
       />
 
       {proposal.status === "changes_requested" &&

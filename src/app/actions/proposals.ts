@@ -9,7 +9,12 @@ import {
   requireRole,
 } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
-import { rupeesToPaise, calculatePercentage } from "@/lib/calculations/money";
+import {
+  rupeesToPaise,
+  calculatePercentage,
+  calculateTax,
+  calculateLineItemTotal,
+} from "@/lib/calculations/money";
 import type { Proposal, ProposalItem, UserRole } from "@/types";
 
 export interface ProposalWithClient extends Omit<Proposal, "client"> {
@@ -632,6 +637,172 @@ export async function markProposalAccepted(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   return {};
+}
+
+export async function convertProposalToInvoice(
+  proposalId: string
+): Promise<{ error?: string }> {
+  const profile = await requirePermission("invoices:create");
+  const supabase = await createClient();
+
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select(
+      "*, client:clients(client_name, billing_address, city, state, state_code, pincode, gstin)"
+    )
+    .eq("id", proposalId)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!proposal) return { error: "Proposal not found." };
+
+  const convertibleStatuses = ["accepted", "sent", "approved"];
+  if (!convertibleStatuses.includes(proposal.status)) {
+    return { error: "Only accepted, sent, or approved proposals can be converted to an invoice." };
+  }
+
+  const { data: existing } = await supabase
+    .from("invoices")
+    .select("id")
+    .eq("proposal_id", proposalId)
+    .eq("company_id", profile.company_id)
+    .maybeSingle();
+
+  if (existing) {
+    return { error: "An invoice already exists for this proposal." };
+  }
+
+  const { data: proposalItems } = await supabase
+    .from("proposal_items")
+    .select("*")
+    .eq("proposal_id", proposalId)
+    .eq("is_optional", false)
+    .order("sort_order");
+
+  if (!proposalItems || proposalItems.length === 0) {
+    return { error: "No line items to convert (optional-only proposals cannot be converted)." };
+  }
+
+  const client = Array.isArray(proposal.client) ? proposal.client[0] : proposal.client;
+  if (!client) return { error: "Client not found." };
+
+  const { data: company } = await supabase
+    .from("companies")
+    .select("gstin, state_code")
+    .eq("id", profile.company_id)
+    .single();
+
+  const isInterstate = !!(
+    client.state_code &&
+    company?.state_code &&
+    client.state_code !== company.state_code
+  );
+  const isGstInvoice = !!(company?.gstin);
+
+  const clientAddress = [client.billing_address, client.city, client.state, client.pincode]
+    .filter(Boolean)
+    .join(", ");
+
+  // Recalculate all amounts server-side from proposal items
+  let subtotalPaise = 0;
+  let cgstPaise = 0;
+  let sgstPaise = 0;
+  let igstPaise = 0;
+  let totalTaxPaise = 0;
+
+  const itemRows: object[] = proposalItems.map((item, idx) => {
+    const ratePaise = Number(item.rate_paise);
+    const { discountPaise, taxablePaise } = calculateLineItemTotal(
+      Number(item.quantity),
+      ratePaise,
+      Number(item.discount_percent)
+    );
+    const { cgstPaise: cg, sgstPaise: sg, igstPaise: ig, totalTaxPaise: tt } =
+      calculateTax(taxablePaise, Number(item.tax_percent), isInterstate);
+    const halfRate = Number(item.tax_percent) / 2;
+
+    subtotalPaise += taxablePaise;
+    cgstPaise += cg;
+    sgstPaise += sg;
+    igstPaise += ig;
+    totalTaxPaise += tt;
+
+    const description = item.description
+      ? `${item.service_name}: ${item.description}`
+      : item.service_name;
+
+    return {
+      sort_order: idx + 1,
+      description,
+      hsn_sac: item.hsn_sac || null,
+      quantity: Number(item.quantity),
+      unit: item.unit,
+      rate_paise: ratePaise,
+      discount_percent: Number(item.discount_percent),
+      discount_amount_paise: discountPaise,
+      taxable_amount_paise: taxablePaise,
+      cgst_percent: isInterstate ? 0 : halfRate,
+      cgst_amount_paise: cg,
+      sgst_percent: isInterstate ? 0 : halfRate,
+      sgst_amount_paise: sg,
+      igst_percent: isInterstate ? Number(item.tax_percent) : 0,
+      igst_amount_paise: ig,
+      total_tax_paise: tt,
+      total_paise: taxablePaise + tt,
+    };
+  });
+
+  const grandTotalPaise = subtotalPaise + totalTaxPaise;
+
+  const { data: invoice, error: invoiceError } = await supabase
+    .from("invoices")
+    .insert({
+      company_id: profile.company_id,
+      client_id: proposal.client_id,
+      proposal_id: proposalId,
+      invoice_date: new Date().toISOString().slice(0, 10),
+      invoice_type: "standard",
+      is_gst_invoice: isGstInvoice,
+      client_name_snapshot: client.client_name,
+      client_address_snapshot: clientAddress || null,
+      client_gstin_snapshot: client.gstin || null,
+      supplier_gstin: company?.gstin || null,
+      place_of_supply: client.state || null,
+      is_interstate: isInterstate,
+      subtotal_paise: subtotalPaise,
+      discount_amount_paise: 0,
+      taxable_amount_paise: subtotalPaise,
+      cgst_amount_paise: cgstPaise,
+      sgst_amount_paise: sgstPaise,
+      igst_amount_paise: igstPaise,
+      total_tax_paise: totalTaxPaise,
+      grand_total_paise: grandTotalPaise,
+      amount_paid_paise: 0,
+      outstanding_paise: grandTotalPaise,
+      payment_terms: proposal.payment_terms || null,
+      notes: proposal.additional_notes || null,
+      status: "draft",
+      created_by: profile.id,
+    })
+    .select("id")
+    .single();
+
+  if (invoiceError || !invoice) {
+    return { error: "Failed to create invoice." };
+  }
+
+  const { error: itemsError } = await supabase
+    .from("invoice_items")
+    .insert(itemRows.map((row) => ({ ...row, invoice_id: invoice.id })));
+
+  if (itemsError) {
+    await supabase.from("invoices").delete().eq("id", invoice.id);
+    return { error: "Failed to create invoice items." };
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath(`/proposals/${proposalId}`);
+  redirect(`/invoices/${invoice.id}`);
 }
 
 export async function cancelProposal(
