@@ -253,6 +253,7 @@ export async function createProposal(
 
   revalidatePath("/proposals");
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return { id: proposal.id };
 }
 
@@ -373,6 +374,7 @@ export async function updateProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   redirect(`/proposals/${id}`);
 }
 
@@ -420,6 +422,7 @@ export async function submitProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -476,6 +479,7 @@ export async function approveProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -520,6 +524,7 @@ export async function rejectProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -564,6 +569,7 @@ export async function requestChanges(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -601,6 +607,7 @@ export async function markProposalSent(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -634,6 +641,7 @@ export async function markProposalAccepted(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -801,6 +809,7 @@ export async function convertProposalToInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/proposals/${proposalId}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
   redirect(`/invoices/${invoice.id}`);
 }
@@ -824,5 +833,6 @@ export async function cancelProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }

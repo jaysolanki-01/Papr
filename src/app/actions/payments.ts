@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, cacheTag, cacheLife, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAuthenticatedProfile,
   requirePermission,
@@ -15,23 +16,25 @@ export interface PaymentWithRelations extends Omit<Payment, "invoice" | "client"
   client: { client_name: string; company_name: string | null }[] | null;
 }
 
-export async function getPayments(): Promise<PaymentWithRelations[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
+async function fetchPaymentsList(companyId: string): Promise<PaymentWithRelations[]> {
+  "use cache";
+  cacheTag(`payments:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("payments")
     .select(
       "*, invoice:invoices(invoice_number, grand_total_paise), client:clients(client_name, company_name)"
     )
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .order("payment_date", { ascending: false });
-
-  if (error) {
-    throw new Error("Failed to load payments");
-  }
-
+  if (error) throw new Error("Failed to load payments");
   return (data ?? []) as PaymentWithRelations[];
+}
+
+export async function getPayments(): Promise<PaymentWithRelations[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchPaymentsList(profile.company_id);
 }
 
 export async function getPayment(id: string): Promise<PaymentWithRelations> {
@@ -187,6 +190,9 @@ export async function recordPayment(formJson: string): Promise<{
   revalidatePath("/payments");
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${invoiceId}`);
+  updateTag(`payments:${profile.company_id}`);
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return { id: payment.id };
 }
 
@@ -245,5 +251,8 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
   revalidatePath("/payments");
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${payment.invoice_id}`);
+  updateTag(`payments:${profile.company_id}`);
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
