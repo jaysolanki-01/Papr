@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, cacheTag, cacheLife, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAuthenticatedProfile,
   requirePermission,
@@ -10,39 +11,24 @@ import {
 import { rupeesToPaise } from "@/lib/calculations/money";
 import type { Expense } from "@/types";
 
-export async function getExpenses(options?: {
-  search?: string;
-  category?: string;
-  archived?: boolean;
-}): Promise<Expense[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  let query = supabase
+async function fetchExpensesList(companyId: string): Promise<Expense[]> {
+  "use cache";
+  cacheTag(`expenses:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("expenses")
     .select("*")
-    .eq("company_id", profile.company_id)
-    .eq("is_archived", options?.archived ?? false)
+    .eq("company_id", companyId)
+    .eq("is_archived", false)
     .order("expense_date", { ascending: false });
-
-  if (options?.category && options.category !== "all") {
-    query = query.eq("category", options.category);
-  }
-
-  if (options?.search) {
-    const term = `%${options.search}%`;
-    query = query.or(
-      `expense_name.ilike.${term},vendor.ilike.${term}`
-    );
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new Error("Failed to load expenses");
-  }
-
+  if (error) throw new Error("Failed to load expenses");
   return (data ?? []) as Expense[];
+}
+
+export async function getExpenses(): Promise<Expense[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchExpensesList(profile.company_id);
 }
 
 export async function getExpense(id: string): Promise<Expense> {
@@ -105,6 +91,7 @@ export async function createExpense(
   }
 
   revalidatePath("/expenses");
+  updateTag(`expenses:${profile.company_id}`);
   return { id: data.id };
 }
 
@@ -154,6 +141,7 @@ export async function updateExpense(
 
   revalidatePath("/expenses");
   revalidatePath(`/expenses/${id}`);
+  updateTag(`expenses:${profile.company_id}`);
   return {};
 }
 
@@ -185,5 +173,6 @@ export async function toggleExpenseArchive(
   }
 
   revalidatePath("/expenses");
+  updateTag(`expenses:${profile.company_id}`);
   return {};
 }
