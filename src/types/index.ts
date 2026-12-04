@@ -1,4 +1,4 @@
-export type UserRole = "owner" | "admin" | "employee" | "accountant";
+export type UserRole = "owner" | "admin" | "employee" | "accountant" | "super_admin";
 
 export type ProposalStatus =
   | "draft"

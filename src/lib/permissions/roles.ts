@@ -6,6 +6,7 @@ type Permission =
   | "clients:create"
   | "clients:edit"
   | "clients:archive"
+  | "clients:delete"
   | "clients:view_all"
   | "services:manage"
   | "services:view"
@@ -29,7 +30,39 @@ type Permission =
   | "settings:documents"
   | "settings:users";
 
+const ALL_PERMISSIONS: readonly Permission[] = [
+  "dashboard:view",
+  "dashboard:view_financial",
+  "clients:create",
+  "clients:edit",
+  "clients:archive",
+  "clients:delete",
+  "clients:view_all",
+  "services:manage",
+  "services:view",
+  "proposals:create",
+  "proposals:edit_draft",
+  "proposals:submit",
+  "proposals:approve",
+  "proposals:mark_sent",
+  "proposals:view_all",
+  "invoices:create",
+  "invoices:edit_draft",
+  "invoices:issue",
+  "invoices:cancel",
+  "invoices:view",
+  "payments:record",
+  "payments:view",
+  "expenses:manage",
+  "expenses:view",
+  "reports:full",
+  "settings:company",
+  "settings:documents",
+  "settings:users",
+];
+
 const rolePermissions: Record<UserRole, readonly Permission[]> = {
+  super_admin: ALL_PERMISSIONS,
   owner: [
     "dashboard:view",
     "dashboard:view_financial",

@@ -51,3 +51,13 @@ export async function requireRole(
 
   return profile;
 }
+
+export async function requireSuperAdmin(): Promise<Profile> {
+  const profile = await getAuthenticatedProfile();
+
+  if (profile.role !== "super_admin") {
+    redirect("/dashboard");
+  }
+
+  return profile;
+}
