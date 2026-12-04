@@ -6,6 +6,7 @@ type Permission =
   | "clients:create"
   | "clients:edit"
   | "clients:archive"
+  | "clients:delete"
   | "clients:view_all"
   | "services:manage"
   | "services:view"
@@ -36,6 +37,7 @@ const rolePermissions: Record<UserRole, readonly Permission[]> = {
     "clients:create",
     "clients:edit",
     "clients:archive",
+    "clients:delete",
     "clients:view_all",
     "services:manage",
     "services:view",

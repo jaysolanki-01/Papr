@@ -1,11 +1,7 @@
-import { connection } from "next/server";
 import { requirePermission } from "@/lib/auth/guard";
 import { FinancialReportView } from "@/components/reports/financial-report";
 
-export const instant = false;
-
 export default async function ReportsPage() {
-  await connection();
   await requirePermission("reports:full");
 
   return (

@@ -181,6 +181,24 @@ export async function toggleClientArchive(
   return {};
 }
 
+export async function deleteClient(id: string): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:delete");
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("clients")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) {
+    return { error: "Failed to delete client." };
+  }
+
+  revalidatePath("/clients");
+  redirect("/clients");
+}
+
 export async function getClientStats(clientId: string): Promise<{
   proposalCount: number;
   invoiceCount: number;

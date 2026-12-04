@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import {
   Users,
@@ -25,9 +24,6 @@ import { formatDate } from "@/lib/utils/dates";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
-
-export const instant = false;
-
 const statusColors: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
   draft: "secondary",
   pending_approval: "outline",
@@ -74,7 +70,6 @@ function StatCard({
 }
 
 export default async function DashboardPage() {
-  await connection();
 
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;

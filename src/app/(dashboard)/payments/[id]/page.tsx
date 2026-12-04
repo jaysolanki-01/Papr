@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,9 +9,6 @@ import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import { DeletePaymentButton } from "@/components/payments/delete-payment-button";
 import type { UserRole } from "@/types";
-
-export const instant = false;
-
 const methodLabels: Record<string, string> = {
   bank_transfer: "Bank Transfer",
   upi: "UPI",
@@ -26,7 +22,6 @@ export default async function PaymentDetailsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   const profile = await getAuthenticatedProfile();

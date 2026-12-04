@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import type { InvoiceWithClient } from "@/app/actions/invoices";
 
 const statusColors: Record<
@@ -46,6 +47,22 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
     return true;
   });
 
+  function handleExportCsv() {
+    const headers = ["Invoice No", "Client", "Date", "Due Date", "GST Invoice", "Total (Rs)", "Paid (Rs)", "Outstanding (Rs)", "Status"];
+    const rows = filtered.map((inv) => [
+      inv.invoice_number ?? "Draft",
+      inv.client_name_snapshot,
+      formatDate(inv.invoice_date),
+      inv.due_date ? formatDate(inv.due_date) : "",
+      inv.is_gst_invoice ? "Yes" : "No",
+      (inv.grand_total_paise / 100).toFixed(2),
+      (inv.amount_paid_paise / 100).toFixed(2),
+      (inv.outstanding_paise / 100).toFixed(2),
+      inv.status.replace(/_/g, " "),
+    ]);
+    downloadCsv(buildCsv(headers, rows), `invoices-${new Date().toISOString().slice(0, 10)}.csv`);
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -72,6 +89,15 @@ export function InvoiceList({ invoices, canCreate }: InvoiceListProps) {
             <option value="overdue">Overdue</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
+          </Button>
           {canCreate && (
             <Button size="sm" render={<Link href="/invoices/new" />}>
               <Plus className="mr-1 h-4 w-4" />

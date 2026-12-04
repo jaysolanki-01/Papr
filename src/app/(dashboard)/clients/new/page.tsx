@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { createClientAction } from "@/app/actions/clients";
 import { ClientForm } from "@/components/clients/client-form";
 
-export const instant = false;
-
 export default async function NewClientPage() {
-  await connection();
   await requirePermission("clients:create");
 
   async function handleCreate(

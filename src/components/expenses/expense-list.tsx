@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Plus, Archive } from "lucide-react";
+import { Search, Plus, Archive, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import { EXPENSE_CATEGORIES } from "@/lib/utils/constants";
 import type { Expense } from "@/types";
 
@@ -37,6 +38,22 @@ export function ExpenseList({ expenses, canManage }: ExpenseListProps) {
 
   const totalPaise = filtered.reduce((sum, e) => sum + e.amount_paise, 0);
 
+  function handleExportCsv() {
+    const headers = ["Expense Name", "Category", "Vendor", "Date", "Amount (Rs)", "GST (Rs)", "Total (Rs)", "Payment Method", "Notes"];
+    const rows = filtered.map((e) => [
+      e.expense_name,
+      e.category,
+      e.vendor,
+      formatDate(e.expense_date),
+      (e.amount_paise / 100).toFixed(2),
+      (e.gst_amount_paise / 100).toFixed(2),
+      ((e.amount_paise + e.gst_amount_paise) / 100).toFixed(2),
+      e.payment_method,
+      e.notes,
+    ]);
+    downloadCsv(buildCsv(headers, rows), `expenses-${new Date().toISOString().slice(0, 10)}.csv`);
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -62,6 +79,15 @@ export function ExpenseList({ expenses, canManage }: ExpenseListProps) {
               </option>
             ))}
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
+          </Button>
           {canManage && (
             <Button size="sm" render={<Link href="/expenses/new" />}>
               <Plus className="mr-1 h-4 w-4" />

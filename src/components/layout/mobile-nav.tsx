@@ -33,7 +33,7 @@ export function MobileNav({ open, onClose, userRole }: MobileNavProps) {
             <img
               src="/logo-icon.png"
               alt="Papr"
-              className="h-8 w-8 rounded"
+              className="h-8 w-8"
             />
             Papr
           </SheetTitle>
@@ -43,6 +43,7 @@ export function MobileNav({ open, onClose, userRole }: MobileNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               onClick={onClose}
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all duration-150",

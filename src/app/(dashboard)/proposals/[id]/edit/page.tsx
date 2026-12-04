@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
@@ -9,14 +8,11 @@ import { ProposalForm } from "@/components/proposals/proposal-form";
 import { redirect } from "next/navigation";
 import type { Proposal } from "@/types";
 
-export const instant = false;
-
 export default async function EditProposalPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   await requirePermission("proposals:edit_draft");

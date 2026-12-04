@@ -1,14 +1,10 @@
-import { connection } from "next/server";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getServices } from "@/app/actions/services";
 import { ServiceList } from "@/components/services/service-list";
 import type { UserRole } from "@/types";
 
-export const instant = false;
-
 export default async function ServicesPage() {
-  await connection();
 
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
