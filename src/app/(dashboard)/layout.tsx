@@ -28,7 +28,7 @@ export default async function DashboardLayout({
     .eq("id", user.id)
     .single();
 
-  if (!profile) {
+  if (!profile || !profile.is_active) {
     redirect("/login");
   }
 
