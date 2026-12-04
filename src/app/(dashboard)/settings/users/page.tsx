@@ -1,28 +1,18 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Profile, UserRole } from "@/types";
 import { UserManagementPanel } from "./user-management-panel";
 
 export default async function UserManagementPage() {
-  const supabase = await createClient();
+  const profile = await getAuthenticatedProfile();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile || !hasPermission(profile.role as UserRole, "settings:users")) {
+  if (!hasPermission(profile.role as UserRole, "settings:users")) {
     redirect("/dashboard");
   }
 
+  const supabase = await createClient();
   const { data: members } = await supabase
     .from("profiles")
     .select("*")
@@ -40,7 +30,7 @@ export default async function UserManagementPage() {
         </p>
       </div>
       <UserManagementPanel
-        currentUser={profile as Profile}
+        currentUser={profile}
         members={(members ?? []) as Profile[]}
       />
     </div>

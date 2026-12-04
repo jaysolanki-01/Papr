@@ -28,14 +28,13 @@ export function MobileNav({ open, onClose, userRole }: MobileNavProps) {
   return (
     <Sheet open={open} onOpenChange={onClose}>
       <SheetContent side="left" className="w-60 bg-sidebar p-0">
-        <SheetHeader className="border-b border-sidebar-border px-4 py-3">
+        <SheetHeader className="border-b border-sidebar-border px-4 py-5">
           <SheetTitle className="flex items-center gap-2 text-sidebar-foreground">
             <img
-              src="/logo-icon.png"
+              src="/logo-full.png"
               alt="Papr"
-              className="h-8 w-8"
+              className="h-16 w-auto"
             />
-            Papr
           </SheetTitle>
         </SheetHeader>
         <nav className="space-y-1 p-2">

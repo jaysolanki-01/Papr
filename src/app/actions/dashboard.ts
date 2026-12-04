@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { cacheTag, cacheLife, updateTag } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
@@ -45,10 +46,11 @@ export interface RecentActivity {
   created_at: string;
 }
 
-export async function getDashboardStats(): Promise<DashboardStats> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-  const companyId = profile.company_id;
+async function fetchDashboardStats(companyId: string): Promise<DashboardStats> {
+  "use cache";
+  cacheTag(`dashboard:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
 
   const [
     clientsResult,
@@ -59,55 +61,18 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     paymentsResult,
     overdueResult,
   ] = await Promise.all([
-    supabase
-      .from("clients")
-      .select("*", { count: "exact", head: true })
-      .eq("company_id", companyId)
-      .eq("is_archived", false),
-    supabase
-      .from("proposals")
-      .select("*", { count: "exact", head: true })
-      .eq("company_id", companyId),
-    supabase
-      .from("proposals")
-      .select("*", { count: "exact", head: true })
-      .eq("company_id", companyId)
-      .eq("status", "pending_approval"),
-    supabase
-      .from("proposals")
-      .select("*", { count: "exact", head: true })
-      .eq("company_id", companyId)
-      .eq("status", "accepted"),
-    supabase
-      .from("invoices")
-      .select("grand_total_paise, outstanding_paise")
-      .eq("company_id", companyId)
-      .neq("status", "cancelled"),
-    supabase
-      .from("payments")
-      .select("amount_paise")
-      .eq("company_id", companyId),
-    supabase
-      .from("invoices")
-      .select("*", { count: "exact", head: true })
-      .eq("company_id", companyId)
-      .eq("status", "overdue"),
+    admin.from("clients").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("is_archived", false),
+    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId),
+    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending_approval"),
+    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "accepted"),
+    admin.from("invoices").select("grand_total_paise, outstanding_paise").eq("company_id", companyId).neq("status", "cancelled"),
+    admin.from("payments").select("amount_paise").eq("company_id", companyId),
+    admin.from("invoices").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "overdue"),
   ]);
 
-  const totalInvoicedPaise = (invoicesResult.data ?? []).reduce(
-    (sum, inv) => sum + (inv.grand_total_paise ?? 0),
-    0
-  );
-
-  const outstandingPaise = (invoicesResult.data ?? []).reduce(
-    (sum, inv) => sum + (inv.outstanding_paise ?? 0),
-    0
-  );
-
-  const paymentsReceivedPaise = (paymentsResult.data ?? []).reduce(
-    (sum, pay) => sum + (pay.amount_paise ?? 0),
-    0
-  );
+  const totalInvoicedPaise = (invoicesResult.data ?? []).reduce((sum, inv) => sum + (inv.grand_total_paise ?? 0), 0);
+  const outstandingPaise = (invoicesResult.data ?? []).reduce((sum, inv) => sum + (inv.outstanding_paise ?? 0), 0);
+  const paymentsReceivedPaise = (paymentsResult.data ?? []).reduce((sum, pay) => sum + (pay.amount_paise ?? 0), 0);
 
   return {
     totalClients: clientsResult.count ?? 0,
@@ -121,32 +86,47 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   };
 }
 
-export async function getRecentProposals(): Promise<RecentProposal[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data } = await supabase
+async function fetchRecentProposals(companyId: string): Promise<RecentProposal[]> {
+  "use cache";
+  cacheTag(`dashboard:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("proposals")
     .select("id, project_title, status, total_paise, created_at, client:clients(client_name)")
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .order("created_at", { ascending: false })
     .limit(5);
-
   return (data ?? []) as RecentProposal[];
+}
+
+async function fetchRecentInvoices(companyId: string): Promise<RecentInvoice[]> {
+  "use cache";
+  cacheTag(`dashboard:${companyId}`);
+  cacheLife("seconds");
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("invoices")
+    .select("id, invoice_number, status, grand_total_paise, outstanding_paise, invoice_date, due_date, client:clients(client_name)")
+    .eq("company_id", companyId)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  return (data ?? []) as RecentInvoice[];
+}
+
+export async function getDashboardStats(): Promise<DashboardStats> {
+  const profile = await getAuthenticatedProfile();
+  return fetchDashboardStats(profile.company_id);
+}
+
+export async function getRecentProposals(): Promise<RecentProposal[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchRecentProposals(profile.company_id);
 }
 
 export async function getRecentInvoices(): Promise<RecentInvoice[]> {
   const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from("invoices")
-    .select("id, invoice_number, status, grand_total_paise, outstanding_paise, invoice_date, due_date, client:clients(client_name)")
-    .eq("company_id", profile.company_id)
-    .order("created_at", { ascending: false })
-    .limit(5);
-
-  return (data ?? []) as RecentInvoice[];
+  return fetchRecentInvoices(profile.company_id);
 }
 
 export async function getRecentActivity(): Promise<RecentActivity[]> {
@@ -157,9 +137,8 @@ export async function getRecentActivity(): Promise<RecentActivity[]> {
     return [];
   }
 
-  const supabase = await createClient();
-
-  const { data } = await supabase
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("activity_logs")
     .select("id, action, entity_type, entity_id, metadata, created_at")
     .eq("company_id", profile.company_id)
@@ -167,4 +146,8 @@ export async function getRecentActivity(): Promise<RecentActivity[]> {
     .limit(10);
 
   return (data ?? []) as RecentActivity[];
+}
+
+export async function invalidateDashboard(companyId: string): Promise<void> {
+  updateTag(`dashboard:${companyId}`);
 }

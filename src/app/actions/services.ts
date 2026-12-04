@@ -1,13 +1,28 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, cacheTag, cacheLife, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAuthenticatedProfile,
   requirePermission,
 } from "@/lib/auth/guard";
 import type { Service } from "@/types";
+
+async function fetchServicesList(companyId: string): Promise<Service[]> {
+  "use cache";
+  cacheTag(`services:${companyId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("services")
+    .select("*")
+    .eq("company_id", companyId)
+    .order("name", { ascending: true });
+  if (error) throw new Error("Failed to load services");
+  return (data ?? []) as Service[];
+}
 
 export async function getServices(options?: {
   search?: string;
@@ -15,36 +30,22 @@ export async function getServices(options?: {
   showInactive?: boolean;
 }): Promise<Service[]> {
   const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
+  const all = await fetchServicesList(profile.company_id);
 
-  let query = supabase
-    .from("services")
-    .select("*")
-    .eq("company_id", profile.company_id)
-    .order("name", { ascending: true });
-
-  if (!options?.showInactive) {
-    query = query.eq("is_active", true);
-  }
-
-  if (options?.category && options.category !== "all") {
-    query = query.eq("category", options.category);
-  }
-
+  let result = all;
+  if (!options?.showInactive) result = result.filter((s) => s.is_active);
+  if (options?.category && options.category !== "all")
+    result = result.filter((s) => s.category === options.category);
   if (options?.search) {
-    const term = `%${options.search}%`;
-    query = query.or(
-      `name.ilike.${term},description.ilike.${term},hsn_sac.ilike.${term}`
+    const term = options.search.toLowerCase();
+    result = result.filter(
+      (s) =>
+        s.name.toLowerCase().includes(term) ||
+        s.description?.toLowerCase().includes(term) ||
+        s.hsn_sac?.toLowerCase().includes(term)
     );
   }
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new Error("Failed to load services");
-  }
-
-  return data as Service[];
+  return result;
 }
 
 export async function getService(id: string): Promise<Service> {
@@ -115,6 +116,7 @@ export async function createServiceAction(
   }
 
   revalidatePath("/services");
+  updateTag(`services:${profile.company_id}`);
   redirect("/services");
 }
 
@@ -158,6 +160,7 @@ export async function updateServiceAction(
   }
 
   revalidatePath("/services");
+  updateTag(`services:${profile.company_id}`);
   redirect("/services");
 }
 
@@ -181,5 +184,6 @@ export async function toggleServiceActive(
   }
 
   revalidatePath("/services");
+  updateTag(`services:${profile.company_id}`);
   return {};
 }

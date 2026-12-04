@@ -320,6 +320,7 @@ export async function createInvoice(formJson: string): Promise<{
 
   revalidatePath("/invoices");
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return { id: invoice.id };
 }
 
@@ -424,6 +425,7 @@ export async function updateInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -474,6 +476,7 @@ export async function issueInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
@@ -524,6 +527,7 @@ export async function cancelInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
