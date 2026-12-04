@@ -13,6 +13,7 @@ import {
   Archive,
   ArchiveRestore,
   MoreHorizontal,
+  Download,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toggleClientArchive } from "@/app/actions/clients";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import type { Client } from "@/types";
 
 interface ClientListProps {
@@ -65,6 +67,24 @@ export function ClientList({
     return true;
   });
 
+  function handleExportCsv() {
+    const headers = ["Name", "Company", "Type", "Email", "Phone", "GSTIN", "City", "State", "Country", "Pincode"];
+    const rows = filtered.map((c) => [
+      c.client_name,
+      c.company_name,
+      c.client_type,
+      c.email,
+      c.phone,
+      c.gstin,
+      c.city,
+      c.state,
+      c.country,
+      c.pincode,
+    ]);
+    const label = showArchived ? "archived" : "active";
+    downloadCsv(buildCsv(headers, rows), `clients-${label}-${new Date().toISOString().slice(0, 10)}.csv`);
+  }
+
   function handleArchiveToggle(id: string, archive: boolean) {
     startTransition(async () => {
       await toggleClientArchive(id, archive);
@@ -101,6 +121,15 @@ export function ClientList({
           >
             <Archive className="mr-1 h-4 w-4" />
             {showArchived ? "Archived" : "Active"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
           </Button>
           {canCreate && (
             <Button size="sm" render={<Link href="/clients/new" />}>
