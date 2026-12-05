@@ -754,7 +754,7 @@ export async function sendInvoiceByEmail(
 export async function deleteInvoice(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const { data: invoice } = await admin
@@ -786,7 +786,7 @@ export async function deleteInvoice(
 export async function restoreInvoice(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const { error } = await admin
@@ -808,7 +808,7 @@ export async function restoreInvoice(
 export async function permanentlyDeleteInvoice(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const { data: invoice } = await admin

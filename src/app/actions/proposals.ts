@@ -485,7 +485,7 @@ export async function submitProposal(
 export async function approveProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
@@ -544,7 +544,7 @@ export async function rejectProposal(
   id: string,
   reason: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
@@ -590,7 +590,7 @@ export async function requestChanges(
   id: string,
   changes: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
@@ -879,7 +879,7 @@ export async function convertProposalToInvoice(
 export async function cancelProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -903,7 +903,7 @@ export async function cancelProposal(
 export async function deleteProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const { data: proposal } = await admin
@@ -935,7 +935,7 @@ export async function deleteProposal(
 export async function restoreProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const { error } = await admin
@@ -957,7 +957,7 @@ export async function restoreProposal(
 export async function permanentlyDeleteProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const { error } = await admin

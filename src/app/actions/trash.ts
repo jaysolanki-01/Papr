@@ -29,7 +29,7 @@ export interface TrashItems {
 }
 
 export async function getTrashItems(): Promise<TrashItems> {
-  const profile = await requireRole("owner");
+  const profile = await requireRole("owner", "super_admin");
   const admin = createAdminClient();
 
   const [invoicesResult, proposalsResult] = await Promise.all([

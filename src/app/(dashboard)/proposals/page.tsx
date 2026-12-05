@@ -22,6 +22,7 @@ export default async function ProposalsPage() {
       <ProposalList
         proposals={proposals}
         canCreate={hasPermission(role, "proposals:create")}
+        isOwner={role === "owner" || role === "super_admin"}
       />
     </div>
   );

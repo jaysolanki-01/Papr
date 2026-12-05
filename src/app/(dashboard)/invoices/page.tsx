@@ -22,6 +22,7 @@ export default async function InvoicesPage() {
       <InvoiceList
         invoices={invoices}
         canCreate={hasPermission(role, "invoices:create")}
+        isOwner={role === "owner" || role === "super_admin"}
       />
     </div>
   );
