@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import {
   SERVICE_CATEGORIES,
   BILLING_UNITS,
   COMMON_TAX_RATES,
+  CATEGORY_HSN_MAP,
 } from "@/lib/utils/constants";
 import type { Service } from "@/types";
 
@@ -24,11 +25,17 @@ interface ServiceFormProps {
 
 export function ServiceForm({ service, action }: ServiceFormProps) {
   const [state, formAction, isPending] = useActionState(action, {});
+  const [hsn, setHsn] = useState(service?.hsn_sac ?? "");
 
   const defaultRateRupees =
     service?.default_rate_paise != null
       ? (service.default_rate_paise / 100).toFixed(2)
       : "";
+
+  function handleCategoryChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const mapped = CATEGORY_HSN_MAP[e.target.value];
+    if (mapped) setHsn(mapped);
+  }
 
   return (
     <form action={formAction} className="space-y-6">
@@ -61,6 +68,7 @@ export function ServiceForm({ service, action }: ServiceFormProps) {
               id="category"
               name="category"
               defaultValue={service?.category ?? ""}
+              onChange={handleCategoryChange}
               className="flex h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
             >
               <option value="">Select category</option>
@@ -124,7 +132,8 @@ export function ServiceForm({ service, action }: ServiceFormProps) {
             <Input
               id="hsn_sac"
               name="hsn_sac"
-              defaultValue={service?.hsn_sac ?? ""}
+              value={hsn}
+              onChange={(e) => setHsn(e.target.value)}
               placeholder="998361"
               maxLength={8}
             />
