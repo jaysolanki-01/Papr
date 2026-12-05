@@ -33,9 +33,13 @@ interface PaymentListProps {
 export function PaymentList({ payments, canRecord }: PaymentListProps) {
   const [search, setSearch] = useState("");
   const [methodFilter, setMethodFilter] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const filtered = payments.filter((p) => {
     if (methodFilter !== "all" && p.payment_method !== methodFilter) return false;
+    if (dateFrom && p.payment_date < dateFrom) return false;
+    if (dateTo && p.payment_date > dateTo) return false;
 
     if (search) {
       const term = search.toLowerCase();
@@ -83,10 +87,35 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Date:</span>
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        <span className="text-muted-foreground">to</span>
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+        />
+        {(dateFrom || dateTo) && (
+          <button
+            onClick={() => { setDateFrom(""); setDateTo(""); }}
+            className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {filtered.length === 0 ? (
         <Card>
           <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-            {search || methodFilter !== "all" ? (
+            {search || methodFilter !== "all" || dateFrom || dateTo ? (
               <p>No payments match your filters.</p>
             ) : (
               <>
