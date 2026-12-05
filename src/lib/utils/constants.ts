@@ -40,20 +40,16 @@ export const INDIAN_STATES = [
 ] as const;
 
 export const SERVICE_CATEGORIES = [
-  "D2C Performance Marketing",
+  "Digital Marketing & Growth",
   "Social Media Marketing",
-  "SEO",
-  "AEO",
-  "GEO",
-  "Website Development",
+  "Paid Advertising & PPC",
+  "Website & Web Development",
   "E-commerce Development",
-  "Google Ads Management",
-  "Meta Ads Management",
-  "AI Automation",
-  "WhatsApp Automation",
-  "Branding",
-  "Graphic Design",
-  "Marketing Consultancy",
+  "AI & Business Automation",
+  "Branding & Identity Design",
+  "Graphic & Creative Design",
+  "Business & Marketing Consultancy",
+  "IT Infrastructure & Technical Support",
 ] as const;
 
 export const EXPENSE_CATEGORIES = [
