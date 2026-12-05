@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,7 @@ interface InvoiceFormProps {
 
 function emptyItem(): InvoiceLineItemInput {
   return {
+    local_id: crypto.randomUUID(),
     description: "",
     hsn_sac: "",
     quantity: 1,
@@ -40,11 +41,14 @@ function emptyItem(): InvoiceLineItemInput {
     rate: 0,
     discount_percent: 0,
     tax_percent: 18,
+    is_heading: false,
+    parent_local_id: null,
   };
 }
 
 function itemFromExisting(item: InvoiceItem): InvoiceLineItemInput {
   return {
+    local_id: item.id,
     description: item.description,
     hsn_sac: item.hsn_sac || "",
     quantity: item.quantity,
@@ -55,6 +59,8 @@ function itemFromExisting(item: InvoiceItem): InvoiceLineItemInput {
       item.igst_percent > 0
         ? item.igst_percent
         : item.cgst_percent + item.sgst_percent,
+    is_heading: item.is_heading ?? false,
+    parent_local_id: item.parent_item_id ?? null,
   };
 }
 
@@ -96,29 +102,95 @@ export function InvoiceForm({
     invoice?.payment_terms ?? ""
   );
   const [notes, setNotes] = useState(invoice?.notes ?? "");
-  const [items, setItems] = useState<InvoiceLineItemInput[]>(
-    existingItems && existingItems.length > 0
-      ? existingItems.map(itemFromExisting)
-      : [emptyItem()]
-  );
+  const [items, setItems] = useState<InvoiceLineItemInput[]>(() => {
+    if (existingItems && existingItems.length > 0) {
+      return existingItems.map(itemFromExisting);
+    }
+    return [emptyItem()];
+  });
 
   function updateItem(
-    index: number,
+    localId: string,
     field: keyof InvoiceLineItemInput,
-    value: string | number
+    value: string | number | boolean | null
   ) {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.local_id === localId ? { ...item, [field]: value } : item
+      )
+    );
+  }
+
+  function removeItem(localId: string) {
     setItems((prev) => {
-      const updated = [...prev];
-      updated[index] = { ...updated[index], [field]: value };
+      const item = prev.find((i) => i.local_id === localId);
+      if (!item) return prev;
+
+      let updated = prev.filter((i) => i.local_id !== localId);
+
+      if (item.parent_local_id) {
+        // If we just removed a sub-item, check if parent now has no children
+        const parentStillHasChildren = updated.some(
+          (i) => i.parent_local_id === item.parent_local_id
+        );
+        if (!parentStillHasChildren) {
+          // Revert parent back to a normal item
+          updated = updated.map((i) =>
+            i.local_id === item.parent_local_id
+              ? { ...i, is_heading: false }
+              : i
+          );
+        }
+      } else if (item.is_heading) {
+        // Deleting a heading also removes all its children
+        updated = updated.filter(
+          (i) => i.parent_local_id !== localId
+        );
+      }
+
       return updated;
     });
   }
 
-  function removeItem(index: number) {
-    setItems((prev) => prev.filter((_, i) => i !== index));
+  function addSubItem(parentLocalId: string) {
+    setItems((prev) => {
+      const updated = prev.map((item) =>
+        item.local_id === parentLocalId
+          ? { ...item, is_heading: true, rate: 0, discount_percent: 0 }
+          : item
+      );
+
+      // Insert after the last sub-item of this parent (or right after parent)
+      const parentIdx = updated.findIndex((i) => i.local_id === parentLocalId);
+      let insertIdx = parentIdx + 1;
+      while (
+        insertIdx < updated.length &&
+        updated[insertIdx].parent_local_id === parentLocalId
+      ) {
+        insertIdx++;
+      }
+
+      const newSub: InvoiceLineItemInput = {
+        local_id: crypto.randomUUID(),
+        description: "",
+        hsn_sac: "",
+        quantity: 1,
+        unit: "project",
+        rate: 0,
+        discount_percent: 0,
+        tax_percent: 18,
+        is_heading: false,
+        parent_local_id: parentLocalId,
+      };
+
+      const result = [...updated];
+      result.splice(insertIdx, 0, newSub);
+      return result;
+    });
   }
 
   function calcItemTotal(item: InvoiceLineItemInput) {
+    if (item.is_heading) return 0;
     const ratePaise = rupeesToPaise(item.rate);
     const grossPaise = Math.round(item.quantity * ratePaise);
     const discountPaise = calculatePercentage(grossPaise, item.discount_percent);
@@ -132,6 +204,7 @@ export function InvoiceForm({
   }
 
   const subtotalPaise = items.reduce((sum, item) => {
+    if (item.is_heading) return sum;
     const ratePaise = rupeesToPaise(item.rate);
     const grossPaise = Math.round(item.quantity * ratePaise);
     const discountPaise = calculatePercentage(grossPaise, item.discount_percent);
@@ -139,6 +212,7 @@ export function InvoiceForm({
   }, 0);
 
   const totalTaxPaise = items.reduce((sum, item) => {
+    if (item.is_heading) return sum;
     const ratePaise = rupeesToPaise(item.rate);
     const grossPaise = Math.round(item.quantity * ratePaise);
     const discountPaise = calculatePercentage(grossPaise, item.discount_percent);
@@ -159,7 +233,8 @@ export function InvoiceForm({
       setError("Please select a client.");
       return;
     }
-    if (items.length === 0 || items.every((i) => !i.description.trim())) {
+    const nonHeadingItems = items.filter((i) => !i.is_heading);
+    if (nonHeadingItems.length === 0 || nonHeadingItems.every((i) => !i.description.trim())) {
       setError("Add at least one line item with a description.");
       return;
     }
@@ -176,7 +251,9 @@ export function InvoiceForm({
       discount_amount: Number(discountAmount) || 0,
       payment_terms: paymentTerms || null,
       notes: notes || null,
-      items: items.filter((i) => i.description.trim()),
+      items: items.filter(
+        (i) => i.is_heading || i.description.trim()
+      ),
     };
 
     startTransition(async () => {
@@ -193,6 +270,9 @@ export function InvoiceForm({
       }
     });
   }
+
+  // Count top-level items to decide delete availability
+  const topLevelCount = items.filter((i) => !i.parent_local_id).length;
 
   return (
     <div className="space-y-6">
@@ -317,128 +397,213 @@ export function InvoiceForm({
             Add Item
           </Button>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {items.map((item, idx) => (
-            <div
-              key={idx}
-              className="space-y-3 rounded-md border border-border p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Item {idx + 1}
-                </p>
-                {items.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-destructive"
-                    onClick={() => removeItem(idx)}
+        <CardContent className="space-y-3">
+          {items.map((item) => {
+            const isSubItem = !!item.parent_local_id;
+            const itemChildren = items.filter(
+              (i) => i.parent_local_id === item.local_id
+            );
+            const canDelete = isSubItem
+              ? true
+              : item.is_heading
+              ? true
+              : topLevelCount > 1;
+
+            return (
+              <div
+                key={item.local_id}
+                className={
+                  isSubItem
+                    ? "ml-6 space-y-3 rounded-md border border-dashed border-border bg-muted/30 p-3"
+                    : item.is_heading
+                    ? "space-y-2 rounded-md border-2 border-border bg-muted/20 p-3"
+                    : "space-y-3 rounded-md border border-border p-3"
+                }
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                    {isSubItem && (
+                      <ChevronRight className="h-3 w-3 shrink-0" />
+                    )}
+                    {isSubItem
+                      ? "Sub-service"
+                      : item.is_heading
+                      ? "Service (heading)"
+                      : "Service"}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    {!isSubItem && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        onClick={() => addSubItem(item.local_id)}
+                      >
+                        <Plus className="mr-1 h-3 w-3" />
+                        Sub-service
+                      </Button>
+                    )}
+                    {canDelete && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-destructive"
+                        onClick={() => removeItem(item.local_id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div
+                    className={
+                      item.is_heading
+                        ? "space-y-1.5"
+                        : "space-y-1.5 sm:col-span-2"
+                    }
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                    <Label>
+                      {item.is_heading ? "Service Name *" : "Description *"}
+                    </Label>
+                    <Input
+                      value={item.description}
+                      onChange={(e) =>
+                        updateItem(item.local_id, "description", e.target.value)
+                      }
+                      placeholder={
+                        item.is_heading
+                          ? "e.g. Digital Marketing Services"
+                          : "Service or product description"
+                      }
+                      className={item.is_heading ? "font-medium" : ""}
+                    />
+                  </div>
+
+                  {item.is_heading && (
+                    <div className="flex items-end">
+                      <p className="text-xs text-muted-foreground">
+                        Sub-services below will carry pricing
+                      </p>
+                    </div>
+                  )}
+
+                  {!item.is_heading && (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label>HSN/SAC</Label>
+                        <Input
+                          value={item.hsn_sac}
+                          onChange={(e) =>
+                            updateItem(item.local_id, "hsn_sac", e.target.value)
+                          }
+                          placeholder="998314"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Unit</Label>
+                        <select
+                          value={item.unit}
+                          onChange={(e) =>
+                            updateItem(item.local_id, "unit", e.target.value)
+                          }
+                          className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+                        >
+                          {BILLING_UNITS.map((u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Quantity</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.quantity}
+                          onChange={(e) =>
+                            updateItem(
+                              item.local_id,
+                              "quantity",
+                              Number(e.target.value)
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Rate (INR)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.rate}
+                          onChange={(e) =>
+                            updateItem(
+                              item.local_id,
+                              "rate",
+                              Number(e.target.value)
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Discount %</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          value={item.discount_percent}
+                          onChange={(e) =>
+                            updateItem(
+                              item.local_id,
+                              "discount_percent",
+                              Number(e.target.value)
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Tax %</Label>
+                        <select
+                          value={item.tax_percent}
+                          onChange={(e) =>
+                            updateItem(
+                              item.local_id,
+                              "tax_percent",
+                              Number(e.target.value)
+                            )
+                          }
+                          className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+                        >
+                          {COMMON_TAX_RATES.map((r) => (
+                            <option key={r} value={r}>
+                              {r}%
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <p className="text-right text-sm font-medium sm:col-span-2">
+                        Item Total: {formatCurrency(calcItemTotal(item))}
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                {item.is_heading && itemChildren.length === 0 && (
+                  <p className="text-xs text-muted-foreground italic">
+                    Click &quot;Sub-service&quot; above to add priced sub-services under this heading
+                  </p>
                 )}
               </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Description *</Label>
-                  <Input
-                    value={item.description}
-                    onChange={(e) =>
-                      updateItem(idx, "description", e.target.value)
-                    }
-                    placeholder="Service or product description"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>HSN/SAC</Label>
-                  <Input
-                    value={item.hsn_sac}
-                    onChange={(e) =>
-                      updateItem(idx, "hsn_sac", e.target.value)
-                    }
-                    placeholder="998314"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Unit</Label>
-                  <select
-                    value={item.unit}
-                    onChange={(e) => updateItem(idx, "unit", e.target.value)}
-                    className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
-                  >
-                    {BILLING_UNITS.map((u) => (
-                      <option key={u} value={u}>
-                        {u}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Quantity</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={item.quantity}
-                    onChange={(e) =>
-                      updateItem(idx, "quantity", Number(e.target.value))
-                    }
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Rate (INR)</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={item.rate}
-                    onChange={(e) =>
-                      updateItem(idx, "rate", Number(e.target.value))
-                    }
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Discount %</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
-                    value={item.discount_percent}
-                    onChange={(e) =>
-                      updateItem(
-                        idx,
-                        "discount_percent",
-                        Number(e.target.value)
-                      )
-                    }
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Tax %</Label>
-                  <select
-                    value={item.tax_percent}
-                    onChange={(e) =>
-                      updateItem(idx, "tax_percent", Number(e.target.value))
-                    }
-                    className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
-                  >
-                    {COMMON_TAX_RATES.map((r) => (
-                      <option key={r} value={r}>
-                        {r}%
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <p className="text-right text-sm font-medium">
-                Item Total: {formatCurrency(calcItemTotal(item))}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 

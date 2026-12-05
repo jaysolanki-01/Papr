@@ -23,6 +23,7 @@ export interface InvoiceWithClient extends Omit<Invoice, "client"> {
 }
 
 export interface InvoiceLineItemInput {
+  local_id: string;
   description: string;
   hsn_sac: string;
   quantity: number;
@@ -30,6 +31,8 @@ export interface InvoiceLineItemInput {
   rate: number;
   discount_percent: number;
   tax_percent: number;
+  is_heading: boolean;
+  parent_local_id: string | null;
 }
 
 function recalculateInvoiceItem(
@@ -77,6 +80,7 @@ function recalculateInvoiceTotals(
   let totalTaxPaise = 0;
 
   for (const item of items) {
+    if (item.is_heading) continue;
     const calc = recalculateInvoiceItem(item, isInterstate);
     subtotalPaise += calc.taxable_amount_paise;
     cgstPaise += calc.cgst_amount_paise;
@@ -306,25 +310,59 @@ export async function createInvoice(formJson: string): Promise<{
     return { error: invoiceError?.message ?? "Failed to create invoice." };
   }
 
-  const itemRows = items.map((item, idx) => {
-    const calc = recalculateInvoiceItem(item, isInterstate);
+  const topLevelItems = items.filter((i) => !i.parent_local_id);
+  const subItems = items.filter((i) => !!i.parent_local_id);
+
+  const topLevelRows = topLevelItems.map((item, idx) => {
+    const zeroCalc = { rate_paise: 0, discount_amount_paise: 0, taxable_amount_paise: 0, cgst_percent: 0, cgst_amount_paise: 0, sgst_percent: 0, sgst_amount_paise: 0, igst_percent: 0, igst_amount_paise: 0, total_tax_paise: 0, total_paise: 0 };
+    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate);
     return {
       invoice_id: invoice.id,
       sort_order: idx + 1,
       description: item.description,
       hsn_sac: item.hsn_sac || null,
-      quantity: item.quantity,
+      quantity: item.is_heading ? 1 : item.quantity,
       unit: item.unit,
+      is_heading: item.is_heading,
+      parent_item_id: null,
       ...calc,
     };
   });
 
-  const { error: itemsError } = await supabase
+  const { data: insertedTop, error: topError } = await supabase
     .from("invoice_items")
-    .insert(itemRows);
+    .insert(topLevelRows)
+    .select("id");
 
-  if (itemsError) {
-    return { error: itemsError.message };
+  if (topError || !insertedTop) {
+    return { error: topError?.message ?? "Failed to insert items." };
+  }
+
+  const localIdToDbId: Record<string, string> = {};
+  topLevelItems.forEach((item, i) => {
+    localIdToDbId[item.local_id] = insertedTop[i].id;
+  });
+
+  if (subItems.length > 0) {
+    const subRows = subItems.map((item, idx) => {
+      const calc = recalculateInvoiceItem(item, isInterstate);
+      return {
+        invoice_id: invoice.id,
+        sort_order: topLevelItems.length + idx + 1,
+        description: item.description,
+        hsn_sac: item.hsn_sac || null,
+        quantity: item.quantity,
+        unit: item.unit,
+        is_heading: false,
+        parent_item_id: localIdToDbId[item.parent_local_id!] ?? null,
+        ...calc,
+      };
+    });
+
+    const { error: subError } = await supabase.from("invoice_items").insert(subRows);
+    if (subError) {
+      return { error: subError.message };
+    }
   }
 
   revalidatePath("/invoices");
@@ -410,25 +448,60 @@ export async function updateInvoice(
 
   await supabase.from("invoice_items").delete().eq("invoice_id", id);
 
-  const itemRows = items.map((item, idx) => {
-    const calc = recalculateInvoiceItem(item, isInterstate);
+  const topLevelItems = items.filter((i) => !i.parent_local_id);
+  const subItems = items.filter((i) => !!i.parent_local_id);
+
+  const zeroCalc = { rate_paise: 0, discount_amount_paise: 0, taxable_amount_paise: 0, cgst_percent: 0, cgst_amount_paise: 0, sgst_percent: 0, sgst_amount_paise: 0, igst_percent: 0, igst_amount_paise: 0, total_tax_paise: 0, total_paise: 0 };
+
+  const topLevelRows = topLevelItems.map((item, idx) => {
+    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate);
     return {
       invoice_id: id,
       sort_order: idx + 1,
       description: item.description,
       hsn_sac: item.hsn_sac || null,
-      quantity: item.quantity,
+      quantity: item.is_heading ? 1 : item.quantity,
       unit: item.unit,
+      is_heading: item.is_heading,
+      parent_item_id: null,
       ...calc,
     };
   });
 
-  const { error: itemsError } = await supabase
+  const { data: insertedTop, error: topError } = await supabase
     .from("invoice_items")
-    .insert(itemRows);
+    .insert(topLevelRows)
+    .select("id");
 
-  if (itemsError) {
-    return { error: itemsError.message };
+  if (topError || !insertedTop) {
+    return { error: topError?.message ?? "Failed to insert items." };
+  }
+
+  const localIdToDbId: Record<string, string> = {};
+  topLevelItems.forEach((item, i) => {
+    localIdToDbId[item.local_id] = insertedTop[i].id;
+  });
+
+  if (subItems.length > 0) {
+    const subRows = subItems.map((item, idx) => {
+      const calc = recalculateInvoiceItem(item, isInterstate);
+      return {
+        invoice_id: id,
+        sort_order: topLevelItems.length + idx + 1,
+        description: item.description,
+        hsn_sac: item.hsn_sac || null,
+        quantity: item.quantity,
+        unit: item.unit,
+        is_heading: false,
+        parent_item_id: localIdToDbId[item.parent_local_id!] ?? null,
+        ...calc,
+      };
+    });
+
+    const { error: subError } = await supabase.from("invoice_items").insert(subRows);
+    if (subError) {
+      return { error: subError.message };
+    }
   }
 
   revalidatePath("/invoices");

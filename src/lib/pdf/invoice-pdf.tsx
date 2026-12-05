@@ -335,33 +335,55 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
             <View style={[s.hc, s.cTax]}><Text style={[s.hText, s.right]}>Tax</Text></View>
             <View style={[s.hcEnd, s.cAmt]}><Text style={[s.hText, s.right]}>Amount (Rs.)</Text></View>
           </View>
-          {items.map((item, i) => {
-            const taxStr = item.igst_percent > 0
-              ? `${item.igst_percent}%`
-              : item.cgst_percent > 0
-                ? `${item.cgst_percent + item.sgst_percent}%`
-                : "0%";
-            return (
-              <View key={item.id} style={i % 2 === 1 ? s.tdRowAlt : s.tdRow}>
-                <View style={[s.dc, s.cSr]}><Text style={{ fontSize: 8.5 }}>{i + 1}</Text></View>
-                <View style={[s.dc, s.cDesc]}>
-                  <Text style={{ fontSize: 8.5 }}>{item.description}</Text>
-                  {item.unit && item.unit !== "unit" ? (
-                    <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>Unit: {item.unit}</Text>
-                  ) : null}
+          {(() => {
+            let srNum = 0;
+            return items.map((item, i) => {
+              if (item.is_heading) {
+                return (
+                  <View key={item.id} style={[s.tdRow, { backgroundColor: "#f1f5f9" }]}>
+                    <View style={[s.dc, s.cSr]}><Text style={{ fontSize: 8.5 }}> </Text></View>
+                    <View style={[s.dc, { flex: 1, paddingRight: 4 }]}>
+                      <Text style={{ fontSize: 9, fontFamily: "Helvetica-Bold" }}>{item.description}</Text>
+                    </View>
+                    <View style={[s.dcEnd, s.cAmt]}><Text style={{ fontSize: 8.5 }}> </Text></View>
+                  </View>
+                );
+              }
+              srNum += 1;
+              const isSubItem = !!item.parent_item_id;
+              const taxStr = item.igst_percent > 0
+                ? `${item.igst_percent}%`
+                : item.cgst_percent > 0
+                  ? `${item.cgst_percent + item.sgst_percent}%`
+                  : "0%";
+              return (
+                <View key={item.id} style={i % 2 === 1 ? s.tdRowAlt : s.tdRow}>
+                  <View style={[s.dc, s.cSr]}><Text style={{ fontSize: 8.5 }}>{srNum}</Text></View>
+                  <View style={[s.dc, s.cDesc]}>
+                    {isSubItem ? (
+                      <Text style={{ fontSize: 8.5, color: MUTED, marginLeft: 6 }}>
+                        {"  └ "}{item.description}
+                      </Text>
+                    ) : (
+                      <Text style={{ fontSize: 8.5 }}>{item.description}</Text>
+                    )}
+                    {item.unit && item.unit !== "unit" ? (
+                      <Text style={{ fontSize: 7, color: MUTED, marginTop: 1, marginLeft: isSubItem ? 12 : 0 }}>Unit: {item.unit}</Text>
+                    ) : null}
+                  </View>
+                  <View style={[s.dc, s.cHsn]}><Text style={{ fontSize: 8.5 }}>{item.hsn_sac || "-"}</Text></View>
+                  <View style={[s.dc, s.cQty]}><Text style={[{ fontSize: 8.5 }, s.right]}>{item.quantity}</Text></View>
+                  <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 8.5 }, s.right]}>{fmtCurrency(item.rate_paise)}</Text></View>
+                  <View style={[s.dc, s.cTax]}><Text style={[{ fontSize: 8.5 }, s.right]}>{taxStr}</Text></View>
+                  <View style={[s.dcEnd, s.cAmt]}>
+                    <Text style={[{ fontSize: 8.5, fontFamily: "Helvetica-Bold" }, s.right]}>
+                      {fmtCurrency(item.total_paise)}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[s.dc, s.cHsn]}><Text style={{ fontSize: 8.5 }}>{item.hsn_sac || "-"}</Text></View>
-                <View style={[s.dc, s.cQty]}><Text style={[{ fontSize: 8.5 }, s.right]}>{item.quantity}</Text></View>
-                <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 8.5 }, s.right]}>{fmtCurrency(item.rate_paise)}</Text></View>
-                <View style={[s.dc, s.cTax]}><Text style={[{ fontSize: 8.5 }, s.right]}>{taxStr}</Text></View>
-                <View style={[s.dcEnd, s.cAmt]}>
-                  <Text style={[{ fontSize: 8.5, fontFamily: "Helvetica-Bold" }, s.right]}>
-                    {fmtCurrency(item.total_paise)}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
+              );
+            });
+          })()}
         </View>
 
         {/* TOTALS */}

@@ -272,6 +272,8 @@ export interface InvoiceItem {
   igst_amount_paise: number;
   total_tax_paise: number;
   total_paise: number;
+  parent_item_id: string | null;
+  is_heading: boolean;
   created_at: string;
 }
 
