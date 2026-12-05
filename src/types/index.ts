@@ -186,6 +186,8 @@ export interface Proposal {
   rejection_reason: string | null;
   requested_changes: string | null;
   last_reminder_at: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
   client?: Client;
@@ -247,6 +249,8 @@ export interface Invoice {
   cancellation_reason: string | null;
   created_by: string | null;
   last_reminder_at: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
   client?: Client;

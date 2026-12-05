@@ -99,6 +99,7 @@ async function fetchProposalsList(
     .from("proposals")
     .select("*, client:clients(client_name, company_name)")
     .eq("company_id", companyId)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false });
   if (createdBy) {
     query = query.eq("created_by", createdBy);
@@ -903,32 +904,72 @@ export async function deleteProposal(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = createAdminClient();
+  const admin = createAdminClient();
 
-  const { data: proposal } = await supabase
+  const { data: proposal } = await admin
     .from("proposals")
-    .select("status")
+    .select("id")
     .eq("id", id)
     .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
     .single();
 
   if (!proposal) return { error: "Proposal not found." };
 
-  if (!["draft", "cancelled", "changes_requested"].includes(proposal.status)) {
-    return { error: "Only draft, cancelled, or change-requested proposals can be deleted." };
-  }
+  const { error } = await admin
+    .from("proposals")
+    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
 
-  const { error } = await supabase
+  if (error) return { error: "Failed to move proposal to trash." };
+
+  revalidatePath("/proposals");
+  revalidatePath("/trash");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  redirect("/proposals");
+}
+
+export async function restoreProposal(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner");
+  const admin = createAdminClient();
+
+  const { error } = await admin
+    .from("proposals")
+    .update({ is_deleted: false, deleted_at: null })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to restore proposal." };
+
+  revalidatePath("/proposals");
+  revalidatePath("/trash");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+export async function permanentlyDeleteProposal(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner");
+  const admin = createAdminClient();
+
+  const { error } = await admin
     .from("proposals")
     .delete()
     .eq("id", id)
     .eq("company_id", profile.company_id);
 
-  if (error) return { error: "Failed to delete proposal." };
+  if (error) return { error: "Failed to permanently delete proposal." };
 
-  revalidatePath("/proposals");
+  revalidatePath("/trash");
   updateTag(`proposals:${profile.company_id}`);
-  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
-  redirect("/proposals");
+  return {};
 }

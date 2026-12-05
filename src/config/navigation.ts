@@ -8,6 +8,7 @@ import {
   Wallet,
   BarChart3,
   Settings,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -72,6 +73,12 @@ export const mainNavItems: NavItem[] = [
     title: "Settings",
     href: "/settings",
     icon: Settings,
+    roles: ["super_admin", "owner"],
+  },
+  {
+    title: "Trash",
+    href: "/trash",
+    icon: Trash2,
     roles: ["super_admin", "owner"],
   },
 ];

@@ -217,38 +217,38 @@ export function ProposalActions({
             </Button>
           )}
 
-        {role === "owner" && status !== "accepted" && (
-            <Dialog>
-              <DialogTrigger
-                render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}
-              >
-                Delete Proposal
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Delete Proposal</DialogTitle>
-                </DialogHeader>
-                <p className="text-sm text-muted-foreground">
-                  This will permanently delete the proposal. This action cannot be undone.
-                </p>
-                <div className="flex justify-end gap-2">
-                  <DialogClose>
-                    <Button variant="outline" size="sm">
-                      Cancel
-                    </Button>
-                  </DialogClose>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => handleAction(() => deleteProposal(proposalId))}
-                    disabled={pending}
-                  >
-                    Delete Forever
+        {role === "owner" && (
+          <Dialog>
+            <DialogTrigger
+              render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}
+            >
+              Move to Trash
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Move Proposal to Trash</DialogTitle>
+              </DialogHeader>
+              <p className="text-sm text-muted-foreground">
+                This proposal will be moved to trash. You can restore it from the Trash page.
+              </p>
+              <div className="flex justify-end gap-2">
+                <DialogClose>
+                  <Button variant="outline" size="sm">
+                    Cancel
                   </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          )}
+                </DialogClose>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => handleAction(() => deleteProposal(proposalId))}
+                  disabled={pending}
+                >
+                  Move to Trash
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
     </div>
   );

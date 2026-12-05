@@ -114,6 +114,7 @@ async function fetchInvoicesList(companyId: string): Promise<InvoiceWithClient[]
     .from("invoices")
     .select("*, client:clients(client_name, company_name)")
     .eq("company_id", companyId)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false });
   if (error) throw new Error("Failed to load invoices");
   return (data ?? []) as InvoiceWithClient[];
@@ -134,6 +135,7 @@ async function fetchOverdueInvoices(companyId: string): Promise<InvoiceWithClien
     .select("*, client:clients(client_name, company_name)")
     .eq("company_id", companyId)
     .eq("status", "overdue")
+    .eq("is_deleted", false)
     .order("due_date", { ascending: true });
   return (data ?? []) as InvoiceWithClient[];
 }
@@ -753,38 +755,86 @@ export async function deleteInvoice(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = createAdminClient();
+  const admin = createAdminClient();
 
-  const { data: invoice } = await supabase
+  const { data: invoice } = await admin
     .from("invoices")
-    .select("status, amount_paid_paise")
+    .select("id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
+    .single();
+
+  if (!invoice) return { error: "Invoice not found." };
+
+  const { error } = await admin
+    .from("invoices")
+    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to move invoice to trash." };
+
+  revalidatePath("/invoices");
+  revalidatePath("/trash");
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  redirect("/invoices");
+}
+
+export async function restoreInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner");
+  const admin = createAdminClient();
+
+  const { error } = await admin
+    .from("invoices")
+    .update({ is_deleted: false, deleted_at: null })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to restore invoice." };
+
+  revalidatePath("/invoices");
+  revalidatePath("/trash");
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+export async function permanentlyDeleteInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner");
+  const admin = createAdminClient();
+
+  const { data: invoice } = await admin
+    .from("invoices")
+    .select("amount_paid_paise")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
 
   if (!invoice) return { error: "Invoice not found." };
-
-  if (!["draft", "cancelled"].includes(invoice.status)) {
-    return { error: "Only draft or cancelled invoices can be deleted." };
+  if ((invoice.amount_paid_paise ?? 0) > 0) {
+    return { error: "Cannot permanently delete an invoice with recorded payments. Reverse payments first." };
   }
 
-  if (invoice.amount_paid_paise > 0) {
-    return { error: "Cannot delete an invoice with recorded payments." };
-  }
-
-  const { error } = await supabase
+  const { error } = await admin
     .from("invoices")
     .delete()
     .eq("id", id)
     .eq("company_id", profile.company_id);
 
-  if (error) return { error: "Failed to delete invoice." };
+  if (error) return { error: "Failed to permanently delete invoice." };
 
-  revalidatePath("/invoices");
+  revalidatePath("/trash");
   updateTag(`invoices:${profile.company_id}`);
-  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
-  redirect("/invoices");
+  return {};
 }
 
 export async function getAcceptedProposals(): Promise<

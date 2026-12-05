@@ -62,12 +62,12 @@ async function fetchDashboardStats(companyId: string): Promise<DashboardStats> {
     overdueResult,
   ] = await Promise.all([
     admin.from("clients").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("is_archived", false),
-    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId),
-    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending_approval"),
-    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "accepted"),
-    admin.from("invoices").select("grand_total_paise, outstanding_paise").eq("company_id", companyId).neq("status", "cancelled"),
+    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("is_deleted", false),
+    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending_approval").eq("is_deleted", false),
+    admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "accepted").eq("is_deleted", false),
+    admin.from("invoices").select("grand_total_paise, outstanding_paise").eq("company_id", companyId).neq("status", "cancelled").eq("is_deleted", false),
     admin.from("payments").select("amount_paise").eq("company_id", companyId),
-    admin.from("invoices").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "overdue"),
+    admin.from("invoices").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "overdue").eq("is_deleted", false),
   ]);
 
   const totalInvoicedPaise = (invoicesResult.data ?? []).reduce((sum, inv) => sum + (inv.grand_total_paise ?? 0), 0);
@@ -95,6 +95,7 @@ async function fetchRecentProposals(companyId: string): Promise<RecentProposal[]
     .from("proposals")
     .select("id, project_title, status, total_paise, created_at, client:clients(client_name)")
     .eq("company_id", companyId)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false })
     .limit(5);
   return (data ?? []) as RecentProposal[];
@@ -109,6 +110,7 @@ async function fetchRecentInvoices(companyId: string): Promise<RecentInvoice[]> 
     .from("invoices")
     .select("id, invoice_number, status, grand_total_paise, outstanding_paise, invoice_date, due_date, client:clients(client_name)")
     .eq("company_id", companyId)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false })
     .limit(5);
   return (data ?? []) as RecentInvoice[];
