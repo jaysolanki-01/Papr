@@ -53,7 +53,7 @@ export async function createClientAction(
   formData: FormData
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("clients:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const clientName = formData.get("client_name") as string;
   if (!clientName?.trim()) {
@@ -100,7 +100,7 @@ export async function updateClientAction(
   formData: FormData
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("clients:edit");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const clientName = formData.get("client_name") as string;
   if (!clientName?.trim()) {
@@ -151,7 +151,7 @@ export async function toggleClientArchive(
   archive: boolean
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("clients:archive");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from("clients")
@@ -172,7 +172,7 @@ export async function toggleClientArchive(
 
 export async function deleteClient(id: string): Promise<{ error?: string }> {
   const profile = await requirePermission("clients:delete");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from("clients")
