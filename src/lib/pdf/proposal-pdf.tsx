@@ -98,8 +98,14 @@ function computeStructure(
   const tocEntries: TocEntry[] = [];
   let p = 3; // cover=1, toc=2
 
+  if (proposal.proposed_solution) {
+    tocEntries.push({ label: "Proposed Solution", pageNum: p++ });
+  }
   if (proposal.scope_of_work || proposal.deliverables) {
     tocEntries.push({ label: "Project Scope", pageNum: p++ });
+  }
+  if (proposal.assumptions || proposal.proposed_schedule) {
+    tocEntries.push({ label: "Assumptions & Schedule", pageNum: p++ });
   }
   for (const item of serviceItems) {
     tocEntries.push({ label: item.service_name, pageNum: p++ });
@@ -107,6 +113,9 @@ function computeStructure(
   tocEntries.push({ label: "Investment & Pricing", pageNum: p++ });
   if (proposal.terms_and_conditions) {
     tocEntries.push({ label: "Terms & Conditions", pageNum: p++ });
+  }
+  if (proposal.conclusion) {
+    tocEntries.push({ label: "Conclusion", pageNum: p++ });
   }
   tocEntries.push({ label: "Acceptance", pageNum: p });
 
@@ -563,6 +572,79 @@ function ServicePage({ item, index, total, totalPages, company }: {
   );
 }
 
+function ProposedSolutionPage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  return (
+    <Page size="A4" style={s.pageLight}>
+      <InnerChrome section="Proposed Solution" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>OUR APPROACH</Text>
+        <Text style={s.h1}>Proposed Solution</Text>
+        <View style={s.accentBar} />
+        <Text style={s.bodyText}>{proposal.proposed_solution}</Text>
+        {proposal.pricing_scope_info ? (
+          <View style={s.callout}>
+            <Text style={s.calloutTitle}>Pricing & Scope</Text>
+            <Text style={s.calloutText}>{proposal.pricing_scope_info}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Page>
+  );
+}
+
+function AssumptionsSchedulePage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  return (
+    <Page size="A4" style={s.pageLight}>
+      <InnerChrome section="Assumptions & Schedule" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>PROJECT PLAN</Text>
+        <Text style={s.h1}>Assumptions & Schedule</Text>
+        <View style={s.accentBar} />
+
+        {proposal.assumptions ? (
+          <>
+            <Text style={[s.sectionLabel, { marginTop: 10 }]}>ASSUMPTIONS</Text>
+            <Text style={s.bodyText}>{proposal.assumptions}</Text>
+          </>
+        ) : null}
+
+        {proposal.proposed_schedule ? (
+          <View style={s.callout}>
+            <Text style={s.calloutTitle}>Proposed Schedule</Text>
+            <Text style={s.calloutText}>{proposal.proposed_schedule}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Page>
+  );
+}
+
+function ConclusionPage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  return (
+    <Page size="A4" style={s.pageLight}>
+      <InnerChrome section="Conclusion" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>CLOSING REMARKS</Text>
+        <Text style={s.h1}>Conclusion</Text>
+        <View style={s.accentBar} />
+        <Text style={s.bodyText}>{proposal.conclusion}</Text>
+      </View>
+    </Page>
+  );
+}
+
 function PricingPage({ proposal, items, totalPages, company }: {
   proposal: ProposalPdfProps["proposal"];
   items: ProposalItem[];
@@ -830,6 +912,7 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
 
   const hasScope = !!(proposal.scope_of_work || proposal.deliverables);
   const hasTandC = !!proposal.terms_and_conditions;
+  const hasAssumptionsOrSchedule = !!(proposal.assumptions || proposal.proposed_schedule);
 
   return (
     <Document>
@@ -839,9 +922,19 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
       {/* Page 2 — Table of Contents */}
       <TocPage tocEntries={tocEntries} totalPages={totalPages} proposal={proposal} items={items} company={company} />
 
-      {/* Page 3 — Scope (conditional) */}
+      {/* Proposed Solution (conditional) */}
+      {proposal.proposed_solution ? (
+        <ProposedSolutionPage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Project Scope (conditional) */}
       {hasScope ? (
         <ScopePage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Assumptions & Schedule (conditional) */}
+      {hasAssumptionsOrSchedule ? (
+        <AssumptionsSchedulePage proposal={proposal} totalPages={totalPages} company={company} />
       ) : null}
 
       {/* Service pages */}
@@ -855,6 +948,11 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
       {/* Terms & Conditions (conditional) */}
       {hasTandC ? (
         <TandCPage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Conclusion (conditional) */}
+      {proposal.conclusion ? (
+        <ConclusionPage proposal={proposal} totalPages={totalPages} company={company} />
       ) : null}
 
       {/* Acceptance */}

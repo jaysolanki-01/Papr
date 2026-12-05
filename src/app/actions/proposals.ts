@@ -167,10 +167,15 @@ export async function createProposal(
     project_description: string;
     proposal_date: string;
     expiry_date: string;
+    proposed_solution: string;
     scope_of_work: string;
     deliverables: string;
     timeline: string;
+    pricing_scope_info: string;
     payment_terms: string;
+    assumptions: string;
+    proposed_schedule: string;
+    conclusion: string;
     terms_and_conditions: string;
     additional_notes: string;
     discount_type: string;
@@ -193,6 +198,27 @@ export async function createProposal(
   if (!parsed.items?.length) {
     return { error: "At least one line item is required." };
   }
+  if (!parsed.proposed_solution?.trim()) {
+    return { error: "Proposed Solution is required." };
+  }
+  if (!parsed.pricing_scope_info?.trim()) {
+    return { error: "Pricing & Scope Information is required." };
+  }
+  if (!parsed.payment_terms?.trim()) {
+    return { error: "Payment Terms is required." };
+  }
+  if (!parsed.assumptions?.trim()) {
+    return { error: "Assumptions is required." };
+  }
+  if (!parsed.proposed_schedule?.trim()) {
+    return { error: "Proposed Schedule is required." };
+  }
+  if (!parsed.conclusion?.trim()) {
+    return { error: "Conclusion is required." };
+  }
+  if (!parsed.terms_and_conditions?.trim()) {
+    return { error: "Terms & Conditions is required." };
+  }
 
   const totals = recalculateProposalTotals(
     parsed.items,
@@ -209,10 +235,15 @@ export async function createProposal(
       project_description: parsed.project_description?.trim() || null,
       proposal_date: parsed.proposal_date || new Date().toISOString().split("T")[0],
       expiry_date: parsed.expiry_date || null,
+      proposed_solution: parsed.proposed_solution?.trim() || null,
       scope_of_work: parsed.scope_of_work?.trim() || null,
       deliverables: parsed.deliverables?.trim() || null,
       timeline: parsed.timeline?.trim() || null,
+      pricing_scope_info: parsed.pricing_scope_info?.trim() || null,
       payment_terms: parsed.payment_terms?.trim() || null,
+      assumptions: parsed.assumptions?.trim() || null,
+      proposed_schedule: parsed.proposed_schedule?.trim() || null,
+      conclusion: parsed.conclusion?.trim() || null,
       terms_and_conditions: parsed.terms_and_conditions?.trim() || null,
       additional_notes: parsed.additional_notes?.trim() || null,
       discount_type: parsed.discount_type || null,
@@ -290,10 +321,15 @@ export async function updateProposal(
     project_description: string;
     proposal_date: string;
     expiry_date: string;
+    proposed_solution: string;
     scope_of_work: string;
     deliverables: string;
     timeline: string;
+    pricing_scope_info: string;
     payment_terms: string;
+    assumptions: string;
+    proposed_schedule: string;
+    conclusion: string;
     terms_and_conditions: string;
     additional_notes: string;
     discount_type: string;
@@ -310,6 +346,13 @@ export async function updateProposal(
   if (!parsed.client_id || !parsed.project_title?.trim() || !parsed.items?.length) {
     return { error: "Client, title, and at least one item are required." };
   }
+  if (!parsed.proposed_solution?.trim()) return { error: "Proposed Solution is required." };
+  if (!parsed.pricing_scope_info?.trim()) return { error: "Pricing & Scope Information is required." };
+  if (!parsed.payment_terms?.trim()) return { error: "Payment Terms is required." };
+  if (!parsed.assumptions?.trim()) return { error: "Assumptions is required." };
+  if (!parsed.proposed_schedule?.trim()) return { error: "Proposed Schedule is required." };
+  if (!parsed.conclusion?.trim()) return { error: "Conclusion is required." };
+  if (!parsed.terms_and_conditions?.trim()) return { error: "Terms & Conditions is required." };
 
   const totals = recalculateProposalTotals(
     parsed.items,
@@ -325,10 +368,15 @@ export async function updateProposal(
       project_description: parsed.project_description?.trim() || null,
       proposal_date: parsed.proposal_date || new Date().toISOString().split("T")[0],
       expiry_date: parsed.expiry_date || null,
+      proposed_solution: parsed.proposed_solution?.trim() || null,
       scope_of_work: parsed.scope_of_work?.trim() || null,
       deliverables: parsed.deliverables?.trim() || null,
       timeline: parsed.timeline?.trim() || null,
+      pricing_scope_info: parsed.pricing_scope_info?.trim() || null,
       payment_terms: parsed.payment_terms?.trim() || null,
+      assumptions: parsed.assumptions?.trim() || null,
+      proposed_schedule: parsed.proposed_schedule?.trim() || null,
+      conclusion: parsed.conclusion?.trim() || null,
       terms_and_conditions: parsed.terms_and_conditions?.trim() || null,
       additional_notes: parsed.additional_notes?.trim() || null,
       discount_type: parsed.discount_type || null,

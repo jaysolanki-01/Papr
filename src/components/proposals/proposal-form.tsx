@@ -89,6 +89,9 @@ export function ProposalForm({
   const [expiryDate, setExpiryDate] = useState(
     proposal?.expiry_date ?? ""
   );
+  const [proposedSolution, setProposedSolution] = useState(
+    proposal?.proposed_solution ?? ""
+  );
   const [scopeOfWork, setScopeOfWork] = useState(
     proposal?.scope_of_work ?? ""
   );
@@ -96,8 +99,20 @@ export function ProposalForm({
     proposal?.deliverables ?? ""
   );
   const [timeline, setTimeline] = useState(proposal?.timeline ?? "");
+  const [pricingScopeInfo, setPricingScopeInfo] = useState(
+    proposal?.pricing_scope_info ?? ""
+  );
   const [paymentTerms, setPaymentTerms] = useState(
     proposal?.payment_terms ?? ""
+  );
+  const [assumptions, setAssumptions] = useState(
+    proposal?.assumptions ?? ""
+  );
+  const [proposedSchedule, setProposedSchedule] = useState(
+    proposal?.proposed_schedule ?? ""
+  );
+  const [conclusion, setConclusion] = useState(
+    proposal?.conclusion ?? ""
   );
   const [termsAndConditions, setTermsAndConditions] = useState(
     proposal?.terms_and_conditions ?? ""
@@ -189,6 +204,34 @@ export function ProposalForm({
         return;
       }
     }
+    if (!proposedSolution.trim()) {
+      setError("Proposed Solution is required.");
+      return;
+    }
+    if (!pricingScopeInfo.trim()) {
+      setError("Pricing & Scope Information is required.");
+      return;
+    }
+    if (!paymentTerms.trim()) {
+      setError("Payment Terms is required.");
+      return;
+    }
+    if (!assumptions.trim()) {
+      setError("Assumptions is required.");
+      return;
+    }
+    if (!proposedSchedule.trim()) {
+      setError("Proposed Schedule is required.");
+      return;
+    }
+    if (!conclusion.trim()) {
+      setError("Conclusion is required.");
+      return;
+    }
+    if (!termsAndConditions.trim()) {
+      setError("Terms & Conditions is required.");
+      return;
+    }
 
     setError("");
 
@@ -198,10 +241,15 @@ export function ProposalForm({
       project_description: projectDescription,
       proposal_date: proposalDate,
       expiry_date: expiryDate,
+      proposed_solution: proposedSolution,
       scope_of_work: scopeOfWork,
       deliverables,
       timeline,
+      pricing_scope_info: pricingScopeInfo,
       payment_terms: paymentTerms,
+      assumptions,
+      proposed_schedule: proposedSchedule,
+      conclusion,
       terms_and_conditions: termsAndConditions,
       additional_notes: additionalNotes,
       discount_type: discountType,
@@ -541,9 +589,53 @@ export function ProposalForm({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Additional Details</CardTitle>
+          <CardTitle className="text-base">Proposal Content</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 sm:col-span-2">
+            <Label>
+              Proposed Solution <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              value={proposedSolution}
+              onChange={(e) => setProposedSolution(e.target.value)}
+              rows={4}
+              placeholder="Describe the solution you are proposing for the client's needs"
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>
+              Assumptions <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              value={assumptions}
+              onChange={(e) => setAssumptions(e.target.value)}
+              rows={3}
+              placeholder="List the assumptions this proposal is based on"
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>
+              Proposed Schedule <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              value={proposedSchedule}
+              onChange={(e) => setProposedSchedule(e.target.value)}
+              rows={3}
+              placeholder="Outline the project schedule and key milestones"
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>
+              Conclusion <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              value={conclusion}
+              onChange={(e) => setConclusion(e.target.value)}
+              rows={3}
+              placeholder="Summarise the proposal and next steps"
+            />
+          </div>
           <div className="space-y-2">
             <Label>Scope of Work</Label>
             <Textarea
@@ -562,7 +654,7 @@ export function ProposalForm({
               placeholder="List of deliverables"
             />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 sm:col-span-2">
             <Label>Timeline</Label>
             <Textarea
               value={timeline}
@@ -571,8 +663,29 @@ export function ProposalForm({
               placeholder="Project timeline / milestones"
             />
           </div>
-          <div className="space-y-2">
-            <Label>Payment Terms</Label>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Commercial Terms</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 sm:col-span-2">
+            <Label>
+              Pricing & Scope Information <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              value={pricingScopeInfo}
+              onChange={(e) => setPricingScopeInfo(e.target.value)}
+              rows={3}
+              placeholder="Explain the pricing structure and what is included in the scope"
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>
+              Payment Terms <span className="text-destructive">*</span>
+            </Label>
             <Textarea
               value={paymentTerms}
               onChange={(e) => setPaymentTerms(e.target.value)}
@@ -581,12 +694,14 @@ export function ProposalForm({
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <Label>Terms & Conditions</Label>
+            <Label>
+              Terms & Conditions <span className="text-destructive">*</span>
+            </Label>
             <Textarea
               value={termsAndConditions}
               onChange={(e) => setTermsAndConditions(e.target.value)}
-              rows={3}
-              placeholder="Standard terms"
+              rows={4}
+              placeholder="Standard terms and conditions"
             />
           </div>
           <div className="space-y-2 sm:col-span-2">

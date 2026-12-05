@@ -157,10 +157,15 @@ export interface Proposal {
   project_description: string | null;
   proposal_date: string;
   expiry_date: string | null;
+  proposed_solution: string | null;
   scope_of_work: string | null;
   deliverables: string | null;
   timeline: string | null;
+  pricing_scope_info: string | null;
   payment_terms: string | null;
+  assumptions: string | null;
+  proposed_schedule: string | null;
+  conclusion: string | null;
   terms_and_conditions: string | null;
   additional_notes: string | null;
   subtotal_paise: number;
