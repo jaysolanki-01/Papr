@@ -298,32 +298,6 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
             ) : null}
           </View>
 
-          {/* Supply/Invoice details shown inline in Bill To when GST invoice */}
-          {isGst ? (
-            <View style={[s.box, { maxWidth: 160 }]}>
-              <View style={s.secLabelRow}>
-                <IconTruck /><Text style={s.secLabel}>Supply Details</Text>
-              </View>
-              {invoice.supplier_gstin ? (
-                <View>
-                  <Text style={s.fieldLabel}>Supplier GSTIN</Text>
-                  <Text style={[s.fieldVal, s.bold]}>{invoice.supplier_gstin}</Text>
-                </View>
-              ) : null}
-              {invoice.place_of_supply ? (
-                <View>
-                  <Text style={s.fieldLabel}>Place of Supply</Text>
-                  <Text style={s.fieldVal}>{invoice.place_of_supply}</Text>
-                </View>
-              ) : null}
-              <View>
-                <Text style={s.fieldLabel}>Supply Type</Text>
-                <Text style={s.fieldVal}>
-                  {invoice.is_interstate ? "Interstate (IGST)" : "Intra-state (CGST+SGST)"}
-                </Text>
-              </View>
-            </View>
-          ) : null}
         </View>
 
         {/* ITEMS TABLE */}
@@ -459,12 +433,6 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>Bank Name</Text>
                       <Text style={s.bankVal}>{settings.bank_name}</Text>
-                    </View>
-                  ) : null}
-                  {settings.bank_account_name ? (
-                    <View style={s.bankRow}>
-                      <Text style={s.bankLbl}>Account Name</Text>
-                      <Text style={s.bankVal}>{settings.bank_account_name}</Text>
                     </View>
                   ) : null}
                   <View style={s.bankRow}>
