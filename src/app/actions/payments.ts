@@ -19,7 +19,7 @@ export interface PaymentWithRelations extends Omit<Payment, "invoice" | "client"
 async function fetchPaymentsList(companyId: string): Promise<PaymentWithRelations[]> {
   "use cache";
   cacheTag(`payments:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("payments")
@@ -192,6 +192,7 @@ export async function recordPayment(formJson: string): Promise<{
   revalidatePath(`/invoices/${invoiceId}`);
   updateTag(`payments:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${invoiceId}`);
   updateTag(`dashboard:${profile.company_id}`);
   return { id: payment.id };
 }
@@ -253,6 +254,7 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
   revalidatePath(`/invoices/${payment.invoice_id}`);
   updateTag(`payments:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${payment.invoice_id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }

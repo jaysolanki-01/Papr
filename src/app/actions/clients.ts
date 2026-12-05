@@ -14,7 +14,7 @@ import type { Client, UserRole } from "@/types";
 async function fetchClientsList(companyId: string): Promise<Client[]> {
   "use cache";
   cacheTag(`clients:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("clients")

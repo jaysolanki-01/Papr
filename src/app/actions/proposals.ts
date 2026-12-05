@@ -93,7 +93,7 @@ async function fetchProposalsList(
   "use cache";
   cacheTag(`proposals:${companyId}`);
   if (createdBy) cacheTag(`proposals:${companyId}:${createdBy}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   let query = admin
     .from("proposals")
@@ -115,39 +115,44 @@ export async function getProposals(): Promise<ProposalWithClient[]> {
   return fetchProposalsList(profile.company_id, createdBy);
 }
 
-export async function getProposal(id: string): Promise<ProposalWithClient> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
+async function fetchProposalById(companyId: string, id: string): Promise<ProposalWithClient | null> {
+  "use cache";
+  cacheTag(`proposal:${id}`);
+  cacheTag(`proposals:${companyId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("proposals")
-    .select(
-      "*, client:clients(client_name, company_name)"
-    )
+    .select("*, client:clients(client_name, company_name)")
     .eq("id", id)
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .single();
-
-  if (error || !data) {
-    redirect("/proposals");
-  }
-
-  return data as ProposalWithClient;
+  return (data as ProposalWithClient) ?? null;
 }
 
-export async function getProposalItems(
-  proposalId: string
-): Promise<ProposalItem[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data } = await supabase
+async function fetchProposalItemsById(id: string): Promise<ProposalItem[]> {
+  "use cache";
+  cacheTag(`proposal:${id}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("proposal_items")
     .select("*")
-    .eq("proposal_id", proposalId)
+    .eq("proposal_id", id)
     .order("sort_order", { ascending: true });
-
   return (data ?? []) as ProposalItem[];
+}
+
+export async function getProposal(id: string): Promise<ProposalWithClient> {
+  const profile = await getAuthenticatedProfile();
+  const data = await fetchProposalById(profile.company_id, id);
+  if (!data) redirect("/proposals");
+  return data;
+}
+
+export async function getProposalItems(proposalId: string): Promise<ProposalItem[]> {
+  await getAuthenticatedProfile();
+  return fetchProposalItemsById(proposalId);
 }
 
 export async function createProposal(
@@ -374,6 +379,7 @@ export async function updateProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   redirect(`/proposals/${id}`);
 }
@@ -422,6 +428,7 @@ export async function submitProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -479,6 +486,7 @@ export async function approveProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -524,6 +532,7 @@ export async function rejectProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -569,6 +578,7 @@ export async function requestChanges(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -607,6 +617,7 @@ export async function markProposalSent(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -641,6 +652,7 @@ export async function markProposalAccepted(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -809,6 +821,7 @@ export async function convertProposalToInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/proposals/${proposalId}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${proposalId}`);
   updateTag(`dashboard:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
   redirect(`/invoices/${invoice.id}`);
@@ -833,6 +846,7 @@ export async function cancelProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -866,6 +880,7 @@ export async function deleteProposal(
 
   revalidatePath("/proposals");
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   redirect("/proposals");
 }

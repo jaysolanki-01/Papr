@@ -104,7 +104,7 @@ function recalculateInvoiceTotals(
 async function fetchInvoicesList(companyId: string): Promise<InvoiceWithClient[]> {
   "use cache";
   cacheTag(`invoices:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("invoices")
@@ -123,7 +123,7 @@ export async function getInvoices(): Promise<InvoiceWithClient[]> {
 async function fetchOverdueInvoices(companyId: string): Promise<InvoiceWithClient[]> {
   "use cache";
   cacheTag(`invoices:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data } = await admin
     .from("invoices")
@@ -165,41 +165,50 @@ export async function markOverdueInvoices(): Promise<{ updated: number }> {
   return { updated: updatedCount };
 }
 
-export async function getInvoice(id: string): Promise<InvoiceWithClient> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
+async function fetchInvoiceById(
+  companyId: string,
+  id: string
+): Promise<InvoiceWithClient | null> {
+  "use cache";
+  cacheTag(`invoice:${id}`);
+  cacheTag(`invoices:${companyId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("invoices")
     .select("*, client:clients(client_name, company_name)")
     .eq("id", id)
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .single();
+  return (data as InvoiceWithClient) ?? null;
+}
 
-  if (error || !data) {
-    redirect("/invoices");
-  }
+async function fetchInvoiceItemsById(id: string): Promise<InvoiceItem[]> {
+  "use cache";
+  cacheTag(`invoice:${id}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("invoice_items")
+    .select("*")
+    .eq("invoice_id", id)
+    .order("sort_order", { ascending: true });
+  if (error) throw new Error("Failed to load invoice items");
+  return (data ?? []) as InvoiceItem[];
+}
 
-  return data as InvoiceWithClient;
+export async function getInvoice(id: string): Promise<InvoiceWithClient> {
+  const profile = await getAuthenticatedProfile();
+  const data = await fetchInvoiceById(profile.company_id, id);
+  if (!data) redirect("/invoices");
+  return data;
 }
 
 export async function getInvoiceItems(
   invoiceId: string
 ): Promise<InvoiceItem[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("invoice_items")
-    .select("*")
-    .eq("invoice_id", invoiceId)
-    .order("sort_order", { ascending: true });
-
-  if (error) {
-    throw new Error("Failed to load invoice items");
-  }
-
-  return (data ?? []) as InvoiceItem[];
+  await getAuthenticatedProfile();
+  return fetchInvoiceItemsById(invoiceId);
 }
 
 export async function createInvoice(formJson: string): Promise<{
@@ -425,6 +434,7 @@ export async function updateInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -476,6 +486,7 @@ export async function issueInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -527,6 +538,7 @@ export async function cancelInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -551,8 +563,13 @@ export interface InvoiceSendData {
   upiId: string | null;
 }
 
-export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSendData> {
-  const profile = await getAuthenticatedProfile();
+async function fetchInvoiceSendData(
+  companyId: string,
+  invoiceId: string
+): Promise<InvoiceSendData> {
+  "use cache";
+  cacheTag(`invoice:${invoiceId}`);
+  cacheLife("minutes");
   const admin = createAdminClient();
 
   const [{ data: invoice }, { data: settings }, { data: company }] = await Promise.all([
@@ -560,17 +577,17 @@ export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSend
       .from("invoices")
       .select("*, client:clients(client_name, company_name, email, phone)")
       .eq("id", invoiceId)
-      .eq("company_id", profile.company_id)
+      .eq("company_id", companyId)
       .single(),
     admin
       .from("company_settings")
       .select("bank_upi_id")
-      .eq("company_id", profile.company_id)
+      .eq("company_id", companyId)
       .single(),
     admin
       .from("companies")
       .select("name, email, phone")
-      .eq("id", profile.company_id)
+      .eq("id", companyId)
       .single(),
   ]);
 
@@ -596,6 +613,11 @@ export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSend
     status: invoice.status,
     upiId: settings?.bank_upi_id ?? null,
   };
+}
+
+export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSendData> {
+  const profile = await getAuthenticatedProfile();
+  return fetchInvoiceSendData(profile.company_id, invoiceId);
 }
 
 export async function sendInvoiceByEmail(
@@ -687,6 +709,7 @@ export async function deleteInvoice(
 
   revalidatePath("/invoices");
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   redirect("/invoices");
 }

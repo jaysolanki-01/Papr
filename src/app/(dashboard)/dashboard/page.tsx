@@ -138,15 +138,12 @@ export default async function DashboardPage() {
   const canViewFinancial = hasPermission(role, "dashboard:view_financial");
   const canViewInvoices = hasPermission(role, "invoices:view");
 
-  if (canViewInvoices) {
-    await markOverdueInvoices();
-  }
-
   const [stats, recentProposals, recentInvoices, overdueInvoices] = await Promise.all([
     getDashboardStats(),
     getRecentProposals(),
     getRecentInvoices(),
     canViewInvoices ? getOverdueInvoices() : Promise.resolve([]),
+    canViewInvoices ? markOverdueInvoices() : Promise.resolve(),
   ]);
 
   return (

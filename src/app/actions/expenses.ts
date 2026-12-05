@@ -14,7 +14,7 @@ import type { Expense } from "@/types";
 async function fetchExpensesList(companyId: string): Promise<Expense[]> {
   "use cache";
   cacheTag(`expenses:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("expenses")

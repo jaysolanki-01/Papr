@@ -49,7 +49,7 @@ export interface RecentActivity {
 async function fetchDashboardStats(companyId: string): Promise<DashboardStats> {
   "use cache";
   cacheTag(`dashboard:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
 
   const [
@@ -89,7 +89,7 @@ async function fetchDashboardStats(companyId: string): Promise<DashboardStats> {
 async function fetchRecentProposals(companyId: string): Promise<RecentProposal[]> {
   "use cache";
   cacheTag(`dashboard:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data } = await admin
     .from("proposals")
@@ -103,7 +103,7 @@ async function fetchRecentProposals(companyId: string): Promise<RecentProposal[]
 async function fetchRecentInvoices(companyId: string): Promise<RecentInvoice[]> {
   "use cache";
   cacheTag(`dashboard:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data } = await admin
     .from("invoices")
