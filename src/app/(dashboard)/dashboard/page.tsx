@@ -28,6 +28,11 @@ import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
 
+function resolveOne<T>(val: T[] | T | null | undefined): T | null {
+  if (!val) return null;
+  return Array.isArray(val) ? (val[0] ?? null) : val;
+}
+
 function daysOverdue(dueDate: string): number {
   const due = new Date(dueDate);
   const today = new Date();
@@ -56,7 +61,7 @@ function OverdueAlertBanner({ invoices }: { invoices: InvoiceWithClient[] }) {
       <div className="space-y-2">
         {invoices.slice(0, 5).map((invoice) => {
           const days = invoice.due_date ? daysOverdue(invoice.due_date) : 0;
-          const clientName = invoice.client?.[0]?.client_name ?? "Unknown client";
+          const clientName = resolveOne(invoice.client)?.client_name ?? "Unknown client";
           return (
             <Link
               key={invoice.id}
@@ -260,7 +265,7 @@ export default async function DashboardPage() {
                         {proposal.project_title}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {proposal.client?.[0]?.client_name ?? "No client"} &middot;{" "}
+                        {resolveOne(proposal.client)?.client_name ?? "No client"} &middot;{" "}
                         {formatDate(proposal.created_at)}
                       </p>
                     </div>
@@ -314,7 +319,7 @@ export default async function DashboardPage() {
                         {invoice.invoice_number ?? "Draft"}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {invoice.client?.[0]?.client_name ?? "No client"} &middot;{" "}
+                        {resolveOne(invoice.client)?.client_name ?? "No client"} &middot;{" "}
                         {formatDate(invoice.invoice_date)}
                       </p>
                     </div>

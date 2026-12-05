@@ -19,7 +19,7 @@ import {
 import type { Invoice, InvoiceItem, UserRole } from "@/types";
 
 export interface InvoiceWithClient extends Omit<Invoice, "client"> {
-  client: { client_name: string; company_name: string | null }[] | null;
+  client: { client_name: string; company_name: string | null }[] | { client_name: string; company_name: string | null } | null;
 }
 
 export interface InvoiceLineItemInput {

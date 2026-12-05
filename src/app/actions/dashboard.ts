@@ -23,7 +23,7 @@ export interface RecentProposal {
   status: string;
   total_paise: number;
   created_at: string;
-  client: { client_name: string }[] | null;
+  client: { client_name: string }[] | { client_name: string } | null;
 }
 
 export interface RecentInvoice {
@@ -34,7 +34,7 @@ export interface RecentInvoice {
   outstanding_paise: number;
   invoice_date: string;
   due_date: string | null;
-  client: { client_name: string }[] | null;
+  client: { client_name: string }[] | { client_name: string } | null;
 }
 
 export interface RecentActivity {

@@ -61,7 +61,9 @@ export default async function ProposalDetailsPage({
     hasPermission(role, "proposals:edit_draft") &&
     (proposal.status === "draft" || proposal.status === "changes_requested");
 
-  const clientName = proposal.client?.[0]?.client_name ?? "Unknown Client";
+  const resolveOne = <T,>(v: T[] | T | null | undefined): T | null =>
+    !v ? null : Array.isArray(v) ? (v[0] ?? null) : v;
+  const clientName = resolveOne(proposal.client)?.client_name ?? "Unknown Client";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

@@ -19,7 +19,7 @@ import {
 import type { Proposal, ProposalItem, UserRole } from "@/types";
 
 export interface ProposalWithClient extends Omit<Proposal, "client"> {
-  client: { client_name: string; company_name: string | null }[] | null;
+  client: { client_name: string; company_name: string | null }[] | { client_name: string; company_name: string | null } | null;
 }
 
 export interface LineItemInput {

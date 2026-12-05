@@ -11,6 +11,11 @@ import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { ProposalWithClient } from "@/app/actions/proposals";
 
+function resolveOne<T>(val: T[] | T | null | undefined): T | null {
+  if (!val) return null;
+  return Array.isArray(val) ? (val[0] ?? null) : val;
+}
+
 const statusColors: Record<
   string,
   "default" | "secondary" | "outline" | "destructive"
@@ -43,7 +48,7 @@ export function ProposalList({ proposals, canCreate }: ProposalListProps) {
       return (
         p.project_title.toLowerCase().includes(term) ||
         (p.proposal_number?.toLowerCase().includes(term) ?? false) ||
-        (p.client?.[0]?.client_name?.toLowerCase().includes(term) ?? false)
+        (resolveOne(p.client)?.client_name?.toLowerCase().includes(term) ?? false)
       );
     }
 
@@ -129,7 +134,7 @@ export function ProposalList({ proposals, canCreate }: ProposalListProps) {
                   </Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {proposal.client?.[0]?.client_name ?? "No client"}
+                  {resolveOne(proposal.client)?.client_name ?? "No client"}
                   {proposal.proposal_number &&
                     ` · ${proposal.proposal_number}`}
                   {" · "}

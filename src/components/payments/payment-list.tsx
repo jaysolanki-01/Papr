@@ -40,8 +40,8 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
     if (search) {
       const term = search.toLowerCase();
       return (
-        (p.client?.[0]?.client_name?.toLowerCase().includes(term) ?? false) ||
-        (p.invoice?.[0]?.invoice_number?.toLowerCase().includes(term) ?? false) ||
+        (resolveOne(p.client)?.client_name?.toLowerCase().includes(term) ?? false) ||
+        (resolveOne(p.invoice)?.invoice_number?.toLowerCase().includes(term) ?? false) ||
         (p.transaction_id?.toLowerCase().includes(term) ?? false)
       );
     }

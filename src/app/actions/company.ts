@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePermission } from "@/lib/auth/guard";
 import type { Company, CompanySettings } from "@/types";
 import type { SmtpConfig } from "@/lib/email/transporter";
@@ -41,7 +42,7 @@ export async function updateCompanyDetails(
   formData: FormData
 ): Promise<ActionResult> {
   const profile = await requirePermission("settings:company");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const updates = {
     name: formData.get("name") as string,
@@ -62,7 +63,7 @@ export async function updateCompanyDetails(
     return { success: false, error: "Company name is required." };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("companies")
     .update(updates)
     .eq("id", profile.company_id);
@@ -79,7 +80,7 @@ export async function updateCompanySettings(
   formData: FormData
 ): Promise<ActionResult> {
   const profile = await requirePermission("settings:company");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const updates = {
     invoice_prefix: formData.get("invoice_prefix") as string,
@@ -106,7 +107,7 @@ export async function updateCompanySettings(
     };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("company_settings")
     .update(updates)
     .eq("company_id", profile.company_id);
@@ -149,7 +150,7 @@ export async function updateIntegrationSettings(
   formData: FormData
 ): Promise<ActionResult> {
   const profile = await requirePermission("settings:company");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const smtpPass = formData.get("smtp_pass") as string | null;
 
@@ -166,7 +167,7 @@ export async function updateIntegrationSettings(
     updates.smtp_pass = smtpPass;
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("company_settings")
     .update(updates)
     .eq("company_id", profile.company_id);

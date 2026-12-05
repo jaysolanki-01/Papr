@@ -53,7 +53,7 @@ export async function createExpense(
   formData: FormData
 ): Promise<{ error?: string; id?: string }> {
   const profile = await requirePermission("expenses:manage");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const amountRupees = Number(formData.get("amount")) || 0;
   const gstAmountRupees = Number(formData.get("gst_amount")) || 0;
@@ -67,7 +67,7 @@ export async function createExpense(
     return { error: "Expense name is required." };
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await admin
     .from("expenses")
     .insert({
       company_id: profile.company_id,
@@ -101,6 +101,7 @@ export async function updateExpense(
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("expenses:manage");
   const supabase = await createClient();
+  const admin = createAdminClient();
 
   const { data: existing } = await supabase
     .from("expenses")
@@ -120,7 +121,7 @@ export async function updateExpense(
     return { error: "Expense amount must be greater than zero." };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("expenses")
     .update({
       expense_name: (formData.get("expense_name") as string)?.trim(),
@@ -150,6 +151,7 @@ export async function toggleExpenseArchive(
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("expenses:manage");
   const supabase = await createClient();
+  const admin = createAdminClient();
 
   const { data: expense } = await supabase
     .from("expenses")
@@ -162,7 +164,7 @@ export async function toggleExpenseArchive(
     return { error: "Expense not found." };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("expenses")
     .update({ is_archived: !expense.is_archived })
     .eq("id", id)
