@@ -37,45 +37,46 @@ const MUTED = "#64748b";
 const LIGHT = "#f8fafc";
 
 const s = StyleSheet.create({
-  page: { paddingBottom: 55, fontSize: 9, fontFamily: "Helvetica", color: BLACK },
-  bar: { height: 4, backgroundColor: RED },
+  page: { paddingBottom: 50, fontSize: 9, fontFamily: "Helvetica", color: BLACK },
+  bar: { height: 5, backgroundColor: RED },
 
   /* ---- header ---- */
-  header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 20, paddingBottom: 12 },
-  logoWrap: { marginBottom: 6 },
-  logo: { width: 140, height: 28 },
-  companyLine: { fontSize: 7.5, color: "#475569", marginTop: 1.5 },
+  header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 20, paddingBottom: 14 },
+  logoWrap: { marginBottom: 4 },
+  logo: { width: 148, height: 30 },
+  tagline: { fontSize: 7.5, color: MUTED, letterSpacing: 0.8, marginTop: 3 },
+  companyName: { fontSize: 8.5, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 7 },
+  companyLine: { fontSize: 7.5, color: "#475569", marginTop: 2 },
   titleWrap: { alignItems: "flex-end" },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", color: RED },
-  invoiceNo: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 4 },
-  meta: { fontSize: 8, color: "#475569", marginTop: 2 },
+  title: { fontSize: 20, fontFamily: "Helvetica-Bold", color: RED },
+  invoiceNo: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 5, color: BLACK },
+  metaRow: { flexDirection: "row", marginTop: 3, gap: 6 },
+  metaLabel: { fontSize: 8, color: MUTED },
+  metaVal: { fontSize: 8, color: BLACK },
 
   /* ---- dividers ---- */
   divider: { borderBottomWidth: 2, borderBottomColor: RED, marginHorizontal: 30 },
   thinDiv: { borderBottomWidth: 0.5, borderBottomColor: BORDER, marginHorizontal: 30 },
 
   /* ---- two-col sections ---- */
-  cols: { flexDirection: "row", paddingHorizontal: 30, paddingVertical: 12, gap: 20 },
-  box: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 10 },
+  cols: { flexDirection: "row", paddingHorizontal: 30, paddingVertical: 10, gap: 16 },
+  box: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: "#fafafa" },
   secLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: RED, textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 },
   bold: { fontFamily: "Helvetica-Bold" },
   fieldLabel: { fontSize: 7.5, color: MUTED, marginTop: 4 },
   fieldVal: { fontSize: 9, marginTop: 1 },
 
   /* ---- table ---- */
-  table: { marginHorizontal: 30, marginTop: 10, borderWidth: 0.5, borderColor: TABLE_BORDER },
-  thRow: { flexDirection: "row", backgroundColor: RED },
+  table: { marginHorizontal: 30, marginTop: 8, borderWidth: 0.5, borderColor: TABLE_BORDER, borderRadius: 2 },
+  thRow: { flexDirection: "row", backgroundColor: RED, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   tdRow: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: TABLE_BORDER },
   tdRowAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: TABLE_BORDER, backgroundColor: "#fafafa" },
   right: { textAlign: "right" },
-  /* header cells */
   hc: { paddingVertical: 6, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: "rgba(255,255,255,0.3)" },
   hcEnd: { paddingVertical: 6, paddingHorizontal: 5 },
   hText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 7.5 },
-  /* data cells */
   dc: { paddingVertical: 5, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: BORDER },
   dcEnd: { paddingVertical: 5, paddingHorizontal: 5 },
-  /* col widths */
   cSr: { width: 25 },
   cDesc: { flex: 1 },
   cHsn: { width: 52 },
@@ -86,30 +87,27 @@ const s = StyleSheet.create({
 
   /* ---- totals ---- */
   totWrap: { flexDirection: "row", justifyContent: "flex-end", marginHorizontal: 30, marginTop: 8 },
-  totBox: { width: 230 },
-  totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2.5, paddingHorizontal: 8 },
+  totBox: { width: 230, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, overflow: "hidden" },
+  totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3, paddingHorizontal: 10 },
   totLabel: { color: MUTED, fontSize: 9 },
   totVal: { fontFamily: "Helvetica-Bold", fontSize: 9, textAlign: "right" },
-  grandRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 8, backgroundColor: RED, marginTop: 4 },
+  grandRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 7, paddingHorizontal: 10, backgroundColor: RED, marginTop: 2 },
   grandText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 11 },
 
   /* ---- amount in words ---- */
-  wordsRow: { marginHorizontal: 30, marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: LIGHT, borderRadius: 2 },
+  wordsRow: { marginHorizontal: 30, marginTop: 8, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: LIGHT, borderRadius: 3, borderWidth: 0.5, borderColor: BORDER },
 
-  /* ---- declaration ---- */
-  declBox: { marginHorizontal: 30, marginTop: 12, padding: 8, borderLeftWidth: 2, borderLeftColor: RED, backgroundColor: LIGHT },
-
-  /* ---- bank + signature ---- */
-  bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 14, gap: 20 },
-  bankBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 10 },
+  /* ---- bottom: bank + declaration ---- */
+  bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 14, gap: 16 },
+  bankBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: "#fafafa" },
   bankRow: { flexDirection: "row", paddingVertical: 1.5 },
-  bankLbl: { width: 78, color: MUTED, fontSize: 8 },
+  bankLbl: { width: 82, color: MUTED, fontSize: 8 },
   bankVal: { flex: 1, fontSize: 8 },
-  sigBox: { flex: 1, alignItems: "flex-end", justifyContent: "space-between" },
-  sigLine: { width: 150, borderBottomWidth: 1, borderBottomColor: BLACK, marginTop: 20, marginBottom: 4 },
+  declBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: "#fafafa", justifyContent: "space-between" },
 
   /* ---- footer ---- */
-  footer: { position: "absolute", bottom: 16, left: 30, right: 30, borderTopWidth: 0.5, borderTopColor: BORDER, paddingTop: 5, textAlign: "center", fontSize: 7, color: MUTED },
+  footer: { position: "absolute", bottom: 0, left: 0, right: 0, borderTopWidth: 0.5, borderTopColor: BORDER, paddingTop: 6, paddingBottom: 8, paddingHorizontal: 30, flexDirection: "row", justifyContent: "space-between", backgroundColor: "white" },
+  footerText: { fontSize: 7, color: MUTED },
 });
 
 interface InvoicePdfProps {
@@ -132,36 +130,47 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
   return (
     <Document>
       <Page size="A4" style={s.page}>
+        {/* Top red bar */}
         <View style={s.bar} />
 
         {/* ========== HEADER ========== */}
         <View style={s.header}>
-          <View style={{ maxWidth: 320 }}>
+          <View style={{ maxWidth: 300 }}>
             <View style={s.logoWrap}>
-              {LOGO_SRC ? <Image src={LOGO_SRC} style={s.logo} /> : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", letterSpacing: 2 }}>SARVOPAYA</Text>}
+              {LOGO_SRC
+                ? <Image src={LOGO_SRC} style={s.logo} />
+                : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", letterSpacing: 2 }}>SARVOPAYA</Text>}
             </View>
-            <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold", fontSize: 8 }]}>{company.name}</Text>
-            {addr1 ? <Text style={s.companyLine}>{addr1}</Text> : null}
-            {addr2 ? <Text style={s.companyLine}>{addr2}</Text> : null}
-            {cityLine.trim() ? <Text style={s.companyLine}>{cityLine}</Text> : null}
-            {company.phone ? <Text style={s.companyLine}>Phone: {company.phone}</Text> : null}
-            {company.email ? <Text style={s.companyLine}>Email: {company.email}</Text> : null}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
+            <Text style={s.tagline}>Innovate  •  Automate  •  Grow</Text>
+            <Text style={s.companyName}>{company.name}</Text>
+            {addr1 ? <Text style={s.companyLine}>📍  {addr1}{addr2 ? `, ${addr2}` : ""}{cityLine.trim() ? `, ${cityLine}` : ""}</Text> : null}
+            {company.email ? <Text style={s.companyLine}>✉  {company.email}</Text> : null}
+            {company.phone ? <Text style={s.companyLine}>📞  {company.phone}</Text> : null}
+            {company.website ? <Text style={s.companyLine}>🌐  {company.website}</Text> : null}
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 3 }}>
               {company.gstin ? <Text style={s.companyLine}>GSTIN: {company.gstin}</Text> : null}
               {company.pan ? <Text style={s.companyLine}>PAN: {company.pan}</Text> : null}
+              {company.cin ? <Text style={s.companyLine}>CIN: {company.cin}</Text> : null}
             </View>
-            {company.cin ? <Text style={s.companyLine}>CIN: {company.cin}</Text> : null}
           </View>
 
           <View style={s.titleWrap}>
             <Text style={s.title}>{isGst ? "TAX INVOICE" : "INVOICE"}</Text>
-            {isDraft ? (
-              <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
-            ) : (
-              <Text style={s.invoiceNo}>{invoice.invoice_number}</Text>
-            )}
-            <Text style={s.meta}>Date: {fmtDate(invoice.invoice_date)}</Text>
-            {invoice.due_date ? <Text style={s.meta}>Due Date: {fmtDate(invoice.due_date)}</Text> : null}
+            {isDraft
+              ? <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
+              : <Text style={s.invoiceNo}>Invoice No. : {invoice.invoice_number}</Text>}
+            <View style={{ marginTop: 6, gap: 2 }}>
+              <View style={s.metaRow}>
+                <Text style={s.metaLabel}>📅 Invoice Date :</Text>
+                <Text style={s.metaVal}>{fmtDate(invoice.invoice_date)}</Text>
+              </View>
+              {invoice.due_date ? (
+                <View style={s.metaRow}>
+                  <Text style={s.metaLabel}>📅 Due Date    :</Text>
+                  <Text style={s.metaVal}>{fmtDate(invoice.due_date)}</Text>
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
 
@@ -170,10 +179,12 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
         {/* ========== BILL-TO + SUPPLY ========== */}
         <View style={s.cols}>
           <View style={s.box}>
-            <Text style={s.secLabel}>Bill To</Text>
+            <Text style={s.secLabel}>👤  Bill To</Text>
             <Text style={[s.bold, { fontSize: 10 }]}>{invoice.client_name_snapshot}</Text>
             {invoice.client_address_snapshot ? (
-              <Text style={{ fontSize: 8.5, marginTop: 3, lineHeight: 1.4 }}>{invoice.client_address_snapshot}</Text>
+              <Text style={{ fontSize: 8.5, marginTop: 3, lineHeight: 1.4, color: "#475569" }}>
+                📍  {invoice.client_address_snapshot}
+              </Text>
             ) : null}
             {invoice.client_gstin_snapshot ? (
               <View style={{ marginTop: 4 }}>
@@ -181,22 +192,12 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                 <Text style={s.fieldVal}>{invoice.client_gstin_snapshot}</Text>
               </View>
             ) : null}
-            {clientPhone ? (
-              <View>
-                <Text style={s.fieldLabel}>Mobile</Text>
-                <Text style={s.fieldVal}>{clientPhone}</Text>
-              </View>
-            ) : null}
-            {clientEmail ? (
-              <View>
-                <Text style={s.fieldLabel}>Email</Text>
-                <Text style={s.fieldVal}>{clientEmail}</Text>
-              </View>
-            ) : null}
+            {clientPhone ? <Text style={[s.companyLine, { marginTop: 3 }]}>📞  {clientPhone}</Text> : null}
+            {clientEmail ? <Text style={[s.companyLine, { marginTop: 2 }]}>✉  {clientEmail}</Text> : null}
           </View>
 
           <View style={s.box}>
-            <Text style={s.secLabel}>{isGst ? "Supply Details" : "Invoice Details"}</Text>
+            <Text style={s.secLabel}>🚚  {isGst ? "Supply Details" : "Invoice Details"}</Text>
             {isGst && invoice.supplier_gstin ? (
               <View>
                 <Text style={s.fieldLabel}>Supplier GSTIN</Text>
@@ -213,7 +214,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
               <View>
                 <Text style={s.fieldLabel}>Supply Type</Text>
                 <Text style={s.fieldVal}>
-                  {invoice.is_interstate ? "Interstate (IGST)" : "Intrastate (CGST + SGST)"}
+                  {invoice.is_interstate ? "Interstate (IGST)" : "Intra-state (CGST + SGST)"}
                 </Text>
               </View>
             ) : null}
@@ -228,17 +229,15 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
 
         {/* ========== ITEMS TABLE ========== */}
         <View style={s.table}>
-          {/* header */}
           <View style={s.thRow}>
             <View style={[s.hc, s.cSr]}><Text style={s.hText}>Sr.</Text></View>
             <View style={[s.hc, s.cDesc]}><Text style={s.hText}>Description</Text></View>
             <View style={[s.hc, s.cHsn]}><Text style={s.hText}>HSN/SAC</Text></View>
             <View style={[s.hc, s.cQty]}><Text style={[s.hText, s.right]}>Qty</Text></View>
-            <View style={[s.hc, s.cRate]}><Text style={[s.hText, s.right]}>Rate</Text></View>
+            <View style={[s.hc, s.cRate]}><Text style={[s.hText, s.right]}>Rate (₹)</Text></View>
             <View style={[s.hc, s.cTax]}><Text style={[s.hText, s.right]}>Tax</Text></View>
-            <View style={[s.hcEnd, s.cAmt]}><Text style={[s.hText, s.right]}>Amount</Text></View>
+            <View style={[s.hcEnd, s.cAmt]}><Text style={[s.hText, s.right]}>Amount (₹)</Text></View>
           </View>
-          {/* rows */}
           {items.map((item, i) => {
             const taxStr = item.igst_percent > 0
               ? `${item.igst_percent}%`
@@ -284,11 +283,11 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
             {isGst && !invoice.is_interstate ? (
               <>
                 <View style={s.totRow}>
-                  <Text style={s.totLabel}>CGST</Text>
+                  <Text style={s.totLabel}>CGST (9%)</Text>
                   <Text style={s.totVal}>{fmtCurrency(invoice.cgst_amount_paise)}</Text>
                 </View>
                 <View style={s.totRow}>
-                  <Text style={s.totLabel}>SGST</Text>
+                  <Text style={s.totLabel}>SGST (9%)</Text>
                   <Text style={s.totVal}>{fmtCurrency(invoice.sgst_amount_paise)}</Text>
                 </View>
               </>
@@ -314,83 +313,89 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
 
         {/* ========== AMOUNT IN WORDS ========== */}
         <View style={s.wordsRow}>
-          <Text style={{ fontSize: 8, fontStyle: "italic", color: "#475569" }}>
-            Amount in words: {numberToWords(invoice.grand_total_paise)}
+          <Text style={{ fontSize: 8, color: "#475569" }}>
+            <Text style={s.bold}>Amount in Words:  </Text>
+            {numberToWords(invoice.grand_total_paise)}
           </Text>
         </View>
 
-        {/* ========== DECLARATION ========== */}
-        <View style={s.declBox}>
-          <Text style={[s.secLabel, { marginBottom: 3 }]}>Declaration</Text>
-          <Text style={{ fontSize: 8, lineHeight: 1.4, color: "#475569" }}>
-            We declare that this invoice shows the actual price of the services described and that all
-            particulars are true and correct.
-          </Text>
-        </View>
-
-        {/* ========== BANK + SIGNATURE ========== */}
+        {/* ========== BANK DETAILS + DECLARATION (side by side) ========== */}
         <View style={s.bottom}>
+          {/* Bank Details */}
           {settings.bank_account_number ? (
             <View style={s.bankBox}>
-              <Text style={[s.secLabel, { marginBottom: 5 }]}>Bank Details</Text>
-              {settings.bank_name ? (
-                <View style={s.bankRow}>
-                  <Text style={s.bankLbl}>Bank Name</Text>
-                  <Text style={s.bankVal}>{settings.bank_name}</Text>
+              <Text style={[s.secLabel, { marginBottom: 7 }]}>🏦  Bank Details</Text>
+              <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+                {/* QR code on the left */}
+                {UPI_QR_SRC ? (
+                  <View style={{ alignItems: "center" }}>
+                    <Image src={UPI_QR_SRC} style={{ width: 70, height: 70 }} />
+                    <Text style={{ fontSize: 6.5, color: MUTED, marginTop: 3, textAlign: "center" }}>Scan to Pay</Text>
+                  </View>
+                ) : null}
+                {/* Account details on the right */}
+                <View style={{ flex: 1 }}>
+                  {settings.bank_name ? (
+                    <View style={s.bankRow}>
+                      <Text style={s.bankLbl}>Bank Name</Text>
+                      <Text style={[s.bankVal, s.bold]}>: {settings.bank_name}</Text>
+                    </View>
+                  ) : null}
+                  {settings.bank_account_name ? (
+                    <View style={s.bankRow}>
+                      <Text style={s.bankLbl}>Account Name</Text>
+                      <Text style={[s.bankVal, s.bold]}>: {settings.bank_account_name}</Text>
+                    </View>
+                  ) : null}
+                  <View style={s.bankRow}>
+                    <Text style={s.bankLbl}>Account No.</Text>
+                    <Text style={[s.bankVal, s.bold]}>: {settings.bank_account_number}</Text>
+                  </View>
+                  {settings.bank_ifsc ? (
+                    <View style={s.bankRow}>
+                      <Text style={s.bankLbl}>IFSC Code</Text>
+                      <Text style={[s.bankVal, s.bold]}>: {settings.bank_ifsc}</Text>
+                    </View>
+                  ) : null}
+                  {settings.bank_branch ? (
+                    <View style={s.bankRow}>
+                      <Text style={s.bankLbl}>Branch</Text>
+                      <Text style={s.bankVal}>: {settings.bank_branch}</Text>
+                    </View>
+                  ) : null}
+                  {settings.bank_upi_id ? (
+                    <View style={s.bankRow}>
+                      <Text style={s.bankLbl}>UPI ID</Text>
+                      <Text style={s.bankVal}>: {settings.bank_upi_id}</Text>
+                    </View>
+                  ) : null}
                 </View>
-              ) : null}
-              {settings.bank_account_name ? (
-                <View style={s.bankRow}>
-                  <Text style={s.bankLbl}>Account Name</Text>
-                  <Text style={s.bankVal}>{settings.bank_account_name}</Text>
-                </View>
-              ) : null}
-              <View style={s.bankRow}>
-                <Text style={s.bankLbl}>Account No.</Text>
-                <Text style={[s.bankVal, s.bold]}>{settings.bank_account_number}</Text>
               </View>
-              {settings.bank_ifsc ? (
-                <View style={s.bankRow}>
-                  <Text style={s.bankLbl}>IFSC Code</Text>
-                  <Text style={[s.bankVal, s.bold]}>{settings.bank_ifsc}</Text>
-                </View>
-              ) : null}
-              {settings.bank_branch ? (
-                <View style={s.bankRow}>
-                  <Text style={s.bankLbl}>Branch</Text>
-                  <Text style={s.bankVal}>{settings.bank_branch}</Text>
-                </View>
-              ) : null}
-              {settings.bank_upi_id ? (
-                <View style={s.bankRow}>
-                  <Text style={s.bankLbl}>UPI ID</Text>
-                  <Text style={s.bankVal}>{settings.bank_upi_id}</Text>
-                </View>
-              ) : null}
-              {UPI_QR_SRC ? (
-                <View style={{ marginTop: 8, alignItems: "flex-start" }}>
-                  <Image src={UPI_QR_SRC} style={{ width: 72, height: 72 }} />
-                </View>
-              ) : null}
             </View>
           ) : (
             <View style={{ flex: 1 }} />
           )}
 
-          <View style={s.sigBox}>
-            <View />
-            <View style={{ alignItems: "flex-end" }}>
+          {/* Declaration + Signature */}
+          <View style={s.declBox}>
+            <View>
+              <Text style={[s.secLabel, { marginBottom: 5 }]}>📋  Declaration</Text>
+              <Text style={{ fontSize: 8, lineHeight: 1.5, color: "#475569" }}>
+                We declare that this invoice shows the actual price of the services described and that all
+                particulars are true and correct.
+              </Text>
+            </View>
+            <View style={{ alignItems: "flex-end", marginTop: 10 }}>
               <Text style={{ fontSize: 8, color: MUTED }}>For {company.name}</Text>
-              {SIG_SRC ? <Image src={SIG_SRC} style={{ width: 100, height: 60, marginTop: 6, marginBottom: 4 }} /> : <View style={s.sigLine} />}
-              <Text style={{ fontSize: 8, color: MUTED }}>Authorized Signatory</Text>
-              {settings.authorized_signatory_name ? (
-                <Text style={[s.bold, { fontSize: 9, marginTop: 4 }]}>
-                  {settings.authorized_signatory_name}
-                </Text>
-              ) : null}
+              {SIG_SRC
+                ? <Image src={SIG_SRC} style={{ width: 90, height: 48, marginTop: 6, marginBottom: 2 }} />
+                : <View style={{ width: 130, borderBottomWidth: 1, borderBottomColor: BLACK, marginTop: 20, marginBottom: 4 }} />}
+              <Text style={[s.bold, { fontSize: 8.5, color: RED, marginTop: 2 }]}>Authorized Signatory</Text>
               {settings.authorized_signatory_title ? (
                 <Text style={{ fontSize: 8, color: MUTED }}>{settings.authorized_signatory_title}</Text>
-              ) : null}
+              ) : (
+                <Text style={{ fontSize: 8, color: MUTED }}>Director</Text>
+              )}
             </View>
           </View>
         </View>
@@ -399,7 +404,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
         {(invoice.payment_terms || invoice.notes) ? (
           <View style={{ marginHorizontal: 30, marginTop: 10 }}>
             {invoice.payment_terms ? (
-              <View style={{ marginBottom: 6 }}>
+              <View style={{ marginBottom: 5 }}>
                 <Text style={[s.bold, { fontSize: 8, color: RED }]}>Payment Terms</Text>
                 <Text style={{ fontSize: 8, lineHeight: 1.4, marginTop: 2 }}>{invoice.payment_terms}</Text>
               </View>
@@ -414,12 +419,18 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
         ) : null}
 
         {/* ========== FOOTER ========== */}
-        <Text style={s.footer}>
-          {company.name}
-          {company.cin ? ` | CIN: ${company.cin}` : ""}
-          {company.gstin ? ` | GSTIN: ${company.gstin}` : ""}
-          {"\n"}This is a computer-generated document and does not require a physical signature.
-        </Text>
+        <View style={s.footer}>
+          <Text style={s.footerText}>Building Smarter Business Solutions</Text>
+          <Text style={[s.footerText, { textAlign: "center" }]}>
+            {company.name}
+            {company.cin ? ` | CIN: ${company.cin}` : ""}
+            {company.gstin ? ` | GSTIN: ${company.gstin}` : ""}
+            {"\n"}This is a computer-generated invoice and does not require a physical signature.
+          </Text>
+          {company.website ? (
+            <Text style={[s.footerText, { textAlign: "right" }]}>🌐 {company.website}</Text>
+          ) : null}
+        </View>
       </Page>
     </Document>
   );
