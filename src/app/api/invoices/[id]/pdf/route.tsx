@@ -1,5 +1,5 @@
 import { renderToBuffer } from "@react-pdf/renderer";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { InvoicePdf } from "@/lib/pdf/invoice-pdf";
 import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
@@ -11,7 +11,7 @@ export async function GET(
   try {
     const { id } = await params;
     const profile = await getAuthenticatedProfile();
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     const [invoiceRes, itemsRes, companyRes, settingsRes] = await Promise.all([
       supabase
