@@ -180,6 +180,7 @@ export interface Proposal {
   sent_at: string | null;
   rejection_reason: string | null;
   requested_changes: string | null;
+  last_reminder_at: string | null;
   created_at: string;
   updated_at: string;
   client?: Client;
@@ -240,6 +241,7 @@ export interface Invoice {
   cancelled_at: string | null;
   cancellation_reason: string | null;
   created_by: string | null;
+  last_reminder_at: string | null;
   created_at: string;
   updated_at: string;
   client?: Client;

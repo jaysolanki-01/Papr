@@ -1,0 +1,232 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createTransporter, formatFrom } from "@/lib/email/transporter";
+import {
+  buildProposalReminderHtml,
+  buildInvoiceReminderHtml,
+} from "@/lib/email/reminder-template";
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+
+function fmt(paise: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(paise / 100);
+}
+
+function fmtDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function daysDiff(isoDate: string): number {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const d = new Date(isoDate);
+  d.setHours(0, 0, 0, 0);
+  return Math.round((d.getTime() - now.getTime()) / 86_400_000);
+}
+
+type SmtpConfigCache = Map<
+  string,
+  {
+    smtp: {
+      host: string;
+      port: number;
+      user: string;
+      pass: string;
+      fromName: string;
+      fromEmail: string;
+    } | null;
+    company: { name: string; email: string | null; phone: string | null };
+    upiId: string | null;
+  }
+>;
+
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const authHeader = req.headers.get("authorization");
+  const cronSecret = process.env.CRON_SECRET;
+
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const admin = createAdminClient();
+  const smtpCache: SmtpConfigCache = new Map();
+
+  async function getCompanyConfig(companyId: string) {
+    if (smtpCache.has(companyId)) return smtpCache.get(companyId)!;
+
+    const { data: settings } = await admin
+      .from("company_settings")
+      .select(
+        "smtp_host,smtp_port,smtp_user,smtp_pass,smtp_from_name,smtp_from_email,bank_upi_id"
+      )
+      .eq("company_id", companyId)
+      .single();
+
+    const { data: company } = await admin
+      .from("companies")
+      .select("name,email,phone")
+      .eq("id", companyId)
+      .single();
+
+    const smtp =
+      settings?.smtp_host && settings?.smtp_user && settings?.smtp_pass
+        ? {
+            host: settings.smtp_host,
+            port: settings.smtp_port ?? 465,
+            user: settings.smtp_user,
+            pass: settings.smtp_pass,
+            fromName: settings.smtp_from_name ?? settings.smtp_user,
+            fromEmail: settings.smtp_from_email ?? settings.smtp_user,
+          }
+        : null;
+
+    const cfg = {
+      smtp,
+      company: {
+        name: company?.name ?? "Your Agency",
+        email: company?.email ?? null,
+        phone: company?.phone ?? null,
+      },
+      upiId: settings?.bank_upi_id ?? null,
+    };
+
+    smtpCache.set(companyId, cfg);
+    return cfg;
+  }
+
+  const stats = {
+    proposalsReminded: 0,
+    invoicesReminded: 0,
+    proposalErrors: 0,
+    invoiceErrors: 0,
+  };
+
+  // --- Proposals: sent, expiring within 3 days, not reminded in 48h ---
+  const reminderCutoff = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+  const expiryWindow = new Date(Date.now() + 3 * 86400 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  const { data: proposals } = await admin
+    .from("proposals")
+    .select(
+      "id,company_id,proposal_number,project_title,expiry_date,total_paise,last_reminder_at,client:clients(client_name,email)"
+    )
+    .eq("status", "sent")
+    .lte("expiry_date", expiryWindow)
+    .gte("expiry_date", new Date().toISOString().slice(0, 10))
+    .or(
+      `last_reminder_at.is.null,last_reminder_at.lt.${reminderCutoff}`
+    );
+
+  for (const p of proposals ?? []) {
+    try {
+      const cfg = await getCompanyConfig(p.company_id);
+      if (!cfg.smtp) continue;
+
+      const client = Array.isArray(p.client) ? p.client[0] : p.client;
+      const clientEmail = client?.email;
+      const clientName = client?.client_name ?? "Client";
+      if (!clientEmail) continue;
+
+      const daysUntilExpiry = p.expiry_date ? daysDiff(p.expiry_date) : null;
+      const html = buildProposalReminderHtml({
+        proposalNumber: p.proposal_number ?? p.id,
+        clientName,
+        companyName: cfg.company.name,
+        companyEmail: cfg.company.email,
+        companyPhone: cfg.company.phone,
+        projectTitle: p.project_title,
+        expiryDate: p.expiry_date ? fmtDate(p.expiry_date) : null,
+        totalAmount: fmt(p.total_paise),
+        pdfUrl: `${APP_URL}/api/proposals/${p.id}/pdf`,
+        daysUntilExpiry,
+      });
+
+      const transporter = createTransporter(cfg.smtp);
+      await transporter.sendMail({
+        from: formatFrom(cfg.smtp),
+        to: clientEmail,
+        subject: `Reminder: Proposal ${p.proposal_number ?? p.id} from ${cfg.company.name}`,
+        html,
+      });
+
+      await admin
+        .from("proposals")
+        .update({ last_reminder_at: new Date().toISOString() })
+        .eq("id", p.id);
+
+      stats.proposalsReminded++;
+    } catch {
+      stats.proposalErrors++;
+    }
+  }
+
+  // --- Invoices: overdue, not reminded in 48h ---
+  const today = new Date().toISOString().slice(0, 10);
+
+  const { data: invoices } = await admin
+    .from("invoices")
+    .select(
+      "id,company_id,invoice_number,due_date,grand_total_paise,outstanding_paise,last_reminder_at,client_name_snapshot,client:clients(email)"
+    )
+    .lt("due_date", today)
+    .not("status", "in", '("paid","cancelled","void")')
+    .or(
+      `last_reminder_at.is.null,last_reminder_at.lt.${reminderCutoff}`
+    );
+
+  for (const inv of invoices ?? []) {
+    try {
+      const cfg = await getCompanyConfig(inv.company_id);
+      if (!cfg.smtp) continue;
+
+      const client = Array.isArray(inv.client) ? inv.client[0] : inv.client;
+      const clientEmail = client?.email;
+      const clientName = inv.client_name_snapshot ?? "Client";
+      if (!clientEmail) continue;
+
+      const daysOverdue = Math.abs(daysDiff(inv.due_date));
+      const html = buildInvoiceReminderHtml({
+        invoiceNumber: inv.invoice_number ?? inv.id,
+        clientName,
+        companyName: cfg.company.name,
+        companyEmail: cfg.company.email,
+        companyPhone: cfg.company.phone,
+        dueDate: fmtDate(inv.due_date),
+        grandTotal: fmt(inv.grand_total_paise),
+        outstanding: fmt(inv.outstanding_paise),
+        daysOverdue,
+        pdfUrl: `${APP_URL}/api/invoices/${inv.id}/pdf`,
+        upiId: cfg.upiId,
+      });
+
+      const transporter = createTransporter(cfg.smtp);
+      await transporter.sendMail({
+        from: formatFrom(cfg.smtp),
+        to: clientEmail,
+        subject: `Payment Reminder: Invoice ${inv.invoice_number ?? inv.id} from ${cfg.company.name}`,
+        html,
+      });
+
+      await admin
+        .from("invoices")
+        .update({ last_reminder_at: new Date().toISOString() })
+        .eq("id", inv.id);
+
+      stats.invoicesReminded++;
+    } catch {
+      stats.invoiceErrors++;
+    }
+  }
+
+  return NextResponse.json({ ok: true, ...stats });
+}
