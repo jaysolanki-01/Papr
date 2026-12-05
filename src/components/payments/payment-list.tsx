@@ -11,6 +11,12 @@ import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { PaymentWithRelations } from "@/app/actions/payments";
 
+// Supabase returns many-to-one joins as objects, one-to-many as arrays
+function resolveOne<T>(val: T[] | T | null | undefined): T | null {
+  if (!val) return null;
+  return Array.isArray(val) ? (val[0] ?? null) : val;
+}
+
 const methodLabels: Record<string, string> = {
   bank_transfer: "Bank Transfer",
   upi: "UPI",
@@ -109,14 +115,14 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-medium">
-                    {payment.client?.[0]?.client_name ?? payment.invoice?.[0]?.client_name_snapshot ?? "Unknown Client"}
+                    {resolveOne(payment.client)?.client_name ?? resolveOne(payment.invoice)?.client_name_snapshot ?? "Unknown Client"}
                   </p>
                   <Badge variant="outline" className="shrink-0">
                     {methodLabels[payment.payment_method] ?? payment.payment_method}
                   </Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {payment.invoice?.[0]?.invoice_number ?? "No invoice"}
+                  {resolveOne(payment.invoice)?.invoice_number ?? "No invoice"}
                   {" · "}
                   {formatDate(payment.payment_date)}
                   {payment.transaction_id && ` · ${payment.transaction_id}`}
