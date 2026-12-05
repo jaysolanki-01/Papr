@@ -105,7 +105,8 @@ export async function recordPayment(formJson: string): Promise<{
   id?: string;
 }> {
   const profile = await requirePermission("payments:record");
-  const supabase = await createClient();
+  const supabase = await createClient();        // read-only: invoice lookup
+  const admin = createAdminClient();            // write: bypasses RLS
   const payload = JSON.parse(formJson);
 
   const invoiceId: string = payload.invoice_id;
@@ -139,7 +140,7 @@ export async function recordPayment(formJson: string): Promise<{
     return { error: "Payment amount exceeds outstanding balance." };
   }
 
-  const { data: payment, error: paymentError } = await supabase
+  const { data: payment, error: paymentError } = await admin
     .from("payments")
     .insert({
       company_id: profile.company_id,
@@ -161,9 +162,6 @@ export async function recordPayment(formJson: string): Promise<{
     return { error: paymentError?.message ?? "Failed to record payment." };
   }
 
-  const newPaid = (invoice.outstanding_paise - amountPaise <= 0)
-    ? invoice.outstanding_paise + (invoice.outstanding_paise - invoice.outstanding_paise)
-    : amountPaise;
   const newOutstanding = invoice.outstanding_paise - amountPaise;
   const newStatus = newOutstanding <= 0 ? "paid" : "partially_paid";
 
@@ -173,7 +171,7 @@ export async function recordPayment(formJson: string): Promise<{
     .eq("id", invoiceId)
     .single();
 
-  const { error: invoiceUpdateError } = await supabase
+  const { error: invoiceUpdateError } = await admin
     .from("invoices")
     .update({
       amount_paid_paise: (currentInvoice?.amount_paid_paise ?? 0) + amountPaise,
@@ -200,6 +198,7 @@ export async function recordPayment(formJson: string): Promise<{
 export async function deletePayment(id: string): Promise<{ error?: string }> {
   const profile = await requirePermission("payments:record");
   const supabase = await createClient();
+  const admin = createAdminClient();
 
   const { data: payment } = await supabase
     .from("payments")
@@ -212,7 +211,7 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
     return { error: "Payment not found." };
   }
 
-  const { error: deleteError } = await supabase
+  const { error: deleteError } = await admin
     .from("payments")
     .delete()
     .eq("id", id)
@@ -239,7 +238,7 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
       newStatus = "partially_paid";
     }
 
-    await supabase
+    await admin
       .from("invoices")
       .update({
         amount_paid_paise: newPaid,
