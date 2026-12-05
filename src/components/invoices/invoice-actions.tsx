@@ -12,7 +12,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
-import { issueInvoice, cancelInvoice } from "@/app/actions/invoices";
+import { issueInvoice, cancelInvoice, deleteInvoice } from "@/app/actions/invoices";
 import type { InvoiceStatus } from "@/types";
 
 interface InvoiceActionsProps {
@@ -21,6 +21,7 @@ interface InvoiceActionsProps {
   canIssue: boolean;
   canCancel: boolean;
   hasPaidAmount: boolean;
+  isOwner: boolean;
 }
 
 export function InvoiceActions({
@@ -29,6 +30,7 @@ export function InvoiceActions({
   canIssue,
   canCancel,
   hasPaidAmount,
+  isOwner,
 }: InvoiceActionsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -99,6 +101,41 @@ export function InvoiceActions({
                     disabled={pending}
                   >
                     Cancel Invoice
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
+
+        {isOwner &&
+          ["draft", "cancelled"].includes(status) &&
+          !hasPaidAmount && (
+            <Dialog>
+              <DialogTrigger
+                render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}
+              >
+                Delete Invoice
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Delete Invoice</DialogTitle>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  This will permanently delete the invoice. This action cannot be undone.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <DialogClose>
+                    <Button variant="outline" size="sm">
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleAction(() => deleteInvoice(invoiceId))}
+                    disabled={pending}
+                  >
+                    Delete Forever
                   </Button>
                 </div>
               </DialogContent>

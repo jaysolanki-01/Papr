@@ -654,6 +654,43 @@ export async function sendInvoiceByEmail(
   }
 }
 
+export async function deleteInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner");
+  const supabase = await createClient();
+
+  const { data: invoice } = await supabase
+    .from("invoices")
+    .select("status, amount_paid_paise")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!invoice) return { error: "Invoice not found." };
+
+  if (!["draft", "cancelled"].includes(invoice.status)) {
+    return { error: "Only draft or cancelled invoices can be deleted." };
+  }
+
+  if (invoice.amount_paid_paise > 0) {
+    return { error: "Cannot delete an invoice with recorded payments." };
+  }
+
+  const { error } = await supabase
+    .from("invoices")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to delete invoice." };
+
+  revalidatePath("/invoices");
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  redirect("/invoices");
+}
+
 export async function getAcceptedProposals(): Promise<
   { id: string; project_title: string; proposal_number: string | null; client_id: string }[]
 > {

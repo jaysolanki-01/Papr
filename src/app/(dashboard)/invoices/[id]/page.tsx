@@ -109,6 +109,7 @@ export default async function InvoiceDetailsPage({
         canIssue={hasPermission(role, "invoices:issue")}
         canCancel={hasPermission(role, "invoices:cancel")}
         hasPaidAmount={invoice.amount_paid_paise > 0}
+        isOwner={role === "owner"}
       />
 
       {invoice.status === "cancelled" && invoice.cancellation_reason && (

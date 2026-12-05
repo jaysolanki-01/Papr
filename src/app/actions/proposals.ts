@@ -836,3 +836,36 @@ export async function cancelProposal(
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
+
+export async function deleteProposal(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner");
+  const supabase = await createClient();
+
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select("status")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!proposal) return { error: "Proposal not found." };
+
+  if (!["draft", "cancelled", "changes_requested"].includes(proposal.status)) {
+    return { error: "Only draft, cancelled, or change-requested proposals can be deleted." };
+  }
+
+  const { error } = await supabase
+    .from("proposals")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to delete proposal." };
+
+  revalidatePath("/proposals");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  redirect("/proposals");
+}

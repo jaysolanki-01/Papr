@@ -21,6 +21,7 @@ import {
   markProposalAccepted,
   cancelProposal,
   convertProposalToInvoice,
+  deleteProposal,
 } from "@/app/actions/proposals";
 import type { ProposalStatus, UserRole } from "@/types";
 
@@ -214,6 +215,40 @@ export function ProposalActions({
             >
               Cancel Proposal
             </Button>
+          )}
+
+        {role === "owner" &&
+          ["draft", "cancelled", "changes_requested"].includes(status) && (
+            <Dialog>
+              <DialogTrigger
+                render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}
+              >
+                Delete Proposal
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Delete Proposal</DialogTitle>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  This will permanently delete the proposal. This action cannot be undone.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <DialogClose>
+                    <Button variant="outline" size="sm">
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleAction(() => deleteProposal(proposalId))}
+                    disabled={pending}
+                  >
+                    Delete Forever
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           )}
       </div>
     </div>
