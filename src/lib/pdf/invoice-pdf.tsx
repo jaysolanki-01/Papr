@@ -456,11 +456,11 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                   <Text style={s.bankVal}>{settings.bank_upi_id}</Text>
                 </View>
               ) : null}
-              {/* QR below bank rows */}
+              {/* QR below bank rows, centered */}
               {UPI_QR_SRC ? (
-                <View style={{ alignItems: "flex-start", marginTop: 6 }}>
+                <View style={{ alignItems: "center", marginTop: 8 }}>
                   <Image src={UPI_QR_SRC} style={{ width: 120, height: 120 }} />
-                  <Text style={{ fontSize: 6, color: MUTED, marginTop: 3 }}>Scan to Pay</Text>
+                  <Text style={{ fontSize: 6, color: MUTED, marginTop: 3, textAlign: "center" }}>Scan to Pay</Text>
                 </View>
               ) : null}
             </View>
