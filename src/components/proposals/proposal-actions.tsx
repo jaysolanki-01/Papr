@@ -217,8 +217,7 @@ export function ProposalActions({
             </Button>
           )}
 
-        {role === "owner" &&
-          ["draft", "cancelled", "changes_requested"].includes(status) && (
+        {role === "owner" && status !== "accepted" && (
             <Dialog>
               <DialogTrigger
                 render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}
