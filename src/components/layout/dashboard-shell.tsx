@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
@@ -56,7 +57,9 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
             onMenuClick={() => setMobileNavOpen(true)}
             onSignOut={handleSignOut}
           />
-          <main className="flex-1 p-4 lg:p-6">{children}</main>
+          <main className="flex-1 p-4 lg:p-6">
+            <ViewTransition>{children}</ViewTransition>
+          </main>
         </div>
       </div>
     </TooltipProvider>
