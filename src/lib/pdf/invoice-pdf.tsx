@@ -167,10 +167,10 @@ const s = StyleSheet.create({
 
   /* bottom */
   bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 12, gap: 14 },
-  bankBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
-  bankRow: { flexDirection: "row", paddingVertical: 1.5 },
-  bankLbl: { width: 80, color: MUTED, fontSize: 7.5 },
-  bankVal: { flex: 1, fontSize: 7.5 },
+  bankBox: { flex: 1.5, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
+  bankRow: { flexDirection: "row", paddingVertical: 2, alignItems: "flex-start" },
+  bankLbl: { width: 68, color: MUTED, fontSize: 7, flexShrink: 0 },
+  bankVal: { flex: 1, fontSize: 7, fontFamily: "Helvetica-Bold" },
   declBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
 
   /* footer */
@@ -185,6 +185,13 @@ interface InvoicePdfProps {
   settings: CompanySettings;
   clientPhone?: string | null;
   clientEmail?: string | null;
+}
+
+function fmtWebsite(url: string | null): string {
+  if (!url) return "";
+  let s = url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+  if (!s.startsWith("www.")) s = "www." + s;
+  return s;
 }
 
 export function InvoicePdf({ invoice, items, company, settings, clientPhone, clientEmail }: InvoicePdfProps) {
@@ -226,7 +233,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
             ) : null}
             {company.website ? (
               <View style={s.iconRow}>
-                <IconGlobe /><Text style={s.companyLine}>{company.website}</Text>
+                <IconGlobe /><Text style={s.companyLine}>{fmtWebsite(company.website)}</Text>
               </View>
             ) : null}
             <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
@@ -237,7 +244,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
           </View>
 
           <View style={s.titleWrap}>
-            <Text style={s.title}>TAX INVOICE</Text>
+            <Text style={s.title}>INVOICE</Text>
             {isDraft
               ? <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
               : <Text style={s.invoiceNo}>Invoice No. : {invoice.invoice_number}</Text>}
@@ -291,37 +298,32 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
             ) : null}
           </View>
 
-          <View style={s.box}>
-            <View style={s.secLabelRow}>
-              <IconTruck /><Text style={s.secLabel}>{isGst ? "Supply Details" : "Invoice Details"}</Text>
-            </View>
-            {isGst && invoice.supplier_gstin ? (
-              <View>
-                <Text style={s.fieldLabel}>Supplier GSTIN</Text>
-                <Text style={[s.fieldVal, s.bold]}>{invoice.supplier_gstin}</Text>
+          {/* Supply/Invoice details shown inline in Bill To when GST invoice */}
+          {isGst ? (
+            <View style={[s.box, { maxWidth: 160 }]}>
+              <View style={s.secLabelRow}>
+                <IconTruck /><Text style={s.secLabel}>Supply Details</Text>
               </View>
-            ) : null}
-            {isGst && invoice.place_of_supply ? (
-              <View>
-                <Text style={s.fieldLabel}>Place of Supply</Text>
-                <Text style={s.fieldVal}>{invoice.place_of_supply}</Text>
-              </View>
-            ) : null}
-            {isGst ? (
+              {invoice.supplier_gstin ? (
+                <View>
+                  <Text style={s.fieldLabel}>Supplier GSTIN</Text>
+                  <Text style={[s.fieldVal, s.bold]}>{invoice.supplier_gstin}</Text>
+                </View>
+              ) : null}
+              {invoice.place_of_supply ? (
+                <View>
+                  <Text style={s.fieldLabel}>Place of Supply</Text>
+                  <Text style={s.fieldVal}>{invoice.place_of_supply}</Text>
+                </View>
+              ) : null}
               <View>
                 <Text style={s.fieldLabel}>Supply Type</Text>
                 <Text style={s.fieldVal}>
-                  {invoice.is_interstate ? "Interstate (IGST)" : "Intra-state (CGST + SGST)"}
+                  {invoice.is_interstate ? "Interstate (IGST)" : "Intra-state (CGST+SGST)"}
                 </Text>
               </View>
-            ) : null}
-            {!isGst ? (
-              <View>
-                <Text style={s.fieldLabel}>Invoice Type</Text>
-                <Text style={s.fieldVal}>{invoice.invoice_type}</Text>
-              </View>
-            ) : null}
-          </View>
+            </View>
+          ) : null}
         </View>
 
         {/* ITEMS TABLE */}
@@ -445,10 +447,10 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
               <View style={s.secLabelRow}>
                 <IconBank /><Text style={s.secLabel}>Bank Details</Text>
               </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", gap: 10 }}>
                 {UPI_QR_SRC ? (
-                  <View style={{ alignItems: "center", width: 72 }}>
-                    <Image src={UPI_QR_SRC} style={{ width: 70, height: 70, backgroundColor: "white" }} />
+                  <View style={{ alignItems: "center", width: 92 }}>
+                    <Image src={UPI_QR_SRC} style={{ width: 90, height: 90 }} />
                     <Text style={{ fontSize: 6, color: MUTED, marginTop: 3, textAlign: "center" }}>Scan to Pay</Text>
                   </View>
                 ) : null}
@@ -456,35 +458,35 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                   {settings.bank_name ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>Bank Name</Text>
-                      <Text style={[s.bankVal, s.bold]}>: {settings.bank_name}</Text>
+                      <Text style={s.bankVal}>{settings.bank_name}</Text>
                     </View>
                   ) : null}
                   {settings.bank_account_name ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>Account Name</Text>
-                      <Text style={[s.bankVal, s.bold]}>: {settings.bank_account_name}</Text>
+                      <Text style={s.bankVal}>{settings.bank_account_name}</Text>
                     </View>
                   ) : null}
                   <View style={s.bankRow}>
                     <Text style={s.bankLbl}>Account No.</Text>
-                    <Text style={[s.bankVal, s.bold]}>: {settings.bank_account_number}</Text>
+                    <Text style={s.bankVal}>{settings.bank_account_number}</Text>
                   </View>
                   {settings.bank_ifsc ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>IFSC Code</Text>
-                      <Text style={[s.bankVal, s.bold]}>: {settings.bank_ifsc}</Text>
+                      <Text style={s.bankVal}>{settings.bank_ifsc}</Text>
                     </View>
                   ) : null}
                   {settings.bank_branch ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>Branch</Text>
-                      <Text style={s.bankVal}>: {settings.bank_branch}</Text>
+                      <Text style={[s.bankVal, { fontFamily: "Helvetica" }]}>{settings.bank_branch}</Text>
                     </View>
                   ) : null}
                   {settings.bank_upi_id ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>UPI ID</Text>
-                      <Text style={s.bankVal}>: {settings.bank_upi_id}</Text>
+                      <Text style={s.bankVal}>{settings.bank_upi_id}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -544,7 +546,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
             {"\n"}This is a computer-generated invoice and does not require a physical signature.
           </Text>
           {company.website ? (
-            <Text style={[s.footerText, { textAlign: "right" }]}>{company.website}</Text>
+            <Text style={[s.footerText, { textAlign: "right" }]}>{fmtWebsite(company.website)}</Text>
           ) : <Text style={s.footerText}> </Text>}
         </View>
       </Page>
