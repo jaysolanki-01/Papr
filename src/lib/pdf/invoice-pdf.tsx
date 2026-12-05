@@ -423,8 +423,8 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
               </View>
               <View style={{ flexDirection: "row", gap: 10 }}>
                 {UPI_QR_SRC ? (
-                  <View style={{ alignItems: "center", width: 92 }}>
-                    <Image src={UPI_QR_SRC} style={{ width: 90, height: 90 }} />
+                  <View style={{ alignItems: "center", width: 122 }}>
+                    <Image src={UPI_QR_SRC} style={{ width: 120, height: 120 }} />
                     <Text style={{ fontSize: 6, color: MUTED, marginTop: 3, textAlign: "center" }}>Scan to Pay</Text>
                   </View>
                 ) : null}
