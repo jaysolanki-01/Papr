@@ -12,7 +12,7 @@ import { rupeesToPaise } from "@/lib/calculations/money";
 import type { Payment, UserRole } from "@/types";
 
 export interface PaymentWithRelations extends Omit<Payment, "invoice" | "client"> {
-  invoice: { invoice_number: string | null; grand_total_paise: number }[] | null;
+  invoice: { invoice_number: string | null; grand_total_paise: number; client_name_snapshot: string }[] | null;
   client: { client_name: string; company_name: string | null }[] | null;
 }
 
@@ -24,7 +24,7 @@ async function fetchPaymentsList(companyId: string): Promise<PaymentWithRelation
   const { data, error } = await admin
     .from("payments")
     .select(
-      "*, invoice:invoices(invoice_number, grand_total_paise), client:clients(client_name, company_name)"
+      "*, invoice:invoices(invoice_number, grand_total_paise, client_name_snapshot), client:clients(client_name, company_name)"
     )
     .eq("company_id", companyId)
     .order("payment_date", { ascending: false });
@@ -44,7 +44,7 @@ export async function getPayment(id: string): Promise<PaymentWithRelations> {
   const { data, error } = await supabase
     .from("payments")
     .select(
-      "*, invoice:invoices(invoice_number, grand_total_paise), client:clients(client_name, company_name)"
+      "*, invoice:invoices(invoice_number, grand_total_paise, client_name_snapshot), client:clients(client_name, company_name)"
     )
     .eq("id", id)
     .eq("company_id", profile.company_id)

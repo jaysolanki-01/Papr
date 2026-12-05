@@ -109,7 +109,7 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-medium">
-                    {payment.client?.[0]?.client_name ?? "Unknown Client"}
+                    {payment.client?.[0]?.client_name ?? payment.invoice?.[0]?.client_name_snapshot ?? "Unknown Client"}
                   </p>
                   <Badge variant="outline" className="shrink-0">
                     {methodLabels[payment.payment_method] ?? payment.payment_method}
