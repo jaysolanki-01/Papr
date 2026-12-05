@@ -169,8 +169,8 @@ const s = StyleSheet.create({
   bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 12, gap: 14 },
   bankBox: { flex: 1.5, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
   bankRow: { flexDirection: "row", paddingVertical: 2, alignItems: "flex-start", flexWrap: "nowrap" },
-  bankLbl: { width: 72, color: MUTED, fontSize: 6.5, flexShrink: 0 },
-  bankVal: { flex: 1, fontSize: 6.5, fontFamily: "Helvetica-Bold", flexShrink: 1 },
+  bankLbl: { width: 58, color: MUTED, fontSize: 6, flexShrink: 0 },
+  bankVal: { flex: 1, fontSize: 6, fontFamily: "Helvetica-Bold", flexShrink: 1 },
   declBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
 
   /* footer */
