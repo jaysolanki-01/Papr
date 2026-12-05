@@ -435,6 +435,12 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                       <Text style={s.bankVal}>{settings.bank_name}</Text>
                     </View>
                   ) : null}
+                  {settings.bank_account_name ? (
+                    <View style={s.bankRow}>
+                      <Text style={s.bankLbl}>Account Name</Text>
+                      <Text style={s.bankVal}>{settings.bank_account_name}</Text>
+                    </View>
+                  ) : null}
                   <View style={s.bankRow}>
                     <Text style={s.bankLbl}>Account No.</Text>
                     <Text style={s.bankVal}>{settings.bank_account_number}</Text>
