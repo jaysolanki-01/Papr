@@ -168,9 +168,9 @@ const s = StyleSheet.create({
   /* bottom */
   bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 12, gap: 14 },
   bankBox: { flex: 1.5, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
-  bankRow: { flexDirection: "row", paddingVertical: 2, alignItems: "flex-start" },
-  bankLbl: { width: 68, color: MUTED, fontSize: 7, flexShrink: 0 },
-  bankVal: { flex: 1, fontSize: 7, fontFamily: "Helvetica-Bold" },
+  bankRow: { flexDirection: "row", paddingVertical: 2, alignItems: "flex-start", flexWrap: "nowrap" },
+  bankLbl: { width: 72, color: MUTED, fontSize: 6.5, flexShrink: 0 },
+  bankVal: { flex: 1, fontSize: 6.5, fontFamily: "Helvetica-Bold", flexShrink: 1 },
   declBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
 
   /* footer */
@@ -432,23 +432,23 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                   {settings.bank_name ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>Bank Name</Text>
-                      <Text style={s.bankVal}>{settings.bank_name}</Text>
+                      <Text style={s.bankVal} numberOfLines={1}>{settings.bank_name}</Text>
                     </View>
                   ) : null}
                   {settings.bank_account_name ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>Account Name</Text>
-                      <Text style={s.bankVal}>{settings.bank_account_name}</Text>
+                      <Text style={s.bankVal} numberOfLines={1}>{settings.bank_account_name}</Text>
                     </View>
                   ) : null}
                   <View style={s.bankRow}>
                     <Text style={s.bankLbl}>Account No.</Text>
-                    <Text style={s.bankVal}>{settings.bank_account_number}</Text>
+                    <Text style={s.bankVal} numberOfLines={1}>{settings.bank_account_number}</Text>
                   </View>
                   {settings.bank_ifsc ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>IFSC Code</Text>
-                      <Text style={s.bankVal}>{settings.bank_ifsc}</Text>
+                      <Text style={s.bankVal} numberOfLines={1}>{settings.bank_ifsc}</Text>
                     </View>
                   ) : null}
                   {settings.bank_branch ? (
@@ -460,7 +460,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
                   {settings.bank_upi_id ? (
                     <View style={s.bankRow}>
                       <Text style={s.bankLbl}>UPI ID</Text>
-                      <Text style={s.bankVal}>{settings.bank_upi_id}</Text>
+                      <Text style={s.bankVal} numberOfLines={1}>{settings.bank_upi_id}</Text>
                     </View>
                   ) : null}
                 </View>
