@@ -5,11 +5,187 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Download, FileText, FileJson, Printer } from "lucide-react";
 import {
   getFinancialReport,
   type FinancialReport,
 } from "@/app/actions/reports";
 import { formatCurrency } from "@/lib/calculations/money";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
+
+function paise(n: number) { return (n / 100).toFixed(2); }
+
+function exportCsv(report: FinancialReport) {
+  const sep = ["", ""];
+  const rows: (string | number)[][] = [
+    [`Financial Report: ${report.period.from} to ${report.period.to}`],
+    [],
+    ["SUMMARY"],
+    ["Metric", "Amount (Rs)"],
+    ["Revenue Collected", paise(report.revenue.totalPaidPaise)],
+    ["Total Invoiced", paise(report.revenue.totalInvoicedPaise)],
+    ["Outstanding", paise(report.revenue.totalOutstandingPaise)],
+    ["Overdue", paise(report.revenue.totalOverduePaise)],
+    ["Total Expenses", paise(report.expenses.totalExpensesPaise)],
+    ["Net Income", paise(report.netIncomePaise)],
+    [],
+    ["REVENUE"],
+    ["Metric", "Value"],
+    ["Invoices Issued", report.revenue.invoiceCount],
+    ["Fully Paid", report.revenue.paidCount],
+    ["Total Invoiced (Rs)", paise(report.revenue.totalInvoicedPaise)],
+    ["Total Collected (Rs)", paise(report.revenue.totalPaidPaise)],
+    ["Outstanding (Rs)", paise(report.revenue.totalOutstandingPaise)],
+    ["Overdue (Rs)", paise(report.revenue.totalOverduePaise)],
+    [],
+    ["EXPENSES BY CATEGORY"],
+    ["Category", "Count", "Amount (Rs)"],
+    ...report.expenses.byCategory.map((c) => [c.category, c.count, paise(c.totalPaise)]),
+    ["Total", report.expenses.expenseCount, paise(report.expenses.totalExpensesPaise)],
+    ...(report.expenses.totalGstClaimablePaise > 0
+      ? [["GST Claimable (ITC)", "", paise(report.expenses.totalGstClaimablePaise)]]
+      : []),
+    [],
+    ["PROPOSALS"],
+    ["Status", "Count"],
+    ["Draft", report.proposals.draftCount],
+    ["Pending Approval", report.proposals.pendingCount],
+    ["Approved", report.proposals.approvedCount],
+    ["Sent", report.proposals.sentCount],
+    ["Accepted", report.proposals.acceptedCount],
+    ["Rejected", report.proposals.rejectedCount],
+    ["Total", report.proposals.totalCount],
+    ["Total Value (Rs)", paise(report.proposals.totalValuePaise)],
+    ["Accepted Value (Rs)", paise(report.proposals.acceptedValuePaise)],
+    [],
+    ["PAYMENTS BY METHOD"],
+    ["Method", "Count", "Amount (Rs)"],
+    ...report.payments.byMethod.map((m) => [m.method.replace(/_/g, " "), m.count, paise(m.totalPaise)]),
+    ["Total", report.payments.count, paise(report.payments.totalPaise)],
+  ];
+  const csv = rows.map((r) => r.map((v) => {
+    const s = String(v);
+    return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
+  }).join(",")).join("\r\n");
+  downloadCsv(csv, `report-${report.period.from}-to-${report.period.to}.csv`);
+}
+
+function exportJson(report: FinancialReport) {
+  const json = JSON.stringify({
+    period: report.period,
+    summary: {
+      revenueCollectedRs: paise(report.revenue.totalPaidPaise),
+      totalInvoicedRs: paise(report.revenue.totalInvoicedPaise),
+      outstandingRs: paise(report.revenue.totalOutstandingPaise),
+      overdueRs: paise(report.revenue.totalOverduePaise),
+      totalExpensesRs: paise(report.expenses.totalExpensesPaise),
+      netIncomeRs: paise(report.netIncomePaise),
+    },
+    revenue: {
+      ...report.revenue,
+      totalInvoicedRs: paise(report.revenue.totalInvoicedPaise),
+      totalPaidRs: paise(report.revenue.totalPaidPaise),
+      totalOutstandingRs: paise(report.revenue.totalOutstandingPaise),
+      totalOverdueRs: paise(report.revenue.totalOverduePaise),
+    },
+    expenses: {
+      totalExpensesRs: paise(report.expenses.totalExpensesPaise),
+      gstClaimableRs: paise(report.expenses.totalGstClaimablePaise),
+      count: report.expenses.expenseCount,
+      byCategory: report.expenses.byCategory.map((c) => ({
+        ...c,
+        amountRs: paise(c.totalPaise),
+      })),
+    },
+    proposals: report.proposals,
+    payments: {
+      totalRs: paise(report.payments.totalPaise),
+      count: report.payments.count,
+      byMethod: report.payments.byMethod.map((m) => ({
+        ...m,
+        amountRs: paise(m.totalPaise),
+      })),
+    },
+  }, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `report-${report.period.from}-to-${report.period.to}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportPdf(report: FinancialReport) {
+  const fmt = (n: number) => `₹${(n / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Financial Report ${report.period.from} to ${report.period.to}</title>
+<style>
+  body{font-family:Arial,sans-serif;font-size:12px;color:#111;padding:32px;max-width:900px;margin:0 auto}
+  h1{font-size:20px;margin-bottom:4px}
+  h2{font-size:14px;margin:20px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}
+  .period{color:#555;font-size:12px;margin-bottom:24px}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:8px}
+  .card{border:1px solid #ddd;border-radius:6px;padding:12px}
+  .card-title{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.5px}
+  .card-value{font-size:16px;font-weight:bold;margin:4px 0}
+  .green{color:#16a34a}.red{color:#dc2626}.amber{color:#d97706}
+  table{width:100%;border-collapse:collapse;margin-top:4px}
+  th{text-align:left;font-size:11px;color:#555;padding:4px 8px;border-bottom:1px solid #ccc}
+  td{padding:4px 8px;border-bottom:1px solid #eee}
+  td:last-child,th:last-child{text-align:right}
+  .total{font-weight:bold;border-top:2px solid #ccc}
+  @media print{body{padding:0}}
+</style></head><body>
+<h1>Financial Report</h1>
+<p class="period">${report.period.from} &mdash; ${report.period.to}</p>
+
+<div class="summary">
+  <div class="card"><div class="card-title">Revenue</div><div class="card-value green">${fmt(report.revenue.totalPaidPaise)}</div><div>${report.revenue.invoiceCount} invoices</div></div>
+  <div class="card"><div class="card-title">Expenses</div><div class="card-value red">${fmt(report.expenses.totalExpensesPaise)}</div><div>${report.expenses.expenseCount} expenses</div></div>
+  <div class="card"><div class="card-title">Net Income</div><div class="card-value ${report.netIncomePaise >= 0 ? "green" : "red"}">${fmt(report.netIncomePaise)}</div></div>
+  <div class="card"><div class="card-title">Outstanding</div><div class="card-value amber">${fmt(report.revenue.totalOutstandingPaise)}</div><div>${report.revenue.totalOverduePaise > 0 ? fmt(report.revenue.totalOverduePaise) + " overdue" : "No overdue"}</div></div>
+</div>
+
+<h2>Revenue Breakdown</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Total Invoiced</td><td>${fmt(report.revenue.totalInvoicedPaise)}</td></tr>
+<tr><td>Total Collected</td><td class="green">${fmt(report.revenue.totalPaidPaise)}</td></tr>
+<tr><td>Outstanding</td><td>${fmt(report.revenue.totalOutstandingPaise)}</td></tr>
+<tr><td>Overdue</td><td class="red">${fmt(report.revenue.totalOverduePaise)}</td></tr>
+<tr><td>Invoices Issued</td><td>${report.revenue.invoiceCount}</td></tr>
+<tr><td>Fully Paid</td><td>${report.revenue.paidCount}</td></tr></table>
+
+<h2>Expenses by Category</h2>
+<table><tr><th>Category</th><th>Count</th><th>Amount</th></tr>
+${report.expenses.byCategory.map((c) => `<tr><td>${c.category}</td><td>${c.count}</td><td>${fmt(c.totalPaise)}</td></tr>`).join("")}
+<tr class="total"><td>Total</td><td>${report.expenses.expenseCount}</td><td>${fmt(report.expenses.totalExpensesPaise)}</td></tr>
+${report.expenses.totalGstClaimablePaise > 0 ? `<tr><td>GST Claimable (ITC)</td><td></td><td class="green">${fmt(report.expenses.totalGstClaimablePaise)}</td></tr>` : ""}
+</table>
+
+<h2>Proposals</h2>
+<table><tr><th>Status</th><th>Count</th></tr>
+<tr><td>Draft</td><td>${report.proposals.draftCount}</td></tr>
+<tr><td>Pending Approval</td><td>${report.proposals.pendingCount}</td></tr>
+<tr><td>Approved</td><td>${report.proposals.approvedCount}</td></tr>
+<tr><td>Sent</td><td>${report.proposals.sentCount}</td></tr>
+<tr><td>Accepted</td><td>${report.proposals.acceptedCount}</td></tr>
+<tr><td>Rejected</td><td>${report.proposals.rejectedCount}</td></tr>
+<tr class="total"><td>Total</td><td>${report.proposals.totalCount}</td></tr>
+<tr><td>Total Value</td><td>${fmt(report.proposals.totalValuePaise)}</td></tr>
+<tr><td>Accepted Value</td><td class="green">${fmt(report.proposals.acceptedValuePaise)}</td></tr></table>
+
+<h2>Payments by Method</h2>
+<table><tr><th>Method</th><th>Count</th><th>Amount</th></tr>
+${report.payments.byMethod.map((m) => `<tr><td>${m.method.replace(/_/g, " ")}</td><td>${m.count}</td><td>${fmt(m.totalPaise)}</td></tr>`).join("")}
+<tr class="total"><td>Total</td><td>${report.payments.count}</td><td>${fmt(report.payments.totalPaise)}</td></tr></table>
+
+<script>window.onload=()=>window.print()</script>
+</body></html>`;
+  const win = window.open("", "_blank");
+  if (win) { win.document.write(html); win.document.close(); }
+}
 
 function getDefaultDateRange(): { from: string; to: string } {
   const now = new Date();
@@ -78,6 +254,24 @@ export function FinancialReportView() {
 
       {report && (
         <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+              <Download className="h-4 w-4" /> Export:
+            </span>
+            <Button variant="outline" size="sm" onClick={() => exportCsv(report)}>
+              <FileText className="mr-1.5 h-3.5 w-3.5" />
+              CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => exportJson(report)}>
+              <FileJson className="mr-1.5 h-3.5 w-3.5" />
+              JSON
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => exportPdf(report)}>
+              <Printer className="mr-1.5 h-3.5 w-3.5" />
+              PDF
+            </Button>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
               title="Revenue"
