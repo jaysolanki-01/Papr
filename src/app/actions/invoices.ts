@@ -216,7 +216,7 @@ export async function createInvoice(formJson: string): Promise<{
   id?: string;
 }> {
   const profile = await requirePermission("invoices:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const payload = JSON.parse(formJson);
 
   const clientId: string = payload.client_id;
@@ -338,7 +338,7 @@ export async function updateInvoice(
   formJson: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:edit_draft");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: existing } = await supabase
     .from("invoices")
@@ -443,7 +443,7 @@ export async function issueInvoice(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:issue");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: invoice } = await supabase
     .from("invoices")
@@ -496,7 +496,7 @@ export async function cancelInvoice(
   reason: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:cancel");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: invoice } = await supabase
     .from("invoices")
@@ -680,7 +680,7 @@ export async function deleteInvoice(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: invoice } = await supabase
     .from("invoices")

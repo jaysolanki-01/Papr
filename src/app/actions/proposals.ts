@@ -159,7 +159,7 @@ export async function createProposal(
   formJson: string
 ): Promise<{ error?: string; id?: string }> {
   const profile = await requirePermission("proposals:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let parsed: {
     client_id: string;
@@ -298,7 +298,7 @@ export async function updateProposal(
   formJson: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:edit_draft");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: existing } = await supabase
     .from("proposals")
@@ -436,7 +436,7 @@ export async function submitProposal(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:submit");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -485,7 +485,7 @@ export async function approveProposal(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -544,7 +544,7 @@ export async function rejectProposal(
   reason: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -590,7 +590,7 @@ export async function requestChanges(
   changes: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -635,7 +635,7 @@ export async function markProposalSent(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:mark_sent");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -674,7 +674,7 @@ export async function markProposalAccepted(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:mark_sent");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -709,7 +709,7 @@ export async function convertProposalToInvoice(
   proposalId: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -879,7 +879,7 @@ export async function cancelProposal(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from("proposals")
@@ -903,7 +903,7 @@ export async function deleteProposal(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
