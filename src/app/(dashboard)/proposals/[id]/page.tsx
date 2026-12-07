@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Pencil, Download } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { hasPermission } from "@/lib/permissions/roles";
 import { getProposal, getProposalItems } from "@/app/actions/proposals";
 import { createClient } from "@/lib/supabase/server";
 import { ProposalActions } from "@/components/proposals/proposal-actions";
+import { ProposalHeaderActions } from "@/components/proposals/proposal-header-actions";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, ProposalStatus } from "@/types";
@@ -107,26 +108,15 @@ export default async function ProposalDetailsPage({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            render={<a href={`/api/proposals/${id}/pdf`} download />}
-          >
-            <Download className="mr-1 h-4 w-4" />
-            PDF
-          </Button>
-          {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href={`/proposals/${id}/edit`} />}
-            >
-              <Pencil className="mr-1 h-4 w-4" />
-              Edit
-            </Button>
-          )}
-        </div>
+        <ProposalHeaderActions
+          proposalId={id}
+          canEdit={canEdit}
+          clientEmail={clientEmail}
+          clientPhone={clientPhone}
+          projectTitle={proposal.project_title}
+          proposalNumber={proposal.proposal_number}
+          companyName={companyName}
+        />
       </div>
 
       <ProposalActions
@@ -137,11 +127,6 @@ export default async function ProposalDetailsPage({
         canMarkSent={hasPermission(role, "proposals:mark_sent")}
         canConvert={hasPermission(role, "invoices:create")}
         hasInvoice={!!existingInvoice.data}
-        clientEmail={clientEmail}
-        clientPhone={clientPhone}
-        projectTitle={proposal.project_title}
-        proposalNumber={proposal.proposal_number}
-        companyName={companyName}
       />
 
       {proposal.status === "changes_requested" &&
