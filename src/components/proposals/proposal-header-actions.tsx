@@ -59,32 +59,24 @@ export function ProposalHeaderActions({
     });
   }
 
+  const pillBtn =
+    "inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted cursor-pointer select-none";
+  const greenBtn =
+    "inline-flex items-center gap-1.5 rounded-full border border-[#25D366]/40 bg-background px-4 py-1.5 text-sm font-medium text-[#25D366] transition-colors hover:bg-[#25D366]/10 cursor-pointer select-none";
+
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <Button
-        variant="outline"
-        size="sm"
-        render={<a href={`/api/proposals/${proposalId}/pdf`} download />}
-      >
-        <Download className="mr-1 h-4 w-4" />
-        PDF
-      </Button>
-
-      {canEdit && (
-        <Button
-          variant="outline"
-          size="sm"
-          render={<Link href={`/proposals/${proposalId}/edit`} />}
-        >
-          <Pencil className="mr-1 h-4 w-4" />
-          Edit
-        </Button>
+      {whatsappUrl && (
+        <button className={greenBtn} onClick={() => window.open(whatsappUrl, "_blank")}>
+          <MessageCircle className="h-4 w-4" />
+          WhatsApp
+        </button>
       )}
 
       {clientEmail && (
         <Dialog onOpenChange={() => { setEmailStatus("idle"); setEmailError(""); }}>
-          <DialogTrigger render={<Button variant="outline" size="sm" />}>
-            <Mail className="mr-1 h-4 w-4" />
+          <DialogTrigger className={pillBtn}>
+            <Mail className="h-4 w-4" />
             Email
           </DialogTrigger>
           <DialogContent>
@@ -117,15 +109,20 @@ export function ProposalHeaderActions({
         </Dialog>
       )}
 
-      {whatsappUrl && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => window.open(whatsappUrl, "_blank")}
-        >
-          <MessageCircle className="mr-1 h-4 w-4" />
-          WhatsApp
-        </Button>
+      <a
+        href={`/api/proposals/${proposalId}/pdf`}
+        download
+        className={pillBtn}
+      >
+        <Download className="h-4 w-4" />
+        PDF
+      </a>
+
+      {canEdit && (
+        <Link href={`/proposals/${proposalId}/edit`} className={pillBtn}>
+          <Pencil className="h-4 w-4" />
+          Edit
+        </Link>
       )}
     </div>
   );
