@@ -4,15 +4,17 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { Menu, LogOut, User, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "./notification-bell";
 import type { Profile } from "@/types";
 
 interface HeaderProps {
   profile: Profile | null;
   onMenuClick: () => void;
   onSignOut: () => void;
+  unreadCount?: number;
 }
 
-export function Header({ profile, onMenuClick, onSignOut }: HeaderProps) {
+export function Header({ profile, onMenuClick, onSignOut, unreadCount = 0 }: HeaderProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -46,6 +48,8 @@ export function Header({ profile, onMenuClick, onSignOut }: HeaderProps) {
       </Button>
 
       <div className="flex-1" />
+
+      <NotificationBell initialCount={unreadCount} />
 
       <div ref={menuRef} className="relative">
         <button

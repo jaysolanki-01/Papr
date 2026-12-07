@@ -9,6 +9,7 @@ import {
   requirePermission,
   requireRole,
 } from "@/lib/auth/guard";
+import { createNotification } from "@/app/actions/notifications";
 import { hasPermission } from "@/lib/permissions/roles";
 import {
   rupeesToPaise,
@@ -451,7 +452,7 @@ export async function submitProposal(
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status, company_id")
+    .select("status, company_id, project_title")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -484,6 +485,14 @@ export async function submitProposal(
     performed_by: profile.id,
   });
 
+  await createNotification({
+    company_id: profile.company_id,
+    type: "proposal_submitted",
+    title: "Proposal submitted for approval",
+    body: proposal.project_title,
+    link: `/proposals/${id}`,
+  });
+
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
@@ -500,7 +509,7 @@ export async function approveProposal(
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status, company_id, proposal_date")
+    .select("status, company_id, proposal_date, project_title")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -543,6 +552,14 @@ export async function approveProposal(
     performed_by: profile.id,
   });
 
+  await createNotification({
+    company_id: profile.company_id,
+    type: "proposal_approved",
+    title: "Proposal approved",
+    body: proposal.project_title,
+    link: `/proposals/${id}`,
+  });
+
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
@@ -560,7 +577,7 @@ export async function rejectProposal(
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status")
+    .select("status, project_title")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -587,6 +604,14 @@ export async function rejectProposal(
     action: "rejected",
     performed_by: profile.id,
     comment: reason.trim() || null,
+  });
+
+  await createNotification({
+    company_id: profile.company_id,
+    type: "proposal_rejected",
+    title: "Proposal rejected",
+    body: proposal.project_title,
+    link: `/proposals/${id}`,
   });
 
   revalidatePath("/proposals");

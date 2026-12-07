@@ -8,6 +8,8 @@ import {
   getAuthenticatedProfile,
   requirePermission,
 } from "@/lib/auth/guard";
+import { createNotification } from "@/app/actions/notifications";
+import { formatCurrency } from "@/lib/calculations/money";
 import { rupeesToPaise } from "@/lib/calculations/money";
 import type { Payment, UserRole } from "@/types";
 
@@ -184,6 +186,14 @@ export async function recordPayment(formJson: string): Promise<{
   if (invoiceUpdateError) {
     return { error: "Payment recorded but failed to update invoice balance." };
   }
+
+  await createNotification({
+    company_id: profile.company_id,
+    type: "payment_recorded",
+    title: newStatus === "paid" ? "Invoice fully paid" : "Payment recorded",
+    body: `${formatCurrency(amountPaise)} received`,
+    link: `/invoices/${invoiceId}`,
+  });
 
   revalidatePath("/payments");
   revalidatePath("/invoices");
