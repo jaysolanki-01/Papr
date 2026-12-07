@@ -4,6 +4,17 @@ import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { InvoicePdf } from "@/lib/pdf/invoice-pdf";
 import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
 
+async function fetchLogoAsBase64(url: string | null): Promise<string> {
+  if (!url) return "";
+  try {
+    const res = await fetch(url, { cache: "force-cache" });
+    if (!res.ok) return "";
+    const buf = await res.arrayBuffer();
+    const mime = res.headers.get("content-type") ?? "image/png";
+    return `data:${mime};base64,${Buffer.from(buf).toString("base64")}`;
+  } catch { return ""; }
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -43,12 +54,15 @@ export async function GET(
 
     const invoice = invoiceRes.data as Invoice;
 
-    const clientRes = await supabase
-      .from("clients")
-      .select("phone, email")
-      .eq("id", invoice.client_id)
-      .eq("company_id", profile.company_id)
-      .single();
+    const [clientRes, logoSrc] = await Promise.all([
+      supabase
+        .from("clients")
+        .select("phone, email")
+        .eq("id", invoice.client_id)
+        .eq("company_id", profile.company_id)
+        .single(),
+      fetchLogoAsBase64((companyRes.data as Company).logo_url),
+    ]);
 
     const buffer = await renderToBuffer(
       <InvoicePdf
@@ -56,6 +70,7 @@ export async function GET(
         items={(itemsRes.data ?? []) as InvoiceItem[]}
         company={companyRes.data as Company}
         settings={settingsRes.data as CompanySettings}
+        logoSrc={logoSrc}
         clientPhone={clientRes.data?.phone ?? null}
         clientEmail={clientRes.data?.email ?? null}
       />

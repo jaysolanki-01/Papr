@@ -87,6 +87,7 @@ export interface ProposalPdfProps {
   items: ProposalItem[];
   company: Company;
   settings: CompanySettings;
+  logoSrc?: string;
 }
 
 type TocEntry = { label: string; pageNum: number };
@@ -306,12 +307,13 @@ function BulletCol({ bullets }: { bullets: string[] }) {
 
 // ─── Page components ─────────────────────────────────────────────────────────
 
-function CoverPage({ proposal, company, settings }: {
+function CoverPage({ proposal, company, settings, logoSrc }: {
   proposal: ProposalPdfProps["proposal"];
   company: Company;
   settings: CompanySettings;
+  logoSrc?: string;
 }) {
-  const LOGO_SRC = loadLogoSrc();
+  const LOGO_SRC = logoSrc || loadLogoSrc();
   const validFor = proposal.expiry_date
     ? (() => {
         const diff = Math.round((new Date(proposal.expiry_date).getTime() - new Date(proposal.proposal_date).getTime()) / 86400000);
@@ -331,7 +333,7 @@ function CoverPage({ proposal, company, settings }: {
           {LOGO_SRC ? (
             <Image src={LOGO_SRC} style={s.coverLogo} />
           ) : (
-            <Text style={s.coverLogoText}>SARVOPAYA</Text>
+            <Text style={s.coverLogoText}>{company.name.toUpperCase()}</Text>
           )}
         </View>
         <View style={s.coverDocWrap}>
@@ -909,7 +911,7 @@ function AcceptancePage({ proposal, totalPages, company, settings }: {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfProps) {
+export function ProposalPdf({ proposal, items, company, settings, logoSrc }: ProposalPdfProps) {
   const { tocEntries, totalPages, serviceItems } = computeStructure(proposal, items);
 
   const hasScope = !!(proposal.scope_of_work || proposal.deliverables);
@@ -919,7 +921,7 @@ export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfP
   return (
     <Document>
       {/* Page 1 — Cover */}
-      <CoverPage proposal={proposal} company={company} settings={settings} />
+      <CoverPage proposal={proposal} company={company} settings={settings} logoSrc={logoSrc} />
 
       {/* Page 2 — Table of Contents */}
       <TocPage tocEntries={tocEntries} totalPages={totalPages} proposal={proposal} items={items} company={company} />

@@ -172,6 +172,7 @@ interface InvoicePdfProps {
   items: InvoiceItem[];
   company: Company;
   settings: CompanySettings;
+  logoSrc?: string;
   clientPhone?: string | null;
   clientEmail?: string | null;
 }
@@ -183,8 +184,8 @@ function fmtWebsite(url: string | null): string {
   return s;
 }
 
-export function InvoicePdf({ invoice, items, company, settings, clientPhone, clientEmail }: InvoicePdfProps) {
-  const LOGO_SRC = loadAsset("sarvopaya-logo.png", "image/png");
+export function InvoicePdf({ invoice, items, company, settings, logoSrc, clientPhone, clientEmail }: InvoicePdfProps) {
+  const LOGO_SRC = logoSrc || loadAsset("sarvopaya-logo.png", "image/png");
   const SIG_SRC = loadAsset("signature.png", "image/png");
   const UPI_QR_SRC = loadAsset("upi-qr.jpg", "image/jpeg");
   const addr1 = company.address_line1 || "";
@@ -205,7 +206,7 @@ export function InvoicePdf({ invoice, items, company, settings, clientPhone, cli
           <View style={{ maxWidth: 290 }}>
             {LOGO_SRC
               ? <Image src={LOGO_SRC} style={s.logo} />
-              : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold" }}>SARVOPAYA</Text>}
+              : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold" }}>{company.name.toUpperCase()}</Text>}
             <Text style={s.tagline}>Innovate  •  Automate  •  Grow</Text>
             <Text style={s.companyName}>{company.name}</Text>
             {fullAddr ? (

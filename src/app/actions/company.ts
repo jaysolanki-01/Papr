@@ -120,6 +120,76 @@ export async function updateCompanySettings(
   return { success: true };
 }
 
+const LOGO_BUCKET = "company-logos";
+const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp"];
+const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
+
+async function ensureBucket(admin: ReturnType<typeof createAdminClient>) {
+  const { error } = await admin.storage.createBucket(LOGO_BUCKET, {
+    public: true,
+    allowedMimeTypes: ALLOWED_MIME,
+    fileSizeLimit: MAX_SIZE,
+  });
+  // ignore "already exists" error
+  if (error && !error.message.includes("already exists")) {
+    throw error;
+  }
+}
+
+export async function uploadCompanyLogo(formData: FormData): Promise<ActionResult & { url?: string }> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  const file = formData.get("logo") as File | null;
+  if (!file || file.size === 0) return { success: false, error: "No file provided." };
+  if (!ALLOWED_MIME.includes(file.type)) return { success: false, error: "Only PNG, JPG, or WebP images are allowed." };
+  if (file.size > MAX_SIZE) return { success: false, error: "File must be under 2 MB." };
+
+  await ensureBucket(admin);
+
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${profile.company_id}/logo.${ext}`;
+  const bytes = await file.arrayBuffer();
+
+  const { error: upErr } = await admin.storage
+    .from(LOGO_BUCKET)
+    .upload(path, bytes, { contentType: file.type, upsert: true });
+
+  if (upErr) return { success: false, error: upErr.message };
+
+  const { data: urlData } = admin.storage.from(LOGO_BUCKET).getPublicUrl(path);
+  const logoUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+  const { error: dbErr } = await admin
+    .from("companies")
+    .update({ logo_url: logoUrl })
+    .eq("id", profile.company_id);
+
+  if (dbErr) return { success: false, error: dbErr.message };
+
+  revalidatePath("/settings/company");
+  return { success: true, url: logoUrl };
+}
+
+export async function deleteCompanyLogo(): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  for (const ext of ["png", "jpg", "webp"]) {
+    await admin.storage.from(LOGO_BUCKET).remove([`${profile.company_id}/logo.${ext}`]);
+  }
+
+  const { error } = await admin
+    .from("companies")
+    .update({ logo_url: null })
+    .eq("id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/company");
+  return { success: true };
+}
+
 export async function getIntegrationSettings(): Promise<{
   smtp: Partial<SmtpConfig> & { configured: boolean };
   whatsappNumber: string | null;

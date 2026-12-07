@@ -4,6 +4,17 @@ import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
+async function fetchLogoAsBase64(url: string | null): Promise<string> {
+  if (!url) return "";
+  try {
+    const res = await fetch(url, { cache: "force-cache" });
+    if (!res.ok) return "";
+    const buf = await res.arrayBuffer();
+    const mime = res.headers.get("content-type") ?? "image/png";
+    return `data:${mime};base64,${Buffer.from(buf).toString("base64")}`;
+  } catch { return ""; }
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -41,6 +52,8 @@ export async function GET(
       return new Response("Not found", { status: 404 });
     }
 
+    const logoSrc = await fetchLogoAsBase64((companyRes.data as Company).logo_url);
+
     type ClientJoin = {
       client_name: string;
       email: string | null;
@@ -72,6 +85,7 @@ export async function GET(
         items={(itemsRes.data ?? []) as ProposalItem[]}
         company={companyRes.data as Company}
         settings={settingsRes.data as CompanySettings}
+        logoSrc={logoSrc}
       />
     );
 
