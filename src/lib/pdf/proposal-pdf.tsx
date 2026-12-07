@@ -12,11 +12,12 @@ import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
 // ─── Asset loading ───────────────────────────────────────────────────────────
-let LOGO_SRC = "";
-try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
-  LOGO_SRC = `data:image/png;base64,${buf.toString("base64")}`;
-} catch { /* logo hidden if missing */ }
+function loadLogoSrc(): string {
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
+    return `data:image/png;base64,${buf.toString("base64")}`;
+  } catch { return ""; }
+}
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 const RED = "#C0392B";
@@ -310,6 +311,7 @@ function CoverPage({ proposal, company, settings }: {
   company: Company;
   settings: CompanySettings;
 }) {
+  const LOGO_SRC = loadLogoSrc();
   const validFor = proposal.expiry_date
     ? (() => {
         const diff = Math.round((new Date(proposal.expiry_date).getTime() - new Date(proposal.proposal_date).getTime()) / 86400000);

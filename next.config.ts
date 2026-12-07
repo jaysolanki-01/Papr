@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/proposals/[id]/pdf": ["./public/*.png", "./public/*.jpg"],
+    "/api/invoices/[id]/pdf": ["./public/*.png", "./public/*.jpg"],
+  },
   experimental: {
     staleTimes: {
       dynamic: 300,

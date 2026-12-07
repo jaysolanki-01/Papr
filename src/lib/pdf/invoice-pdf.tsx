@@ -14,23 +14,12 @@ import path from "path";
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
 
-let LOGO_SRC = "";
-try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
-  LOGO_SRC = `data:image/png;base64,${buf.toString("base64")}`;
-} catch { /* logo hidden if missing */ }
-
-let SIG_SRC = "";
-try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "signature.png"));
-  SIG_SRC = `data:image/png;base64,${buf.toString("base64")}`;
-} catch { /* signature falls back to line */ }
-
-let UPI_QR_SRC = "";
-try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "upi-qr.jpg"));
-  UPI_QR_SRC = `data:image/jpeg;base64,${buf.toString("base64")}`;
-} catch { /* QR hidden if missing */ }
+function loadAsset(filename: string, mime: string): string {
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), "public", filename));
+    return `data:${mime};base64,${buf.toString("base64")}`;
+  } catch { return ""; }
+}
 
 const RED = "#C0392B";
 const BLACK = "#1a1a1a";
@@ -195,6 +184,9 @@ function fmtWebsite(url: string | null): string {
 }
 
 export function InvoicePdf({ invoice, items, company, settings, clientPhone, clientEmail }: InvoicePdfProps) {
+  const LOGO_SRC = loadAsset("sarvopaya-logo.png", "image/png");
+  const SIG_SRC = loadAsset("signature.png", "image/png");
+  const UPI_QR_SRC = loadAsset("upi-qr.jpg", "image/jpeg");
   const addr1 = company.address_line1 || "";
   const addr2 = company.address_line2 || "";
   const cityLine = [company.city, company.state].filter(Boolean).join(", ") + (company.pincode ? " - " + company.pincode : "");
