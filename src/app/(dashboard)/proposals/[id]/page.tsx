@@ -46,7 +46,7 @@ export default async function ProposalDetailsPage({
   const role = profile.role as UserRole;
   const supabase = await createClient();
 
-  const [proposal, items, existingInvoice] = await Promise.all([
+  const [proposal, items, existingInvoice, companyRes] = await Promise.all([
     getProposal(id),
     getProposalItems(id),
     supabase
@@ -55,15 +55,29 @@ export default async function ProposalDetailsPage({
       .eq("proposal_id", id)
       .eq("company_id", profile.company_id)
       .maybeSingle(),
+    supabase
+      .from("companies")
+      .select("name")
+      .eq("id", profile.company_id)
+      .single(),
   ]);
 
   const canEdit =
     hasPermission(role, "proposals:edit_draft") &&
-    (proposal.status === "draft" || proposal.status === "changes_requested");
+    !["cancelled", "rejected"].includes(proposal.status);
 
   const resolveOne = <T,>(v: T[] | T | null | undefined): T | null =>
     !v ? null : Array.isArray(v) ? (v[0] ?? null) : v;
-  const clientName = resolveOne(proposal.client)?.client_name ?? "Unknown Client";
+  const resolvedClient = resolveOne(proposal.client) as {
+    client_name: string;
+    company_name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+  const clientName = resolvedClient?.company_name || resolvedClient?.client_name || "Unknown Client";
+  const clientEmail = resolvedClient?.email ?? null;
+  const clientPhone = resolvedClient?.phone ?? null;
+  const companyName = companyRes.data?.name ?? "";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -123,6 +137,11 @@ export default async function ProposalDetailsPage({
         canMarkSent={hasPermission(role, "proposals:mark_sent")}
         canConvert={hasPermission(role, "invoices:create")}
         hasInvoice={!!existingInvoice.data}
+        clientEmail={clientEmail}
+        clientPhone={clientPhone}
+        projectTitle={proposal.project_title}
+        proposalNumber={proposal.proposal_number}
+        companyName={companyName}
       />
 
       {proposal.status === "changes_requested" &&

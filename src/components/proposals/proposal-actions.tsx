@@ -11,6 +11,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Mail, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   submitProposal,
@@ -22,6 +23,7 @@ import {
   cancelProposal,
   convertProposalToInvoice,
   deleteProposal,
+  sendProposalByEmail,
 } from "@/app/actions/proposals";
 import type { ProposalStatus, UserRole } from "@/types";
 
@@ -33,6 +35,11 @@ interface ProposalActionsProps {
   canMarkSent: boolean;
   canConvert: boolean;
   hasInvoice: boolean;
+  clientEmail?: string | null;
+  clientPhone?: string | null;
+  projectTitle?: string;
+  proposalNumber?: string | null;
+  companyName?: string;
 }
 
 export function ProposalActions({
@@ -43,28 +50,45 @@ export function ProposalActions({
   canMarkSent,
   canConvert,
   hasInvoice,
+  clientEmail,
+  clientPhone,
+  projectTitle = "Proposal",
+  proposalNumber,
+  companyName = "",
 }: ProposalActionsProps) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [changeNotes, setChangeNotes] = useState("");
 
-  function handleAction(action: () => Promise<{ error?: string } | void>) {
+  function handleAction(action: () => Promise<{ error?: string; success?: boolean } | void>, successMsg?: string) {
     startTransition(async () => {
       const result = await action();
-      if (result && result.error) {
+      if (result && "error" in result && result.error) {
         setError(result.error);
+        setSuccess("");
       } else {
         setError("");
+        if (successMsg) setSuccess(successMsg);
       }
     });
   }
 
+  const whatsappUrl = (() => {
+    if (!clientPhone) return null;
+    const phone = clientPhone.replace(/\D/g, "");
+    const ref = proposalNumber ? `Proposal ${proposalNumber}` : "a proposal";
+    const msg = encodeURIComponent(
+      `Hi, please find ${ref} for "${projectTitle}" from ${companyName}. Kindly review at your earliest convenience.`
+    );
+    return `https://wa.me/${phone}?text=${msg}`;
+  })();
+
   return (
     <div className="space-y-3">
-      {error && (
-        <p className="text-sm text-destructive">{error}</p>
-      )}
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      {success && <p className="text-sm text-emerald-600">{success}</p>}
 
       <div className="flex flex-wrap gap-2">
         {(status === "draft" || status === "changes_requested") && canSubmit && (
@@ -200,6 +224,53 @@ export function ProposalActions({
               Convert to Invoice
             </Button>
           )
+        )}
+
+        {/* Send by Email */}
+        {clientEmail && (
+          <Dialog>
+            <DialogTrigger render={<Button variant="outline" size="sm" />}>
+              <Mail className="mr-1 h-4 w-4" />
+              Send by Email
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Send Proposal by Email</DialogTitle>
+              </DialogHeader>
+              <p className="text-sm text-muted-foreground">
+                The proposal PDF will be sent to <strong>{clientEmail}</strong>.
+              </p>
+              <div className="flex justify-end gap-2">
+                <DialogClose>
+                  <Button variant="outline" size="sm">Cancel</Button>
+                </DialogClose>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    handleAction(
+                      () => sendProposalByEmail(proposalId),
+                      "Proposal sent successfully!"
+                    )
+                  }
+                  disabled={pending}
+                >
+                  Send Email
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+
+        {/* Send on WhatsApp */}
+        {whatsappUrl && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.open(whatsappUrl, "_blank")}
+          >
+            <MessageCircle className="mr-1 h-4 w-4" />
+            WhatsApp
+          </Button>
         )}
 
         {role === "owner" &&

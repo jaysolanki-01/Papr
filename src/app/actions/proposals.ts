@@ -19,7 +19,17 @@ import {
 import type { Proposal, ProposalItem, UserRole } from "@/types";
 
 export interface ProposalWithClient extends Omit<Proposal, "client"> {
-  client: { client_name: string; company_name: string | null }[] | { client_name: string; company_name: string | null } | null;
+  client: {
+    client_name: string;
+    company_name: string | null;
+    email: string | null;
+    phone: string | null;
+  }[] | {
+    client_name: string;
+    company_name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
 }
 
 export interface LineItemInput {
@@ -97,7 +107,7 @@ async function fetchProposalsList(
   const admin = createAdminClient();
   let query = admin
     .from("proposals")
-    .select("*, client:clients(client_name, company_name)")
+    .select("*, client:clients(client_name, company_name, email, phone)")
     .eq("company_id", companyId)
     .eq("is_deleted", false)
     .order("created_at", { ascending: false });
@@ -124,7 +134,7 @@ async function fetchProposalById(companyId: string, id: string): Promise<Proposa
   const admin = createAdminClient();
   const { data } = await admin
     .from("proposals")
-    .select("*, client:clients(client_name, company_name)")
+    .select("*, client:clients(client_name, company_name, email, phone)")
     .eq("id", id)
     .eq("company_id", companyId)
     .single();
@@ -873,6 +883,83 @@ export async function convertProposalToInvoice(
   updateTag(`dashboard:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
   redirect(`/invoices/${invoice.id}`);
+}
+
+export async function sendProposalByEmail(
+  proposalId: string
+): Promise<{ success: boolean; error?: string }> {
+  const profile = await getAuthenticatedProfile();
+
+  const { getCompanySmtpConfig } = await import("@/app/actions/company");
+  const { createTransporter, formatFrom } = await import("@/lib/email/transporter");
+  const { buildProposalEmailHtml } = await import("@/lib/email/proposal-template");
+
+  const smtpConfig = await getCompanySmtpConfig(profile.company_id);
+  if (!smtpConfig) {
+    return { success: false, error: "Email not configured. Go to Settings → Integrations to set up SMTP." };
+  }
+
+  const supabase = createAdminClient();
+
+  const [proposalRes, companyRes] = await Promise.all([
+    supabase
+      .from("proposals")
+      .select("*, client:clients(client_name, company_name, email, billing_address, city, state, pincode)")
+      .eq("id", proposalId)
+      .eq("company_id", profile.company_id)
+      .single(),
+    supabase
+      .from("companies")
+      .select("name, email, phone")
+      .eq("id", profile.company_id)
+      .single(),
+  ]);
+
+  if (!proposalRes.data) return { success: false, error: "Proposal not found." };
+
+  const proposal = proposalRes.data;
+  const rawClient = Array.isArray(proposal.client) ? proposal.client[0] : proposal.client;
+  if (!rawClient?.email) {
+    return { success: false, error: "Client has no email address on file." };
+  }
+
+  const clientName = rawClient.company_name || rawClient.client_name;
+  const company = companyRes.data;
+  const { formatCurrency } = await import("@/lib/calculations/money");
+  const { formatDate } = await import("@/lib/utils/dates");
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+  const pdfUrl = `${appUrl}/api/proposals/${proposalId}/pdf`;
+
+  const html = buildProposalEmailHtml({
+    proposalNumber: proposal.proposal_number,
+    clientName,
+    companyName: company?.name ?? smtpConfig.fromName,
+    companyEmail: company?.email ?? null,
+    companyPhone: company?.phone ?? null,
+    projectTitle: proposal.project_title,
+    proposalDate: formatDate(proposal.proposal_date),
+    expiryDate: proposal.expiry_date ? formatDate(proposal.expiry_date) : null,
+    totalAmount: formatCurrency(proposal.total_paise),
+    pdfUrl,
+  });
+
+  try {
+    const transporter = createTransporter(smtpConfig);
+    const ref = proposal.proposal_number ? `Proposal ${proposal.proposal_number}` : "Proposal";
+    await transporter.sendMail({
+      from: formatFrom(smtpConfig),
+      to: rawClient.email,
+      subject: `${ref} — ${proposal.project_title}`,
+      html,
+    });
+
+    revalidatePath(`/proposals/${proposalId}`);
+    return { success: true };
+  } catch (e: unknown) {
+    console.error("Proposal email send failed:", e);
+    return { success: false, error: "Failed to send email. Check your SMTP settings." };
+  }
 }
 
 export async function cancelProposal(
