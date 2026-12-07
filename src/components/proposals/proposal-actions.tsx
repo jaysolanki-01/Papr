@@ -74,16 +74,19 @@ export function ProposalActions({
           </Button>
         )}
 
+        {["draft", "pending_approval", "changes_requested"].includes(status) && role === "owner" && (
+          <Button
+            size="sm"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            onClick={() => handleAction(() => approveProposal(proposalId))}
+            disabled={pending}
+          >
+            Approve
+          </Button>
+        )}
+
         {status === "pending_approval" && role === "owner" && (
           <>
-            <Button
-              size="sm"
-              onClick={() => handleAction(() => approveProposal(proposalId))}
-              disabled={pending}
-            >
-              Approve
-            </Button>
-
             <Dialog>
               <DialogTrigger render={<Button variant="outline" size="sm" />}>
                 Request Changes

@@ -509,8 +509,9 @@ export async function approveProposal(
     return { error: "Proposal not found." };
   }
 
-  if (proposal.status !== "pending_approval") {
-    return { error: "Only pending proposals can be approved." };
+  const approvableStatuses = ["draft", "pending_approval", "changes_requested"];
+  if (!approvableStatuses.includes(proposal.status)) {
+    return { error: "This proposal cannot be approved in its current status." };
   }
 
   const { data: numResult } = await supabase.rpc("generate_document_number", {
