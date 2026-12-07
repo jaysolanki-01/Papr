@@ -60,12 +60,12 @@ export function ProposalHeaderActions({
   }
 
   const pillBtn =
-    "inline-flex items-center gap-1.5 rounded-full border border-[#2a2a2a] bg-[#141414] px-4 py-[7px] text-sm font-medium text-[#e5e5e5] transition-colors hover:bg-[#1f1f1f] cursor-pointer select-none";
+    "inline-flex items-center gap-1.5 rounded-md border border-[#2a2a2a] bg-[#141414] px-3 py-[6px] text-sm font-medium text-[#e5e5e5] transition-colors hover:bg-[#1f1f1f] cursor-pointer select-none whitespace-nowrap";
   const greenBtn =
-    "inline-flex items-center gap-1.5 rounded-full border border-[#25D366]/30 bg-[#141414] px-4 py-[7px] text-sm font-medium text-[#25D366] transition-colors hover:bg-[#25D366]/10 cursor-pointer select-none";
+    "inline-flex items-center gap-1.5 rounded-md border border-[#25D366]/30 bg-[#141414] px-3 py-[6px] text-sm font-medium text-[#25D366] transition-colors hover:bg-[#25D366]/10 cursor-pointer select-none whitespace-nowrap";
 
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex items-center gap-2">
       {whatsappUrl && (
         <button className={greenBtn} onClick={() => window.open(whatsappUrl, "_blank")}>
           <MessageCircle className="h-4 w-4" />
