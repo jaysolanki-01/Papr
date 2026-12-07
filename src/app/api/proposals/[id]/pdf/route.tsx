@@ -65,8 +65,8 @@ export async function GET(
       pincode: string | null;
     };
 
-    const proposal = proposalRes.data as Proposal & { client: ClientJoin[] };
-    const client = proposal.client?.[0];
+    const proposal = proposalRes.data as Proposal & { client: ClientJoin | null };
+    const client = proposal.client;
     const clientName = client?.client_name ?? "Unknown Client";
     const clientAddress = client
       ? [client.billing_address, client.city, client.state, client.pincode].filter(Boolean).join(", ")
