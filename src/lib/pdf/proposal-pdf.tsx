@@ -20,12 +20,12 @@ function loadLogoSrc(): string {
 }
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
-const RED = "#C0392B";
-const DARK = "#1a1a1a";
-const DARK_BOX = "#252525";
-const MUTED = "#666666";
-const BORDER = "#e2e8f0";
-const TEXT = "#374151";
+const BG    = "#fafaf8";
+const BLACK = "#111111";
+const TEXT  = "#2e2e2e";
+const MUTED = "#888888";
+const BORDER = "#ddddd8";
+const GHOST = "#eeeeea";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function up(str: string) { return str.toUpperCase(); }
@@ -126,143 +126,150 @@ function computeStructure(
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  pageDark: { backgroundColor: DARK, fontSize: 9, fontFamily: "Helvetica", paddingBottom: 50 },
-  pageLight: { backgroundColor: "#ffffff", fontSize: 9, fontFamily: "Helvetica", paddingBottom: 50 },
-
-  redBar: { height: 4, backgroundColor: RED },
+  page: { backgroundColor: BG, fontSize: 9, fontFamily: "Helvetica", paddingBottom: 50 },
 
   // ── Cover ──
-  coverHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 36, paddingTop: 24, paddingBottom: 10 },
+  coverDecor: {
+    position: "absolute", fontSize: 280, fontFamily: "Helvetica-Bold",
+    color: GHOST, bottom: 56, right: -8, opacity: 0.9,
+  },
+  coverHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 36, paddingTop: 28, paddingBottom: 10 },
   coverLogo: { width: 140, height: 28 },
-  coverLogoText: { fontSize: 20, fontFamily: "Helvetica-Bold", color: "#ffffff", letterSpacing: 2 },
+  coverLogoText: { fontSize: 20, fontFamily: "Helvetica-Bold", color: BLACK, letterSpacing: 2 },
   coverDocWrap: { alignItems: "flex-end" },
-  coverDocLabel: { fontSize: 7.5, color: "#888888", letterSpacing: 1.5 },
-  coverDocDate: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: "#ffffff", marginTop: 3 },
+  coverDocLabel: { fontSize: 7, color: MUTED, letterSpacing: 2 },
+  coverDocDate: { fontSize: 9, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 3 },
 
-  coverMain: { paddingHorizontal: 36, paddingTop: 72 },
-  coverPreparedFor: { fontSize: 8, color: RED, fontFamily: "Helvetica-Bold", letterSpacing: 2, marginBottom: 12 },
-  coverClientName: { fontSize: 32, fontFamily: "Helvetica-Bold", color: "#ffffff", marginBottom: 6 },
-  coverProjectType: { fontSize: 22, fontFamily: "Helvetica-BoldOblique", color: RED, marginBottom: 12 },
-  coverTagline: { fontSize: 9.5, color: "#cccccc", maxWidth: 320, lineHeight: 1.5 },
+  coverRule: { height: 0.5, backgroundColor: BLACK, marginHorizontal: 36, marginTop: 80 },
+  coverMain: { paddingHorizontal: 36, paddingTop: 20 },
+  coverPreparedFor: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
+  coverClientName: { fontSize: 34, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
+  coverProjectType: { fontSize: 15, fontFamily: "Helvetica", color: MUTED, marginBottom: 10 },
+  coverTagline: { fontSize: 9, color: MUTED, maxWidth: 320, lineHeight: 1.5 },
 
-  coverMeta: { flexDirection: "row", paddingHorizontal: 36, paddingTop: 60 },
+  coverRule2: { height: 0.5, backgroundColor: BORDER, marginHorizontal: 36, marginTop: 24 },
+  coverMeta: { flexDirection: "row", paddingHorizontal: 36, paddingTop: 16 },
   coverMetaItem: { marginRight: 56 },
-  coverMetaLabel: { fontSize: 7, color: "#777777", letterSpacing: 1.5 },
-  coverMetaValue: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: "#ffffff", marginTop: 4 },
+  coverMetaLabel: { fontSize: 7, color: MUTED, letterSpacing: 1.5 },
+  coverMetaValue: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 4 },
 
   coverFooter: { position: "absolute", bottom: 20, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
-  coverFooterText: { fontSize: 7, color: "#555555" },
+  coverFooterText: { fontSize: 7, color: MUTED },
 
   // ── Inner page chrome ──
-  breadcrumbWrap: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 36, paddingVertical: 10 },
-  breadcrumbText: { fontSize: 7.5, color: RED, fontFamily: "Helvetica-Bold", letterSpacing: 1 },
+  breadcrumbWrap: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+    paddingHorizontal: 36, paddingTop: 10, paddingBottom: 8,
+    borderTopWidth: 0.5, borderTopColor: BLACK,
+  },
+  breadcrumbText: { fontSize: 7, color: MUTED, letterSpacing: 1 },
   breadcrumbDivider: { height: 0.5, backgroundColor: BORDER },
 
   pageFooter: { position: "absolute", bottom: 18, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
-  pageFooterLeft: { fontSize: 7, color: "#888888" },
-  pageFooterRight: { fontSize: 7, color: "#888888" },
+  pageFooterLeft: { fontSize: 7, color: MUTED },
+  pageFooterRight: { fontSize: 7, color: MUTED },
 
   // ── Content ──
   content: { paddingHorizontal: 36, paddingTop: 20 },
-  sectionLabel: { fontSize: 7.5, color: RED, fontFamily: "Helvetica-Bold", letterSpacing: 1.5, marginBottom: 8 },
-  h1: { fontSize: 20, fontFamily: "Helvetica-Bold", color: DARK, marginBottom: 4 },
-  accentBar: { width: 32, height: 2.5, backgroundColor: RED, marginBottom: 16 },
-  bodyText: { fontSize: 9, lineHeight: 1.6, color: TEXT, marginBottom: 10 },
+  sectionLabel: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
+  h1: { fontSize: 22, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
+  accentBar: { width: 24, height: 1, backgroundColor: BLACK, marginBottom: 18 },
+  bodyText: { fontSize: 9, lineHeight: 1.65, color: TEXT, marginBottom: 10 },
 
   // ── Two-column bullets ──
   twoColWrap: { flexDirection: "row", marginTop: 12 },
   colLeft: { flex: 1, paddingRight: 16 },
   colRight: { flex: 1, paddingLeft: 8 },
-  colLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", letterSpacing: 1, color: DARK, marginBottom: 8 },
-  bulletRow: { flexDirection: "row", paddingVertical: 4.5, borderBottomWidth: 0.5, borderBottomColor: BORDER, alignItems: "flex-start" },
-  bulletArrow: { color: RED, marginRight: 6, fontSize: 9, width: 10, fontFamily: "Helvetica-Bold" },
+  colLabel: { fontSize: 7, fontFamily: "Helvetica-Bold", letterSpacing: 1.5, color: MUTED, marginBottom: 10 },
+  bulletRow: { flexDirection: "row", paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: BORDER, alignItems: "flex-start" },
+  bulletArrow: { color: MUTED, marginRight: 8, fontSize: 9, width: 10 },
   bulletText: { fontSize: 8.5, color: TEXT, flex: 1, lineHeight: 1.4 },
 
-  // ── Dark callout ──
-  callout: { backgroundColor: DARK_BOX, borderRadius: 3, padding: 14, marginTop: 12 },
-  calloutTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, color: "#ffffff", marginBottom: 5 },
-  calloutText: { fontSize: 8.5, color: "#aaaaaa", lineHeight: 1.5 },
+  // ── Callout (light) ──
+  callout: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 12 },
+  calloutTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, color: BLACK, marginBottom: 5 },
+  calloutText: { fontSize: 8.5, color: TEXT, lineHeight: 1.5 },
 
-  // ── Note box (light) ──
-  noteBox: { borderLeftWidth: 2.5, borderLeftColor: BORDER, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
-  noteLabel: { fontFamily: "Helvetica-Bold", fontSize: 8, color: "#555", marginBottom: 2 },
+  // ── Note box ──
+  noteBox: { borderLeftWidth: 2, borderLeftColor: BORDER, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
+  noteLabel: { fontFamily: "Helvetica-Bold", fontSize: 8, color: BLACK, marginBottom: 2 },
   noteText: { fontSize: 8, color: MUTED, lineHeight: 1.5 },
 
   // ── Service pricing callout ──
-  pricingBox: { backgroundColor: DARK_BOX, borderRadius: 3, padding: 14, marginTop: 14 },
-  pricingBoxTitle: { fontFamily: "Helvetica-Bold", fontSize: 10.5, color: "#ffffff", marginBottom: 5 },
-  pricingBoxText: { fontSize: 8.5, color: "#aaaaaa", lineHeight: 1.5 },
+  pricingBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 14 },
+  pricingBoxTitle: { fontFamily: "Helvetica-Bold", fontSize: 10.5, color: BLACK, marginBottom: 5 },
+  pricingBoxText: { fontSize: 8.5, color: TEXT, lineHeight: 1.5 },
 
   // ── TOC ──
   tocTable: { marginTop: 14, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
-  tocTH: { flexDirection: "row", backgroundColor: "#f8fafc", paddingVertical: 7, paddingHorizontal: 10 },
-  tocTHText: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 0.5 },
-  tocTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 9, paddingHorizontal: 10, alignItems: "center" },
-  tocTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 9, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#fafafa" },
-  tocColNum: { width: 36, fontSize: 11, fontFamily: "Helvetica-Bold", color: "#e2e8f0" },
-  tocColSection: { flex: 1, fontSize: 9, color: DARK },
+  tocTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 7, paddingHorizontal: 10 },
+  tocTHText: { fontSize: 7, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 1 },
+  tocTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center" },
+  tocTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#f4f4f0" },
+  tocColNum: { width: 36, fontSize: 11, fontFamily: "Helvetica-Bold", color: "#ddddda" },
+  tocColSection: { flex: 1, fontSize: 9, color: BLACK },
   tocColPage: { width: 36, fontSize: 9, color: MUTED, textAlign: "right" },
 
   statChipsWrap: { flexDirection: "row", marginTop: 14 },
-  statChip: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 12, alignItems: "center", marginRight: 8 },
-  statChipLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 12, alignItems: "center" },
-  statValue: { fontSize: 20, fontFamily: "Helvetica-Bold", color: DARK, marginBottom: 4 },
-  statLabel: { fontSize: 7.5, color: MUTED, letterSpacing: 0.5 },
+  statChip: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center", marginRight: 8 },
+  statChipLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center" },
+  statValue: { fontSize: 20, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 4 },
+  statLabel: { fontSize: 7, color: MUTED, letterSpacing: 1 },
 
   // ── Full pricing table ──
   ptable: { marginTop: 10, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
-  ptableTH: { flexDirection: "row", backgroundColor: DARK, paddingVertical: 8, paddingHorizontal: 10 },
-  ptableTHText: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 7.5 },
+  ptableTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 8, paddingHorizontal: 10 },
+  ptableTHText: { color: MUTED, fontFamily: "Helvetica-Bold", fontSize: 7, letterSpacing: 0.5 },
   ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10 },
-  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#fafafa" },
-  ptCol1: { width: 28, fontSize: 8, color: DARK },
-  ptCol2: { width: 100, fontSize: 8, color: DARK },
+  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#f4f4f0" },
+  ptCol1: { width: 28, fontSize: 8, color: MUTED },
+  ptCol2: { width: 100, fontSize: 8, color: BLACK },
   ptCol3: { flex: 1, fontSize: 8, color: MUTED },
-  ptCol4: { width: 72, fontSize: 8, color: DARK, textAlign: "right", fontFamily: "Helvetica-Bold" },
-  ptColBadge: { backgroundColor: RED, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
-  ptColBadgeText: { fontSize: 6.5, color: "#ffffff", fontFamily: "Helvetica-Bold" },
+  ptCol4: { width: 72, fontSize: 8, color: BLACK, textAlign: "right", fontFamily: "Helvetica-Bold" },
+  ptColBadge: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
+  ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "Helvetica-Bold" },
 
-  ptSubtotalRow: { flexDirection: "row", backgroundColor: "#f8fafc", borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 7, paddingHorizontal: 10, justifyContent: "space-between" },
+  ptSubtotalRow: { flexDirection: "row", backgroundColor: GHOST, borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 7, paddingHorizontal: 10, justifyContent: "space-between" },
   ptSubtotalLabel: { fontSize: 8, color: MUTED },
-  ptSubtotalVal: { fontSize: 8, color: DARK, fontFamily: "Helvetica-Bold" },
+  ptSubtotalVal: { fontSize: 8, color: BLACK, fontFamily: "Helvetica-Bold" },
 
-  ptGrandRow: { flexDirection: "row", backgroundColor: RED, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
+  ptGrandRow: { flexDirection: "row", backgroundColor: BLACK, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
   ptGrandLabel: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 11 },
   ptGrandVal: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 15 },
 
   payRow: { flexDirection: "row", marginTop: 14 },
-  payCard: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 12, marginRight: 10 },
-  payCardLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 12 },
-  payCardTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: DARK, marginBottom: 4 },
+  payCard: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, marginRight: 10 },
+  payCardLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12 },
+  payCardTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: BLACK, marginBottom: 4 },
   payCardSub: { fontSize: 7.5, color: MUTED, letterSpacing: 0.5 },
 
-  wordsRow: { marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: "#f8fafc", borderRadius: 2 },
+  wordsRow: { marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: GHOST, borderRadius: 2 },
 
   // ── T&C ──
   clauseWrap: { paddingBottom: 12, marginBottom: 12, borderBottomWidth: 0.5, borderBottomColor: BORDER },
-  clauseNum: { fontSize: 7.5, color: RED, fontFamily: "Helvetica-Bold", letterSpacing: 0.5, marginBottom: 3 },
-  clauseTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, color: DARK, marginBottom: 5 },
+  clauseNum: { fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 3 },
+  clauseTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, color: BLACK, marginBottom: 5 },
   clauseBody: { fontSize: 8.5, color: TEXT, lineHeight: 1.6 },
 
   // ── Acceptance ──
-  nextStepsBox: { backgroundColor: DARK_BOX, borderRadius: 3, padding: 14, marginTop: 10 },
-  nextStepsTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: "#ffffff", marginBottom: 10 },
+  nextStepsBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 10 },
+  nextStepsTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: BLACK, marginBottom: 10 },
   nextStep: { flexDirection: "row", marginBottom: 7, alignItems: "flex-start" },
-  nextStepNum: { fontSize: 9, fontFamily: "Helvetica-Bold", color: RED, marginRight: 8, width: 16 },
-  nextStepText: { fontSize: 9, color: "#aaaaaa", flex: 1, lineHeight: 1.4 },
+  nextStepNum: { fontSize: 9, fontFamily: "Helvetica-Bold", color: MUTED, marginRight: 8, width: 16 },
+  nextStepText: { fontSize: 9, color: TEXT, flex: 1, lineHeight: 1.4 },
 
-  sigSection: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 14, marginTop: 12 },
-  sigSectionTitle: { fontSize: 7.5, color: RED, fontFamily: "Helvetica-Bold", letterSpacing: 1, marginBottom: 10 },
+  sigSection: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 14, marginTop: 12 },
+  sigSectionTitle: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
   sigGrid: { flexDirection: "row" },
   sigField: { flex: 1, marginRight: 20 },
   sigFieldLast: { flex: 1 },
-  sigLine: { height: 0.5, backgroundColor: DARK, marginBottom: 4, marginTop: 24 },
-  sigLine2: { height: 0.5, backgroundColor: "#cccccc", marginBottom: 4, marginTop: 24 },
+  sigLine: { height: 0.5, backgroundColor: BLACK, marginBottom: 4, marginTop: 24 },
+  sigLine2: { height: 0.5, backgroundColor: BORDER, marginBottom: 4, marginTop: 24 },
   sigFieldLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.5 },
-  sigFieldValue: { fontSize: 8.5, color: DARK, fontFamily: "Helvetica-Bold", marginTop: 4 },
+  sigFieldValue: { fontSize: 8.5, color: BLACK, fontFamily: "Helvetica-Bold", marginTop: 4 },
 
   acceptanceContact: { textAlign: "center", fontSize: 8.5, color: MUTED, marginTop: 20 },
-  acceptanceValidity: { textAlign: "center", fontSize: 8, color: "#aaaaaa", marginTop: 6 },
+  acceptanceValidity: { textAlign: "center", fontSize: 8, color: MUTED, marginTop: 6 },
 });
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
@@ -276,7 +283,6 @@ function InnerChrome({ section, totalPages, companyName, cin, website }: {
 }) {
   return (
     <>
-      <View style={s.redBar} />
       <View style={s.breadcrumbWrap}>
         <Text style={s.breadcrumbText}>{up(section)}</Text>
         <Text style={s.breadcrumbText} render={({ pageNumber }) => `${pageNumber} / ${totalPages}`} />
@@ -297,7 +303,7 @@ function BulletCol({ bullets }: { bullets: string[] }) {
     <View>
       {bullets.map((b, i) => (
         <View key={i} style={s.bulletRow}>
-          <Text style={s.bulletArrow}>{"→"}</Text>
+          <Text style={s.bulletArrow}>{"–"}</Text>
           <Text style={s.bulletText}>{b}</Text>
         </View>
       ))}
@@ -324,8 +330,9 @@ function CoverPage({ proposal, company, settings, logoSrc }: {
   const preparedBy = settings.authorized_signatory_name ?? company.name;
 
   return (
-    <Page size="A4" style={s.pageDark}>
-      <View style={s.redBar} />
+    <Page size="A4" style={s.page}>
+      {/* Decorative background character */}
+      <Text style={s.coverDecor}>P</Text>
 
       {/* Header */}
       <View style={s.coverHeader}>
@@ -342,6 +349,9 @@ function CoverPage({ proposal, company, settings, logoSrc }: {
         </View>
       </View>
 
+      {/* Hairline rule */}
+      <View style={s.coverRule} />
+
       {/* Main content */}
       <View style={s.coverMain}>
         <Text style={s.coverPreparedFor}>PREPARED FOR</Text>
@@ -351,6 +361,9 @@ function CoverPage({ proposal, company, settings, logoSrc }: {
           <Text style={s.coverTagline}>{proposal.project_description}</Text>
         ) : null}
       </View>
+
+      {/* Second rule */}
+      <View style={s.coverRule2} />
 
       {/* Metadata */}
       <View style={s.coverMeta}>
@@ -400,7 +413,7 @@ function TocPage({ tocEntries, totalPages, proposal, items, company }: {
   const totalAmt = fmtCurrency(proposal.total_paise);
 
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Table of Contents" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
 
       <View style={s.content}>
@@ -469,7 +482,7 @@ function ScopePage({ proposal, totalPages, company }: {
     : splitHalf(scopeBullets.length > 0 ? scopeBullets : delivBullets);
 
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Project Scope" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
 
       <View style={s.content}>
@@ -533,7 +546,7 @@ function ServicePage({ item, index, total, totalPages, company }: {
   const sectionNum = `SERVICE ${String(index + 1).padStart(2, "0")}`;
 
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section={sectionNum} totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
 
       <View style={s.content}>
@@ -582,7 +595,7 @@ function ProposedSolutionPage({ proposal, totalPages, company }: {
   company: Company;
 }) {
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Proposed Solution" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
       <View style={s.content}>
         <Text style={s.sectionLabel}>OUR APPROACH</Text>
@@ -606,7 +619,7 @@ function AssumptionsSchedulePage({ proposal, totalPages, company }: {
   company: Company;
 }) {
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Assumptions & Schedule" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
       <View style={s.content}>
         <Text style={s.sectionLabel}>PROJECT PLAN</Text>
@@ -637,7 +650,7 @@ function ConclusionPage({ proposal, totalPages, company }: {
   company: Company;
 }) {
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Conclusion" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
       <View style={s.content}>
         <Text style={s.sectionLabel}>CLOSING REMARKS</Text>
@@ -664,7 +677,7 @@ function PricingPage({ proposal, items, totalPages, company }: {
   const secondLine = lines[1] ?? "";
 
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Investment & Pricing" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
 
       <View style={s.content}>
@@ -691,7 +704,7 @@ function PricingPage({ proposal, items, totalPages, company }: {
             <View key={item.id} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{String(i + 1).padStart(2, "0")}</Text>
               <View style={{ width: 100 }}>
-                <Text style={{ fontSize: 8, color: DARK, fontFamily: "Helvetica-Bold" }}>{item.service_name}</Text>
+                <Text style={{ fontSize: 8, color: BLACK, fontFamily: "Helvetica-Bold" }}>{item.service_name}</Text>
                 {item.tax_percent > 0 ? (
                   <View style={s.ptColBadge}>
                     <Text style={s.ptColBadgeText}>{item.tax_percent}% GST</Text>
@@ -782,7 +795,7 @@ function TandCPage({ proposal, totalPages, company }: {
   const clauses = parseTermsClauses(proposal.terms_and_conditions!);
 
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Terms & Conditions" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
 
       <View style={s.content}>
@@ -811,7 +824,7 @@ function AcceptancePage({ proposal, totalPages, company, settings }: {
   const advanceAmt = fmtCurrency(proposal.total_paise);
 
   return (
-    <Page size="A4" style={s.pageLight}>
+    <Page size="A4" style={s.page}>
       <InnerChrome section="Acceptance" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
 
       <View style={s.content}>
