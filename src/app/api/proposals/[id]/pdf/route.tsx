@@ -27,7 +27,7 @@ export async function GET(
     const [proposalRes, itemsRes, companyRes, settingsRes] = await Promise.all([
       supabase
         .from("proposals")
-        .select("*, client:clients(client_name, email, phone, gstin, billing_address, city, state, pincode)")
+        .select("*, client:clients(client_name, company_name, email, phone, gstin, billing_address, city, state, pincode)")
         .eq("id", id)
         .eq("company_id", profile.company_id)
         .single(),
@@ -56,6 +56,7 @@ export async function GET(
 
     type ClientJoin = {
       client_name: string;
+      company_name: string | null;
       email: string | null;
       phone: string | null;
       gstin: string | null;
@@ -67,7 +68,8 @@ export async function GET(
 
     const proposal = proposalRes.data as Proposal & { client: ClientJoin | null };
     const client = proposal.client;
-    const clientName = client?.client_name ?? "Unknown Client";
+    // Prefer business/company name; fall back to contact name
+    const clientName = client?.company_name || client?.client_name || "Unknown Client";
     const clientAddress = client
       ? [client.billing_address, client.city, client.state, client.pincode].filter(Boolean).join(", ")
       : null;
