@@ -723,9 +723,8 @@ export async function convertProposalToInvoice(
 
   if (!proposal) return { error: "Proposal not found." };
 
-  const convertibleStatuses = ["accepted", "sent", "approved"];
-  if (!convertibleStatuses.includes(proposal.status)) {
-    return { error: "Only accepted, sent, or approved proposals can be converted to an invoice." };
+  if (["cancelled", "rejected"].includes(proposal.status)) {
+    return { error: "Cancelled or rejected proposals cannot be converted to an invoice." };
   }
 
   const { data: existing } = await supabase

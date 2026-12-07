@@ -184,24 +184,23 @@ export function ProposalActions({
           </Button>
         )}
 
-        {canConvert &&
-          ["accepted", "sent", "approved"].includes(status) && (
-            hasInvoice ? (
-              <Button size="sm" variant="outline" disabled>
-                Invoice Created
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                variant="default"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                onClick={() => handleAction(() => convertProposalToInvoice(proposalId))}
-                disabled={pending}
-              >
-                Convert to Invoice
-              </Button>
-            )
-          )}
+        {canConvert && !["cancelled", "rejected"].includes(status) && (
+          hasInvoice ? (
+            <Button size="sm" variant="outline" disabled>
+              Invoice Created
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="default"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={() => handleAction(() => convertProposalToInvoice(proposalId))}
+              disabled={pending}
+            >
+              Convert to Invoice
+            </Button>
+          )
+        )}
 
         {role === "owner" &&
           status !== "cancelled" &&
