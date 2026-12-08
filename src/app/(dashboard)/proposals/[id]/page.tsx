@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,10 +82,18 @@ export default async function ProposalDetailsPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {proposal.is_deleted && (
+        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <Trash2 className="h-4 w-4 shrink-0" />
+          <span>This proposal is in the trash. Restore it from the </span>
+          <Link href="/trash" className="font-medium underline underline-offset-2">trash page</Link>
+          <span> to make it active again.</span>
+        </div>
+      )}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/proposals"
+            href={proposal.is_deleted ? "/trash" : "/proposals"}
             className="rounded-md p-1 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -108,7 +116,7 @@ export default async function ProposalDetailsPage({
             </p>
           </div>
         </div>
-        <ProposalHeaderActions
+        {!proposal.is_deleted && <ProposalHeaderActions
           proposalId={id}
           canEdit={canEdit}
           clientEmail={clientEmail}
@@ -116,10 +124,10 @@ export default async function ProposalDetailsPage({
           projectTitle={proposal.project_title}
           proposalNumber={proposal.proposal_number}
           companyName={companyName}
-        />
+        />}
       </div>
 
-      <ProposalActions
+      {!proposal.is_deleted && <ProposalActions
         proposalId={id}
         status={proposal.status as ProposalStatus}
         role={role}
@@ -127,7 +135,7 @@ export default async function ProposalDetailsPage({
         canMarkSent={hasPermission(role, "proposals:mark_sent")}
         canConvert={hasPermission(role, "invoices:create")}
         hasInvoice={!!existingInvoice.data}
-      />
+      />}
 
       {proposal.status === "changes_requested" &&
         proposal.requested_changes && (

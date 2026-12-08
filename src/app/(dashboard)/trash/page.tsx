@@ -76,7 +76,9 @@ export default async function TrashPage() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium">{label}</p>
+                          <Link href={`/invoices/${invoice.id}`} className="text-sm font-medium hover:underline">
+                            {label}
+                          </Link>
                           <Badge
                             variant={statusColors[invoice.status] ?? "secondary"}
                             className="shrink-0"
@@ -121,7 +123,9 @@ export default async function TrashPage() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium">{label}</p>
+                          <Link href={`/proposals/${proposal.id}`} className="text-sm font-medium hover:underline">
+                            {label}
+                          </Link>
                           {proposal.proposal_number && (
                             <span className="text-xs text-muted-foreground">
                               {proposal.proposal_number}
