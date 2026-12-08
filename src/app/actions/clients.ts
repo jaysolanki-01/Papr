@@ -40,7 +40,6 @@ export async function getClient(id: string): Promise<Client> {
     .select("*")
     .eq("id", id)
     .eq("company_id", profile.company_id)
-    .eq("is_deleted", false)
     .single();
 
   if (error || !data) {
