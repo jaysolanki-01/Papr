@@ -128,6 +128,8 @@ export interface Client {
   notes: string | null;
   assigned_to: string | null;
   is_archived: boolean;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
