@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2, FileText, Receipt, Users, Eye } from "lucide-react";
+import { Trash2, FileText, Receipt, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getTrashItems } from "@/app/actions/trash";
@@ -166,21 +166,16 @@ export default async function TrashPage() {
                     className="flex items-center justify-between rounded-md border border-border p-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{client.client_name}</p>
+                      <Link href={`/clients/${client.id}`} className="text-sm font-medium hover:underline">
+                        {client.client_name}
+                      </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {client.company_name ?? client.email ?? "No details"}
                         {" · "}
                         Deleted {formatDate(client.deleted_at)}
                       </p>
                     </div>
-                    <div className="ml-4 flex items-center gap-2 shrink-0">
-                      <Link
-                        href={`/clients/${client.id}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
-                      >
-                        <Eye className="h-3 w-3" />
-                        View
-                      </Link>
+                    <div className="ml-4 shrink-0">
                       <TrashItemActions id={client.id} type="client" label={client.client_name} />
                     </div>
                   </div>
