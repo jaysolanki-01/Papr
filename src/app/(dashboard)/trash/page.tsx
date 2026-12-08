@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2, FileText, Receipt } from "lucide-react";
+import { Trash2, FileText, Receipt, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getTrashItems } from "@/app/actions/trash";
@@ -29,8 +29,8 @@ const statusColors: Record<string, "default" | "secondary" | "outline" | "destru
 };
 
 export default async function TrashPage() {
-  const { invoices, proposals } = await getTrashItems();
-  const totalItems = invoices.length + proposals.length;
+  const { invoices, proposals, clients } = await getTrashItems();
+  const totalItems = invoices.length + proposals.length + clients.length;
 
   return (
     <div className="space-y-6">
@@ -148,6 +148,36 @@ export default async function TrashPage() {
                     </div>
                   );
                 })}
+              </CardContent>
+            </Card>
+          )}
+          {clients.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  Clients ({clients.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {clients.map((client) => (
+                  <div
+                    key={client.id}
+                    className="flex items-center justify-between rounded-md border border-border p-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{client.client_name}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {client.company_name ?? client.email ?? "No details"}
+                        {" · "}
+                        Deleted {formatDate(client.deleted_at)}
+                      </p>
+                    </div>
+                    <div className="ml-4 shrink-0">
+                      <TrashItemActions id={client.id} type="client" label={client.client_name} />
+                    </div>
+                  </div>
+                ))}
               </CardContent>
             </Card>
           )}

@@ -13,10 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { restoreInvoice, permanentlyDeleteInvoice } from "@/app/actions/invoices";
 import { restoreProposal, permanentlyDeleteProposal } from "@/app/actions/proposals";
+import { restoreClient, permanentlyDeleteClient } from "@/app/actions/clients";
 
 interface TrashItemActionsProps {
   id: string;
-  type: "invoice" | "proposal";
+  type: "invoice" | "proposal" | "client";
   label: string;
 }
 
@@ -27,7 +28,7 @@ export function TrashItemActions({ id, type, label }: TrashItemActionsProps) {
 
   function handleRestore() {
     startTransition(async () => {
-      const action = type === "invoice" ? restoreInvoice : restoreProposal;
+      const action = type === "invoice" ? restoreInvoice : type === "proposal" ? restoreProposal : restoreClient;
       const result = await action(id);
       if (result?.error) {
         setError(result.error);
@@ -41,7 +42,7 @@ export function TrashItemActions({ id, type, label }: TrashItemActionsProps) {
   function handlePermanentDelete() {
     startTransition(async () => {
       const action =
-        type === "invoice" ? permanentlyDeleteInvoice : permanentlyDeleteProposal;
+        type === "invoice" ? permanentlyDeleteInvoice : type === "proposal" ? permanentlyDeleteProposal : permanentlyDeleteClient;
       const result = await action(id);
       if (result?.error) {
         setError(result.error);

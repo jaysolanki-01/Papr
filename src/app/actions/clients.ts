@@ -21,6 +21,7 @@ async function fetchClientsList(companyId: string): Promise<Client[]> {
     .select("*")
     .eq("company_id", companyId)
     .eq("is_archived", false)
+    .eq("is_deleted", false)
     .order("client_name", { ascending: true });
   if (error) throw new Error("Failed to load clients");
   return data as Client[];
@@ -40,6 +41,7 @@ export async function getClient(id: string): Promise<Client> {
     .select("*")
     .eq("id", id)
     .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
     .single();
 
   if (error || !data) {
@@ -176,7 +178,7 @@ export async function deleteClient(id: string): Promise<{ error?: string }> {
 
   const { error } = await supabase
     .from("clients")
-    .delete()
+    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
     .eq("id", id)
     .eq("company_id", profile.company_id);
 
@@ -185,9 +187,50 @@ export async function deleteClient(id: string): Promise<{ error?: string }> {
   }
 
   revalidatePath("/clients");
+  revalidatePath("/trash");
   updateTag(`clients:${profile.company_id}`);
   updateTag(`dashboard:${profile.company_id}`);
   redirect("/clients");
+}
+
+export async function restoreClient(id: string): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:delete");
+  const supabase = createAdminClient();
+
+  const { error } = await supabase
+    .from("clients")
+    .update({ is_deleted: false, deleted_at: null })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) {
+    return { error: "Failed to restore client." };
+  }
+
+  revalidatePath("/clients");
+  revalidatePath("/trash");
+  updateTag(`clients:${profile.company_id}`);
+  return {};
+}
+
+export async function permanentlyDeleteClient(id: string): Promise<{ error?: string }> {
+  const profile = await requirePermission("clients:delete");
+  const supabase = createAdminClient();
+
+  const { error } = await supabase
+    .from("clients")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .eq("is_deleted", true);
+
+  if (error) {
+    return { error: "Failed to permanently delete client." };
+  }
+
+  revalidatePath("/trash");
+  updateTag(`clients:${profile.company_id}`);
+  return {};
 }
 
 export async function getClientStats(clientId: string): Promise<{
