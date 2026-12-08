@@ -20,7 +20,6 @@ async function fetchClientsList(companyId: string): Promise<Client[]> {
     .from("clients")
     .select("*")
     .eq("company_id", companyId)
-    .eq("is_archived", false)
     .eq("is_deleted", false)
     .order("client_name", { ascending: true });
   if (error) throw new Error("Failed to load clients");

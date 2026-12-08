@@ -314,7 +314,7 @@ export function ClientList({
           <DialogHeader>
             <DialogTitle>Delete client?</DialogTitle>
             <DialogDescription>
-              <strong>{deleteTarget?.client_name}</strong> and all associated data will be permanently deleted. This cannot be undone.
+              <strong>{deleteTarget?.client_name}</strong> will be moved to trash. You can restore them from the trash section.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
