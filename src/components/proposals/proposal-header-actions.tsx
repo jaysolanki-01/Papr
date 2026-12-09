@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Download, Pencil, Mail, MessageCircle } from "lucide-react";
+import { Download, Pencil, Mail, MessageCircle, Link2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +22,7 @@ interface ProposalHeaderActionsProps {
   projectTitle?: string;
   proposalNumber?: string | null;
   companyName?: string;
+  approvalToken?: string | null;
 }
 
 export function ProposalHeaderActions({
@@ -32,10 +33,21 @@ export function ProposalHeaderActions({
   projectTitle = "Proposal",
   proposalNumber,
   companyName = "",
+  approvalToken,
 }: ProposalHeaderActionsProps) {
   const [pending, startTransition] = useTransition();
   const [emailStatus, setEmailStatus] = useState<"idle" | "sent" | "error">("idle");
   const [emailError, setEmailError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  function copyApprovalLink() {
+    if (!approvalToken) return;
+    const url = `${window.location.origin}/approve/${approvalToken}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
 
   const whatsappUrl = (() => {
     if (!clientPhone) return null;
@@ -66,6 +78,13 @@ export function ProposalHeaderActions({
 
   return (
     <div className="flex items-center gap-2">
+      {approvalToken && (
+        <button className={pillBtn} onClick={copyApprovalLink} title="Copy approval link for client">
+          {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Link2 className="h-4 w-4" />}
+          {copied ? "Copied!" : "Copy Link"}
+        </button>
+      )}
+
       {whatsappUrl && (
         <button className={greenBtn} onClick={() => window.open(whatsappUrl, "_blank")}>
           <MessageCircle className="h-4 w-4" />

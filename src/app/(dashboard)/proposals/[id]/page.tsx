@@ -124,6 +124,7 @@ export default async function ProposalDetailsPage({
           projectTitle={proposal.project_title}
           proposalNumber={proposal.proposal_number}
           companyName={companyName}
+          approvalToken={proposal.approval_token}
         />}
       </div>
 
