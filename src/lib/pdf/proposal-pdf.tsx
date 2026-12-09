@@ -5,9 +5,29 @@ import {
   View,
   Image,
   StyleSheet,
+  Font,
 } from "@react-pdf/renderer";
 import fs from "fs";
 import path from "path";
+
+// ─── Font registration ────────────────────────────────────────────────────────
+Font.register({
+  family: "LexendDeca",
+  fonts: [
+    {
+      src: path.join(process.cwd(), "node_modules/@fontsource/lexend-deca/files/lexend-deca-latin-400-normal.woff"),
+      fontWeight: 400,
+    },
+    {
+      src: path.join(process.cwd(), "node_modules/@fontsource/lexend-deca/files/lexend-deca-latin-600-normal.woff"),
+      fontWeight: 600,
+    },
+    {
+      src: path.join(process.cwd(), "node_modules/@fontsource/lexend-deca/files/lexend-deca-latin-700-normal.woff"),
+      fontWeight: 700,
+    },
+  ],
+});
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
@@ -127,32 +147,32 @@ function computeStructure(
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  page: { backgroundColor: BG, fontSize: 10, fontFamily: "Helvetica", paddingBottom: 50 },
+  page: { backgroundColor: BG, fontSize: 10, fontFamily: "LexendDeca", paddingBottom: 50 },
 
   // ── Cover ──
   coverDecor: {
-    position: "absolute", fontSize: 280, fontFamily: "Helvetica-Bold",
+    position: "absolute", fontSize: 280, fontFamily: "LexendDeca", fontWeight: 700,
     color: GHOST, bottom: 56, right: -8, opacity: 0.9,
   },
   coverHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 36, paddingTop: 28, paddingBottom: 10 },
   coverLogo: { width: 140, height: 28 },
-  coverLogoText: { fontSize: 20, fontFamily: "Helvetica-Bold", color: BLACK, letterSpacing: 2 },
+  coverLogoText: { fontSize: 20, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, letterSpacing: 2 },
   coverDocWrap: { alignItems: "flex-end" },
   coverDocLabel: { fontSize: 7, color: MUTED, letterSpacing: 2 },
-  coverDocDate: { fontSize: 9, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 3 },
+  coverDocDate: { fontSize: 9, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginTop: 3 },
 
   coverRule: { height: 0.5, backgroundColor: BLACK, marginHorizontal: 36, marginTop: 80 },
   coverMain: { paddingHorizontal: 36, paddingTop: 20 },
   coverPreparedFor: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
-  coverClientName: { fontSize: 34, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
-  coverProjectType: { fontSize: 15, fontFamily: "Helvetica", color: MUTED, marginBottom: 10 },
+  coverClientName: { fontSize: 34, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginBottom: 6 },
+  coverProjectType: { fontSize: 15, fontFamily: "LexendDeca", color: MUTED, marginBottom: 10 },
   coverTagline: { fontSize: 9, color: MUTED, maxWidth: 320, lineHeight: 1.5 },
 
   coverRule2: { height: 0.5, backgroundColor: BORDER, marginHorizontal: 36, marginTop: 24 },
   coverMeta: { flexDirection: "row", paddingHorizontal: 36, paddingTop: 16 },
   coverMetaItem: { marginRight: 56 },
   coverMetaLabel: { fontSize: 7, color: MUTED, letterSpacing: 1.5 },
-  coverMetaValue: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 4 },
+  coverMetaValue: { fontSize: 9.5, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginTop: 4 },
 
   coverFooter: { position: "absolute", bottom: 20, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
   coverFooterText: { fontSize: 7, color: MUTED },
@@ -173,7 +193,7 @@ const s = StyleSheet.create({
   // ── Content ──
   content: { paddingHorizontal: 36, paddingTop: 20 },
   sectionLabel: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
-  h1: { fontSize: 22, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
+  h1: { fontSize: 22, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginBottom: 6 },
   accentBar: { width: 24, height: 1, backgroundColor: BLACK, marginBottom: 18 },
   bodyText: { fontSize: 10, lineHeight: 1.65, color: TEXT, marginBottom: 10 },
 
@@ -181,67 +201,67 @@ const s = StyleSheet.create({
   twoColWrap: { flexDirection: "row", marginTop: 12 },
   colLeft: { flex: 1, paddingRight: 16 },
   colRight: { flex: 1, paddingLeft: 8 },
-  colLabel: { fontSize: 7, fontFamily: "Helvetica-Bold", letterSpacing: 1.5, color: MUTED, marginBottom: 10 },
+  colLabel: { fontSize: 7, fontFamily: "LexendDeca", fontWeight: 700, letterSpacing: 1.5, color: MUTED, marginBottom: 10 },
   bulletRow: { flexDirection: "row", paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: BORDER, alignItems: "flex-start" },
   bulletArrow: { color: MUTED, marginRight: 8, fontSize: 10, width: 10 },
   bulletText: { fontSize: 9.5, color: TEXT, flex: 1, lineHeight: 1.4 },
 
   // ── Callout (light) ──
   callout: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 12 },
-  calloutTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: BLACK, marginBottom: 5 },
+  calloutTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 10, color: BLACK, marginBottom: 5 },
   calloutText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
 
   // ── Note box ──
   noteBox: { borderLeftWidth: 2, borderLeftColor: BORDER, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
-  noteLabel: { fontFamily: "Helvetica-Bold", fontSize: 9, color: BLACK, marginBottom: 2 },
+  noteLabel: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 9, color: BLACK, marginBottom: 2 },
   noteText: { fontSize: 9, color: MUTED, lineHeight: 1.5 },
 
   // ── Service pricing callout ──
   pricingBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 14 },
-  pricingBoxTitle: { fontFamily: "Helvetica-Bold", fontSize: 10.5, color: BLACK, marginBottom: 5 },
+  pricingBoxTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 10.5, color: BLACK, marginBottom: 5 },
   pricingBoxText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
 
   // ── TOC ──
   tocTable: { marginTop: 14, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
   tocTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 7, paddingHorizontal: 10 },
-  tocTHText: { fontSize: 7, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 1 },
+  tocTHText: { fontSize: 7, fontFamily: "LexendDeca", fontWeight: 700, color: MUTED, letterSpacing: 1 },
   tocTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center" },
   tocTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#f4f4f0" },
-  tocColNum: { width: 36, fontSize: 11, fontFamily: "Helvetica-Bold", color: "#ddddda" },
+  tocColNum: { width: 36, fontSize: 11, fontFamily: "LexendDeca", fontWeight: 700, color: "#ddddda" },
   tocColSection: { flex: 1, fontSize: 10, color: BLACK },
   tocColPage: { width: 36, fontSize: 10, color: MUTED, textAlign: "right" },
 
   statChipsWrap: { flexDirection: "row", marginTop: 14 },
   statChip: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center", marginRight: 8 },
   statChipLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center" },
-  statValue: { fontSize: 20, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 4 },
+  statValue: { fontSize: 20, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginBottom: 4 },
   statLabel: { fontSize: 7, color: MUTED, letterSpacing: 1 },
 
   // ── Full pricing table ──
   ptable: { marginTop: 10, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
   ptableTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 8, paddingHorizontal: 10 },
-  ptableTHText: { color: MUTED, fontFamily: "Helvetica-Bold", fontSize: 7, letterSpacing: 0.5 },
+  ptableTHText: { color: MUTED, fontFamily: "LexendDeca", fontWeight: 700, fontSize: 7, letterSpacing: 0.5 },
   ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10 },
   ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#f4f4f0" },
   ptCol1: { width: 28, fontSize: 9, color: MUTED },
   ptCol2: { width: 100, fontSize: 9, color: BLACK },
   ptCol3: { flex: 1, fontSize: 9, color: MUTED },
-  ptCol4: { width: 72, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "Helvetica-Bold" },
+  ptCol4: { width: 72, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "LexendDeca", fontWeight: 700 },
   ptColBadge: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
-  ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "Helvetica-Bold" },
+  ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "LexendDeca", fontWeight: 700 },
 
   ptSubtotalRow: { flexDirection: "row", backgroundColor: GHOST, borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 7, paddingHorizontal: 10, justifyContent: "space-between" },
   ptSubtotalLabel: { fontSize: 9, color: MUTED },
-  ptSubtotalVal: { fontSize: 9, color: BLACK, fontFamily: "Helvetica-Bold" },
+  ptSubtotalVal: { fontSize: 9, color: BLACK, fontFamily: "LexendDeca", fontWeight: 700 },
 
   ptGrandRow: { flexDirection: "row", backgroundColor: BLACK, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
-  ptGrandLabel: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 11 },
-  ptGrandVal: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 15 },
+  ptGrandLabel: { color: "#ffffff", fontFamily: "LexendDeca", fontWeight: 700, fontSize: 11 },
+  ptGrandVal: { color: "#ffffff", fontFamily: "LexendDeca", fontWeight: 700, fontSize: 15 },
 
   payRow: { flexDirection: "row", marginTop: 14 },
   payCard: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, marginRight: 10 },
   payCardLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12 },
-  payCardTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: BLACK, marginBottom: 4 },
+  payCardTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 9.5, color: BLACK, marginBottom: 4 },
   payCardSub: { fontSize: 7.5, color: MUTED, letterSpacing: 0.5 },
 
   wordsRow: { marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: GHOST, borderRadius: 2 },
@@ -249,14 +269,14 @@ const s = StyleSheet.create({
   // ── T&C ──
   clauseWrap: { paddingBottom: 12, marginBottom: 12, borderBottomWidth: 0.5, borderBottomColor: BORDER },
   clauseNum: { fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 3 },
-  clauseTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: BLACK, marginBottom: 5 },
+  clauseTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 10, color: BLACK, marginBottom: 5 },
   clauseBody: { fontSize: 9.5, color: TEXT, lineHeight: 1.6 },
 
   // ── Acceptance ──
   nextStepsBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 10 },
-  nextStepsTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: BLACK, marginBottom: 10 },
+  nextStepsTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 9.5, color: BLACK, marginBottom: 10 },
   nextStep: { flexDirection: "row", marginBottom: 7, alignItems: "flex-start" },
-  nextStepNum: { fontSize: 10, fontFamily: "Helvetica-Bold", color: MUTED, marginRight: 8, width: 16 },
+  nextStepNum: { fontSize: 10, fontFamily: "LexendDeca", fontWeight: 700, color: MUTED, marginRight: 8, width: 16 },
   nextStepText: { fontSize: 10, color: TEXT, flex: 1, lineHeight: 1.4 },
 
   sigSection: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 14, marginTop: 12 },
@@ -267,7 +287,7 @@ const s = StyleSheet.create({
   sigLine: { height: 0.5, backgroundColor: BLACK, marginBottom: 4, marginTop: 24 },
   sigLine2: { height: 0.5, backgroundColor: BORDER, marginBottom: 4, marginTop: 24 },
   sigFieldLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.5 },
-  sigFieldValue: { fontSize: 9.5, color: BLACK, fontFamily: "Helvetica-Bold", marginTop: 4 },
+  sigFieldValue: { fontSize: 9.5, color: BLACK, fontFamily: "LexendDeca", fontWeight: 700, marginTop: 4 },
 
   acceptanceContact: { textAlign: "center", fontSize: 9.5, color: MUTED, marginTop: 20 },
   acceptanceValidity: { textAlign: "center", fontSize: 9, color: MUTED, marginTop: 6 },
@@ -705,7 +725,7 @@ function PricingPage({ proposal, items, totalPages, company }: {
             <View key={item.id} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{String(i + 1).padStart(2, "0")}</Text>
               <View style={{ width: 100 }}>
-                <Text style={{ fontSize: 8, color: BLACK, fontFamily: "Helvetica-Bold" }}>{item.service_name}</Text>
+                <Text style={{ fontSize: 8, color: BLACK, fontFamily: "LexendDeca", fontWeight: 700 }}>{item.service_name}</Text>
                 {item.tax_percent > 0 ? (
                   <View style={s.ptColBadge}>
                     <Text style={s.ptColBadgeText}>{item.tax_percent}% GST</Text>
