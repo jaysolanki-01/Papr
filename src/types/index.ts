@@ -189,6 +189,7 @@ export interface Proposal {
   rejection_reason: string | null;
   requested_changes: string | null;
   last_reminder_at: string | null;
+  approval_token: string | null;
   is_deleted: boolean;
   deleted_at: string | null;
   created_at: string;

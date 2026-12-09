@@ -949,6 +949,32 @@ export async function sendProposalByEmail(
     return { success: false, error: "Client has no email address on file." };
   }
 
+  // Generate proposal number now if not yet assigned
+  let proposalNumber = proposal.proposal_number as string | null;
+  if (!proposalNumber) {
+    const { data: numResult } = await supabase.rpc("generate_document_number", {
+      p_company_id: profile.company_id,
+      p_document_type: "proposal",
+      p_date: proposal.proposal_date,
+    });
+    proposalNumber = (numResult as string | null) ?? null;
+    if (proposalNumber) {
+      await supabase.from("proposals").update({ proposal_number: proposalNumber }).eq("id", proposalId);
+    }
+  }
+
+  // Ensure proposal has an approval token
+  let approvalToken = (proposal as { approval_token?: string | null }).approval_token;
+  if (!approvalToken) {
+    const { data: tokenRes } = await supabase
+      .from("proposals")
+      .update({ approval_token: crypto.randomUUID() })
+      .eq("id", proposalId)
+      .select("approval_token")
+      .single();
+    approvalToken = tokenRes?.approval_token ?? null;
+  }
+
   const clientName = rawClient.company_name || rawClient.client_name;
   const company = companyRes.data;
   const { formatCurrency } = await import("@/lib/calculations/money");
@@ -956,9 +982,10 @@ export async function sendProposalByEmail(
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
   const pdfUrl = `${appUrl}/api/proposals/${proposalId}/pdf`;
+  const approvalUrl = approvalToken ? `${appUrl}/approve/${approvalToken}` : pdfUrl;
 
   const html = buildProposalEmailHtml({
-    proposalNumber: proposal.proposal_number,
+    proposalNumber,
     clientName,
     companyName: company?.name ?? smtpConfig.fromName,
     companyEmail: company?.email ?? null,
@@ -968,17 +995,25 @@ export async function sendProposalByEmail(
     expiryDate: proposal.expiry_date ? formatDate(proposal.expiry_date) : null,
     totalAmount: formatCurrency(proposal.total_paise),
     pdfUrl,
+    approvalUrl,
   });
 
   try {
     const transporter = createTransporter(smtpConfig);
-    const ref = proposal.proposal_number ? `Proposal ${proposal.proposal_number}` : "Proposal";
+    const ref = proposalNumber ? `Proposal ${proposalNumber}` : "Proposal";
     await transporter.sendMail({
       from: formatFrom(smtpConfig),
       to: rawClient.email,
       subject: `${ref} — ${proposal.project_title}`,
       html,
     });
+
+    // Mark as sent
+    await supabase
+      .from("proposals")
+      .update({ status: "sent", sent_by: profile.id, sent_at: new Date().toISOString() })
+      .eq("id", proposalId)
+      .in("status", ["draft", "pending_approval", "approved", "changes_requested"]);
 
     revalidatePath(`/proposals/${proposalId}`);
     return { success: true };

@@ -9,6 +9,7 @@ interface ProposalEmailData {
   expiryDate: string | null;
   totalAmount: string;
   pdfUrl: string;
+  approvalUrl: string;
 }
 
 export function buildProposalEmailHtml(d: ProposalEmailData): string {
@@ -53,11 +54,24 @@ export function buildProposalEmailHtml(d: ProposalEmailData): string {
         </div>
       </td></tr>
 
-      <!-- CTA -->
+      <!-- Primary CTA -->
+      <tr><td style="padding:0 36px 16px;">
+        <a href="${d.approvalUrl}"
+           style="display:inline-block;background:#16a34a;color:#fff;font-size:15px;font-weight:700;padding:14px 32px;border-radius:6px;text-decoration:none;">
+          ✓ Accept Proposal
+        </a>
+      </td></tr>
+
+      <!-- Secondary CTA -->
       <tr><td style="padding:0 36px 32px;">
         <a href="${d.pdfUrl}"
-           style="display:inline-block;background:#fff;color:#111;font-size:14px;font-weight:600;padding:12px 28px;border-radius:6px;text-decoration:none;">
+           style="display:inline-block;background:#2a2a2a;color:#ccc;font-size:13px;font-weight:500;padding:10px 22px;border-radius:6px;text-decoration:none;">
           View / Download PDF
+        </a>
+        &nbsp;&nbsp;
+        <a href="${d.approvalUrl}?action=changes"
+           style="display:inline-block;color:#888;font-size:13px;text-decoration:underline;padding:10px 0;">
+          Request Changes
         </a>
       </td></tr>
 
