@@ -119,12 +119,12 @@ export default async function ProposalDetailsPage({
         {!proposal.is_deleted && <ProposalHeaderActions
           proposalId={id}
           canEdit={canEdit}
+          proposalStatus={proposal.status}
           clientEmail={clientEmail}
           clientPhone={clientPhone}
           projectTitle={proposal.project_title}
           proposalNumber={proposal.proposal_number}
           companyName={companyName}
-          approvalToken={proposal.approval_token}
         />}
       </div>
 

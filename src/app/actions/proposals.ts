@@ -581,6 +581,48 @@ export async function approveProposal(
   return {};
 }
 
+export async function markProposalAccepted(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const supabase = createAdminClient();
+
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select("status, project_title, company_id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!proposal) return { error: "Proposal not found." };
+
+  const acceptableStatuses = ["draft", "pending_approval", "approved", "sent", "changes_requested"];
+  if (!acceptableStatuses.includes(proposal.status)) {
+    return { error: "This proposal cannot be accepted in its current status." };
+  }
+
+  const { error } = await supabase
+    .from("proposals")
+    .update({ status: "accepted", approved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to mark proposal as accepted." };
+
+  await supabase.from("proposal_approvals").insert({
+    proposal_id: id,
+    action: "accepted",
+    performed_by: profile.id,
+  });
+
+  revalidatePath("/proposals");
+  revalidatePath(`/proposals/${id}`);
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
 export async function rejectProposal(
   id: string,
   reason: string
@@ -720,40 +762,6 @@ export async function markProposalSent(
   return {};
 }
 
-export async function markProposalAccepted(
-  id: string
-): Promise<{ error?: string }> {
-  const profile = await requirePermission("proposals:mark_sent");
-  const supabase = createAdminClient();
-
-  const { data: proposal } = await supabase
-    .from("proposals")
-    .select("status")
-    .eq("id", id)
-    .eq("company_id", profile.company_id)
-    .single();
-
-  if (!proposal || proposal.status !== "sent") {
-    return { error: "Only sent proposals can be marked as accepted." };
-  }
-
-  const { error } = await supabase
-    .from("proposals")
-    .update({ status: "accepted" })
-    .eq("id", id)
-    .eq("company_id", profile.company_id);
-
-  if (error) {
-    return { error: "Failed to mark proposal as accepted." };
-  }
-
-  revalidatePath("/proposals");
-  revalidatePath(`/proposals/${id}`);
-  updateTag(`proposals:${profile.company_id}`);
-  updateTag(`proposal:${id}`);
-  updateTag(`dashboard:${profile.company_id}`);
-  return {};
-}
 
 export async function convertProposalToInvoice(
   proposalId: string

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Download, Pencil, Mail, MessageCircle, Link2, Check } from "lucide-react";
+import { Download, Pencil, Mail, MessageCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,42 +12,37 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
-import { sendProposalByEmail } from "@/app/actions/proposals";
+import { sendProposalByEmail, markProposalAccepted } from "@/app/actions/proposals";
 
 interface ProposalHeaderActionsProps {
   proposalId: string;
   canEdit: boolean;
+  proposalStatus: string;
   clientEmail?: string | null;
   clientPhone?: string | null;
   projectTitle?: string;
   proposalNumber?: string | null;
   companyName?: string;
-  approvalToken?: string | null;
 }
+
+const ACCEPTABLE_STATUSES = ["draft", "pending_approval", "approved", "sent", "changes_requested"];
 
 export function ProposalHeaderActions({
   proposalId,
   canEdit,
+  proposalStatus,
   clientEmail,
   clientPhone,
   projectTitle = "Proposal",
   proposalNumber,
   companyName = "",
-  approvalToken,
 }: ProposalHeaderActionsProps) {
   const [pending, startTransition] = useTransition();
   const [emailStatus, setEmailStatus] = useState<"idle" | "sent" | "error">("idle");
   const [emailError, setEmailError] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [acceptStatus, setAcceptStatus] = useState<"idle" | "done" | "error">("idle");
 
-  function copyApprovalLink() {
-    if (!approvalToken) return;
-    const url = `${window.location.origin}/approve/${approvalToken}`;
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
+  const canAccept = ACCEPTABLE_STATUSES.includes(proposalStatus);
 
   const whatsappUrl = (() => {
     if (!clientPhone) return null;
@@ -78,16 +73,46 @@ export function ProposalHeaderActions({
 
   return (
     <div className="flex items-center gap-2">
-      {/* Copy approval link — always visible */}
-      <button
-        className={pillBtn}
-        onClick={copyApprovalLink}
-        title={approvalToken ? "Copy client approval link" : "Approval link not available"}
-        disabled={!approvalToken}
-      >
-        {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Link2 className="h-4 w-4" />}
-        {copied ? "Copied!" : "Copy Link"}
-      </button>
+      {/* Accept Proposal button */}
+      {canAccept && (
+        <Dialog onOpenChange={() => setAcceptStatus("idle")}>
+          <DialogTrigger className="inline-flex items-center gap-1.5 rounded-md border border-emerald-600/40 bg-emerald-600/10 px-3 py-[6px] text-sm font-medium text-emerald-500 transition-colors hover:bg-emerald-600/20 cursor-pointer select-none whitespace-nowrap">
+            <CheckCircle2 className="h-4 w-4" />
+            Accept
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Mark Proposal as Accepted</DialogTitle>
+            </DialogHeader>
+            {acceptStatus === "done" ? (
+              <p className="text-sm text-emerald-600">Proposal has been marked as accepted.</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  This marks the proposal as accepted by the client. The status will update to <strong>Accepted</strong>.
+                </p>
+                {acceptStatus === "error" && (
+                  <p className="text-sm text-destructive">Failed to accept proposal. Please try again.</p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <DialogClose><Button variant="outline" size="sm">Cancel</Button></DialogClose>
+                  <Button
+                    size="sm"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    disabled={pending}
+                    onClick={() => startTransition(async () => {
+                      const result = await markProposalAccepted(proposalId);
+                      setAcceptStatus(result.error ? "error" : "done");
+                    })}
+                  >
+                    {pending ? "Accepting…" : "Yes, Accept"}
+                  </Button>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
 
       {whatsappUrl && (
         <button className={greenBtn} onClick={() => window.open(whatsappUrl, "_blank")}>
