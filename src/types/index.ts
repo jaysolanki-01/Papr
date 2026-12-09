@@ -61,6 +61,7 @@ export interface Company {
   gstin: string | null;
   pan: string | null;
   logo_url: string | null;
+  signature_url: string | null;
   created_at: string;
   updated_at: string;
 }

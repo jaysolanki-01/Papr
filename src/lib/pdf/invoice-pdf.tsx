@@ -173,6 +173,7 @@ interface InvoicePdfProps {
   company: Company;
   settings: CompanySettings;
   logoSrc?: string;
+  signatureSrc?: string;
   clientPhone?: string | null;
   clientEmail?: string | null;
 }
@@ -184,9 +185,9 @@ function fmtWebsite(url: string | null): string {
   return s;
 }
 
-export function InvoicePdf({ invoice, items, company, settings, logoSrc, clientPhone, clientEmail }: InvoicePdfProps) {
+export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatureSrc, clientPhone, clientEmail }: InvoicePdfProps) {
   const LOGO_SRC = logoSrc || loadAsset("sarvopaya-logo.png", "image/png");
-  const SIG_SRC = loadAsset("signature.png", "image/png");
+  const SIG_SRC = signatureSrc || null;
   const UPI_QR_SRC = loadAsset("upi-qr.jpg", "image/jpeg");
   const addr1 = company.address_line1 || "";
   const addr2 = company.address_line2 || "";

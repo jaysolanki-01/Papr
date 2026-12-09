@@ -88,6 +88,7 @@ export interface ProposalPdfProps {
   company: Company;
   settings: CompanySettings;
   logoSrc?: string;
+  signatureSrc?: string;
 }
 
 type TocEntry = { label: string; pageNum: number };
@@ -815,11 +816,12 @@ function TandCPage({ proposal, totalPages, company }: {
   );
 }
 
-function AcceptancePage({ proposal, totalPages, company, settings }: {
+function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc }: {
   proposal: ProposalPdfProps["proposal"];
   totalPages: number;
   company: Company;
   settings: CompanySettings;
+  signatureSrc?: string;
 }) {
   const advanceAmt = fmtCurrency(proposal.total_paise);
 
@@ -881,6 +883,9 @@ function AcceptancePage({ proposal, totalPages, company, settings }: {
           <Text style={s.sigSectionTitle}>{up(company.name)}</Text>
           <View style={s.sigGrid}>
             <View style={s.sigField}>
+              {signatureSrc
+                ? <Image src={signatureSrc} style={{ width: 90, height: 40, marginBottom: 2, objectFit: "contain" }} />
+                : <View style={{ height: 40 }} />}
               <View style={s.sigLine2} />
               <Text style={s.sigFieldLabel}>AUTHORISED SIGNATURE</Text>
             </View>
@@ -924,7 +929,7 @@ function AcceptancePage({ proposal, totalPages, company, settings }: {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function ProposalPdf({ proposal, items, company, settings, logoSrc }: ProposalPdfProps) {
+export function ProposalPdf({ proposal, items, company, settings, logoSrc, signatureSrc }: ProposalPdfProps) {
   const { tocEntries, totalPages, serviceItems } = computeStructure(proposal, items);
 
   const hasScope = !!(proposal.scope_of_work || proposal.deliverables);
@@ -973,7 +978,7 @@ export function ProposalPdf({ proposal, items, company, settings, logoSrc }: Pro
       ) : null}
 
       {/* Acceptance */}
-      <AcceptancePage proposal={proposal} totalPages={totalPages} company={company} settings={settings} />
+      <AcceptancePage proposal={proposal} totalPages={totalPages} company={company} settings={settings} signatureSrc={signatureSrc} />
     </Document>
   );
 }

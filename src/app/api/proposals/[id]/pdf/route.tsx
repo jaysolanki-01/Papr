@@ -52,7 +52,11 @@ export async function GET(
       return new Response("Not found", { status: 404 });
     }
 
-    const logoSrc = await fetchLogoAsBase64((companyRes.data as Company).logo_url);
+    const company = companyRes.data as Company;
+    const [logoSrc, signatureSrc] = await Promise.all([
+      fetchLogoAsBase64(company.logo_url),
+      fetchLogoAsBase64(company.signature_url),
+    ]);
 
     type ClientJoin = {
       client_name: string;
@@ -85,9 +89,10 @@ export async function GET(
           client_address: clientAddress,
         }}
         items={(itemsRes.data ?? []) as ProposalItem[]}
-        company={companyRes.data as Company}
+        company={company}
         settings={settingsRes.data as CompanySettings}
         logoSrc={logoSrc}
+        signatureSrc={signatureSrc || undefined}
       />
     );
 

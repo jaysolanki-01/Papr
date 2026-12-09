@@ -190,6 +190,70 @@ export async function deleteCompanyLogo(): Promise<ActionResult> {
   return { success: true };
 }
 
+const SIG_BUCKET = "company-signatures";
+const SIG_MIME = ["image/png"];
+const SIG_MAX = 1 * 1024 * 1024; // 1 MB
+
+async function ensureSigBucket(admin: ReturnType<typeof createAdminClient>) {
+  const { error } = await admin.storage.createBucket(SIG_BUCKET, {
+    public: true,
+    allowedMimeTypes: SIG_MIME,
+    fileSizeLimit: SIG_MAX,
+  });
+  if (error && !error.message.includes("already exists")) throw error;
+}
+
+export async function uploadCompanySignature(formData: FormData): Promise<ActionResult & { url?: string }> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  const file = formData.get("signature") as File | null;
+  if (!file || file.size === 0) return { success: false, error: "No file provided." };
+  if (file.type !== "image/png") return { success: false, error: "Only PNG images are allowed for signatures." };
+  if (file.size > SIG_MAX) return { success: false, error: "File must be under 1 MB." };
+
+  await ensureSigBucket(admin);
+
+  const path = `${profile.company_id}/signature.png`;
+  const bytes = await file.arrayBuffer();
+
+  const { error: upErr } = await admin.storage
+    .from(SIG_BUCKET)
+    .upload(path, bytes, { contentType: "image/png", upsert: true });
+
+  if (upErr) return { success: false, error: upErr.message };
+
+  const { data: urlData } = admin.storage.from(SIG_BUCKET).getPublicUrl(path);
+  const sigUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+  const { error: dbErr } = await admin
+    .from("companies")
+    .update({ signature_url: sigUrl })
+    .eq("id", profile.company_id);
+
+  if (dbErr) return { success: false, error: dbErr.message };
+
+  revalidatePath("/settings/company");
+  return { success: true, url: sigUrl };
+}
+
+export async function deleteCompanySignature(): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  await admin.storage.from(SIG_BUCKET).remove([`${profile.company_id}/signature.png`]);
+
+  const { error } = await admin
+    .from("companies")
+    .update({ signature_url: null })
+    .eq("id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/company");
+  return { success: true };
+}
+
 export async function getIntegrationSettings(): Promise<{
   smtp: Partial<SmtpConfig> & { configured: boolean };
   whatsappNumber: string | null;

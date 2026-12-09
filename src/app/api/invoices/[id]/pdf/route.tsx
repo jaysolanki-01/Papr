@@ -54,23 +54,26 @@ export async function GET(
 
     const invoice = invoiceRes.data as Invoice;
 
-    const [clientRes, logoSrc] = await Promise.all([
+    const company = companyRes.data as Company;
+    const [clientRes, logoSrc, signatureSrc] = await Promise.all([
       supabase
         .from("clients")
         .select("phone, email")
         .eq("id", invoice.client_id)
         .eq("company_id", profile.company_id)
         .single(),
-      fetchLogoAsBase64((companyRes.data as Company).logo_url),
+      fetchLogoAsBase64(company.logo_url),
+      fetchLogoAsBase64(company.signature_url),
     ]);
 
     const buffer = await renderToBuffer(
       <InvoicePdf
         invoice={invoice}
         items={(itemsRes.data ?? []) as InvoiceItem[]}
-        company={companyRes.data as Company}
+        company={company}
         settings={settingsRes.data as CompanySettings}
         logoSrc={logoSrc}
+        signatureSrc={signatureSrc || undefined}
         clientPhone={clientRes.data?.phone ?? null}
         clientEmail={clientRes.data?.email ?? null}
       />
