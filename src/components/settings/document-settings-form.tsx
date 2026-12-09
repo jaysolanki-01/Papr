@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition, useState } from "react";
+import { useTransition, useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,68 @@ import { CheckCircle2 } from "lucide-react";
 
 interface DocumentSettingsFormProps {
   settings: CompanySettings;
+  logoUrl?: string | null;
+}
+
+// ── Logo color extraction ────────────────────────────────────────────────────
+function extractLogoColor(imageUrl: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const SIZE = 80;
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0, SIZE, SIZE);
+        const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
+
+        // Bucket by hue; skip transparent, white, black, gray
+        const hueBuckets: Record<number, { count: number; r: number; g: number; b: number }> = {};
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          if (a < 128) continue;
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          const brightness = (max + min) / 2;
+          const saturation = max === min ? 0 : (max - min) / (brightness < 128 ? max + min : 510 - max - min);
+          // Skip near-white, near-black, near-gray
+          if (brightness > 230 || brightness < 25 || saturation < 0.25) continue;
+
+          // Hue calculation
+          let hue = 0;
+          if (max === r) hue = ((g - b) / (max - min)) % 6;
+          else if (max === g) hue = (b - r) / (max - min) + 2;
+          else hue = (r - g) / (max - min) + 4;
+          hue = Math.round((hue * 60 + 360) % 360);
+
+          const bucket = Math.round(hue / 15) * 15;
+          if (!hueBuckets[bucket]) hueBuckets[bucket] = { count: 0, r: 0, g: 0, b: 0 };
+          hueBuckets[bucket].count++;
+          hueBuckets[bucket].r += r;
+          hueBuckets[bucket].g += g;
+          hueBuckets[bucket].b += b;
+        }
+
+        const entries = Object.values(hueBuckets);
+        if (entries.length === 0) return resolve(null);
+
+        const best = entries.reduce((a, b) => (a.count > b.count ? a : b));
+        const r = Math.round(best.r / best.count);
+        const g = Math.round(best.g / best.count);
+        const b = Math.round(best.b / best.count);
+        const hex = `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+        resolve(hex);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = imageUrl;
+  });
 }
 
 const LAYOUTS = [
@@ -142,7 +204,7 @@ function LayoutCard({
   );
 }
 
-export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
+export function DocumentSettingsForm({ settings, logoUrl }: DocumentSettingsFormProps) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -155,6 +217,23 @@ export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
   const [invoiceLayout, setInvoiceLayout] = useState<LayoutId>(
     (settings.invoice_pdf_layout as LayoutId) || "classic"
   );
+
+  const [logoExtractedColor, setLogoExtractedColor] = useState<string | null>(null);
+  const [extracting, setExtracting] = useState(false);
+
+  const applyColor = useCallback((color: string) => {
+    setAccentColor(color);
+    setHexInput(color);
+  }, []);
+
+  useEffect(() => {
+    if (!logoUrl) return;
+    setExtracting(true);
+    extractLogoColor(logoUrl).then((color) => {
+      setExtracting(false);
+      if (color) setLogoExtractedColor(color);
+    });
+  }, [logoUrl]);
 
   function handleHexInput(val: string) {
     setHexInput(val);
@@ -237,6 +316,42 @@ export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
               </p>
             </div>
           </div>
+
+          {/* Logo color suggestion */}
+          {logoUrl && (
+            <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logoUrl} alt="Company logo" className="h-8 w-auto max-w-[80px] object-contain rounded" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium leading-tight">Auto-detected from your logo</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {extracting ? "Analysing logo colours…" : logoExtractedColor ? "Primary brand colour found" : "No strong colour detected"}
+                </p>
+              </div>
+              {logoExtractedColor && !extracting && (
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <div
+                    className="h-8 w-8 rounded-md border border-border shadow-sm"
+                    style={{ backgroundColor: logoExtractedColor }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={accentColor === logoExtractedColor ? "secondary" : "outline"}
+                    onClick={() => applyColor(logoExtractedColor)}
+                    className="text-xs h-7 px-2.5"
+                  >
+                    {accentColor === logoExtractedColor ? (
+                      <><CheckCircle2 className="h-3 w-3 mr-1" />Applied</>
+                    ) : "Use this colour"}
+                  </Button>
+                </div>
+              )}
+              {extracting && (
+                <div className="h-8 w-8 rounded-md border border-border animate-pulse bg-muted flex-shrink-0" />
+              )}
+            </div>
+          )}
 
           {/* Quick presets */}
           <div className="space-y-1.5">
