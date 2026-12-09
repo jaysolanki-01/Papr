@@ -937,7 +937,7 @@ export function ProposalPdf({ proposal, items, company, settings, logoSrc, signa
   const hasAssumptionsOrSchedule = !!(proposal.assumptions || proposal.proposed_schedule);
 
   return (
-    <Document>
+    <Document title={`${company.name} — Proposal for ${proposal.client_name}`} author={company.name}>
       {/* Page 1 — Cover */}
       <CoverPage proposal={proposal} company={company} settings={settings} logoSrc={logoSrc} />
 

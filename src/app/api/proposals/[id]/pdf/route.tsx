@@ -96,9 +96,10 @@ export async function GET(
       />
     );
 
+    const companySlug = company.name.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-]/g, "");
     const filename = proposal.proposal_number
-      ? `${proposal.proposal_number.replace(/\//g, "-")}.pdf`
-      : `Proposal-${proposal.project_title.replace(/\s+/g, "-")}.pdf`;
+      ? `${companySlug}-${proposal.proposal_number.replace(/\//g, "-")}.pdf`
+      : `${companySlug}-Proposal-${proposal.project_title.replace(/\s+/g, "-")}.pdf`;
 
     return new Response(new Uint8Array(buffer), {
       headers: {
