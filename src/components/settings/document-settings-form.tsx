@@ -5,12 +5,141 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { updateCompanySettings } from "@/app/actions/company";
 import type { CompanySettings } from "@/types";
+import { cn } from "@/lib/utils";
+import { CheckCircle2 } from "lucide-react";
 
 interface DocumentSettingsFormProps {
   settings: CompanySettings;
+}
+
+const LAYOUTS = [
+  {
+    id: "classic",
+    label: "Classic",
+    description: "Clean & minimal — monochrome accents",
+    preview: (
+      <svg viewBox="0 0 120 80" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="80" rx="4" fill="#fafaf8" />
+        {/* Logo area */}
+        <rect x="8" y="8" width="30" height="6" rx="1" fill="#d1d1cc" />
+        {/* Top rule */}
+        <line x1="8" y1="22" x2="112" y2="22" stroke="#111" strokeWidth="0.8" />
+        {/* Client name */}
+        <rect x="8" y="28" width="50" height="4" rx="1" fill="#888" opacity="0.4" />
+        <rect x="8" y="34" width="80" height="8" rx="1" fill="#111" opacity="0.8" />
+        <rect x="8" y="45" width="60" height="3" rx="1" fill="#888" opacity="0.4" />
+        {/* Bottom rule */}
+        <line x1="8" y1="55" x2="112" y2="55" stroke="#ddd" strokeWidth="0.5" />
+        {/* Meta */}
+        <rect x="8" y="60" width="20" height="2" rx="0.5" fill="#888" opacity="0.4" />
+        <rect x="8" y="64" width="22" height="3" rx="0.5" fill="#111" opacity="0.6" />
+        <rect x="38" y="60" width="20" height="2" rx="0.5" fill="#888" opacity="0.4" />
+        <rect x="38" y="64" width="18" height="3" rx="0.5" fill="#111" opacity="0.6" />
+      </svg>
+    ),
+  },
+  {
+    id: "modern",
+    label: "Modern",
+    description: "Accent rule line & coloured table header",
+    preview: (accent: string) => (
+      <svg viewBox="0 0 120 80" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="80" rx="4" fill="#fafaf8" />
+        {/* Logo area */}
+        <rect x="8" y="8" width="30" height="6" rx="1" fill="#d1d1cc" />
+        {/* Top rule — accent colored */}
+        <line x1="8" y1="22" x2="112" y2="22" stroke={accent} strokeWidth="1.2" />
+        {/* Client name */}
+        <rect x="8" y="28" width="50" height="4" rx="1" fill="#888" opacity="0.4" />
+        <rect x="8" y="34" width="80" height="8" rx="1" fill="#111" opacity="0.8" />
+        <rect x="8" y="45" width="60" height="3" rx="1" fill="#888" opacity="0.4" />
+        {/* Bottom rule accent */}
+        <line x1="8" y1="55" x2="112" y2="55" stroke={accent} strokeWidth="0.5" opacity="0.3" />
+        {/* Table header accent */}
+        <rect x="8" y="58" width="104" height="8" rx="1" fill={accent} opacity="0.12" />
+        <rect x="10" y="61" width="20" height="2" rx="0.5" fill={accent} opacity="0.6" />
+        <rect x="40" y="61" width="30" height="2" rx="0.5" fill={accent} opacity="0.4" />
+        <rect x="88" y="61" width="20" height="2" rx="0.5" fill={accent} opacity="0.4" />
+        {/* Table rows */}
+        <rect x="8" y="68" width="104" height="4" rx="0" fill="#eeeeea" opacity="0.6" />
+        <rect x="10" y="69.5" width="15" height="1" rx="0.5" fill="#888" opacity="0.4" />
+        <rect x="40" y="69.5" width="20" height="1" rx="0.5" fill="#888" opacity="0.4" />
+        <rect x="92" y="69.5" width="16" height="1" rx="0.5" fill="#888" opacity="0.4" />
+      </svg>
+    ),
+  },
+  {
+    id: "bold",
+    label: "Bold",
+    description: "Full accent header band on cover page",
+    preview: (accent: string) => (
+      <svg viewBox="0 0 120 80" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="80" rx="4" fill="#fafaf8" />
+        {/* Bold accent band */}
+        <rect x="0" y="0" width="120" height="26" rx="4" fill={accent} />
+        <rect x="20" y="80" width="120" height="10" fill={accent} /> {/* clip bottom of band sharp */}
+        {/* Logo on band */}
+        <rect x="8" y="8" width="30" height="6" rx="1" fill="rgba(255,255,255,0.7)" />
+        {/* Date on band */}
+        <rect x="90" y="10" width="22" height="3" rx="0.5" fill="rgba(255,255,255,0.5)" />
+        {/* Client name */}
+        <rect x="8" y="34" width="50" height="4" rx="1" fill="#888" opacity="0.4" />
+        <rect x="8" y="40" width="80" height="8" rx="1" fill="#111" opacity="0.8" />
+        <rect x="8" y="51" width="60" height="3" rx="1" fill="#888" opacity="0.4" />
+        {/* Bottom rule */}
+        <line x1="8" y1="61" x2="112" y2="61" stroke="#ddd" strokeWidth="0.5" />
+        {/* Meta */}
+        <rect x="8" y="66" width="20" height="2" rx="0.5" fill="#888" opacity="0.4" />
+        <rect x="8" y="70" width="22" height="3" rx="0.5" fill="#111" opacity="0.6" />
+        <rect x="38" y="66" width="20" height="2" rx="0.5" fill="#888" opacity="0.4" />
+        <rect x="38" y="70" width="18" height="3" rx="0.5" fill="#111" opacity="0.6" />
+      </svg>
+    ),
+  },
+] as const;
+
+type LayoutId = "classic" | "modern" | "bold";
+
+function LayoutCard({
+  layout,
+  selected,
+  accentColor,
+  onClick,
+}: {
+  layout: (typeof LAYOUTS)[number];
+  selected: boolean;
+  accentColor: string;
+  onClick: () => void;
+}) {
+  const preview =
+    typeof layout.preview === "function"
+      ? layout.preview(accentColor)
+      : layout.preview;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "relative flex flex-col rounded-lg border-2 overflow-hidden text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        selected
+          ? "border-primary shadow-sm"
+          : "border-border hover:border-muted-foreground/40"
+      )}
+    >
+      <div className="aspect-[3/2] w-full bg-muted/30 p-2">{preview}</div>
+      <div className="p-3 space-y-0.5">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium">{layout.label}</span>
+          {selected && <CheckCircle2 className="h-4 w-4 text-primary" />}
+        </div>
+        <p className="text-xs text-muted-foreground leading-snug">{layout.description}</p>
+      </div>
+    </button>
+  );
 }
 
 export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
@@ -18,7 +147,31 @@ export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const [accentColor, setAccentColor] = useState(settings.pdf_accent_color || "#1a1a1a");
+  const [hexInput, setHexInput] = useState(settings.pdf_accent_color || "#1a1a1a");
+  const [proposalLayout, setProposalLayout] = useState<LayoutId>(
+    (settings.proposal_pdf_layout as LayoutId) || "classic"
+  );
+  const [invoiceLayout, setInvoiceLayout] = useState<LayoutId>(
+    (settings.invoice_pdf_layout as LayoutId) || "classic"
+  );
+
+  function handleHexInput(val: string) {
+    setHexInput(val);
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      setAccentColor(val);
+    }
+  }
+
+  function handleColorPicker(val: string) {
+    setAccentColor(val);
+    setHexInput(val);
+  }
+
   function handleSubmit(formData: FormData) {
+    formData.set("pdf_accent_color", accentColor);
+    formData.set("proposal_pdf_layout", proposalLayout);
+    formData.set("invoice_pdf_layout", invoiceLayout);
     startTransition(async () => {
       const result = await updateCompanySettings(formData);
       if (result.success) {
@@ -36,6 +189,137 @@ export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
       {message && <p className="text-sm text-green-600 dark:text-green-400">{message}</p>}
       {error && <p className="text-sm text-destructive">{error}</p>}
 
+      {/* ── PDF Branding ─────────────────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">PDF Brand Color</CardTitle>
+          <CardDescription>
+            Choose an accent color for your invoice and proposal PDFs. Used for headers, rule lines, and table styles depending on your layout.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-4">
+            {/* Native color picker */}
+            <label
+              htmlFor="color-picker"
+              className="relative cursor-pointer rounded-lg overflow-hidden border border-border shadow-sm"
+              style={{ width: 56, height: 56, backgroundColor: accentColor }}
+            >
+              <input
+                id="color-picker"
+                type="color"
+                value={accentColor}
+                onChange={e => handleColorPicker(e.target.value)}
+                className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                tabIndex={-1}
+              />
+            </label>
+
+            <div className="space-y-1.5 flex-1">
+              <Label htmlFor="hex-input">Hex Color Code</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="hex-input"
+                  value={hexInput}
+                  onChange={e => handleHexInput(e.target.value)}
+                  placeholder="#1a1a1a"
+                  className="font-mono max-w-[160px]"
+                  maxLength={7}
+                />
+                <div
+                  className="h-9 w-9 rounded-md border border-border flex-shrink-0"
+                  style={{ backgroundColor: accentColor }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Click the swatch to open the colour picker, or type a hex code like{" "}
+                <code className="bg-muted px-1 rounded text-[11px]">#2563eb</code>
+              </p>
+            </div>
+          </div>
+
+          {/* Quick presets */}
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Quick Presets</Label>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "Slate", value: "#1a1a1a" },
+                { label: "Indigo", value: "#4f46e5" },
+                { label: "Blue", value: "#2563eb" },
+                { label: "Teal", value: "#0d9488" },
+                { label: "Green", value: "#16a34a" },
+                { label: "Amber", value: "#d97706" },
+                { label: "Rose", value: "#e11d48" },
+                { label: "Violet", value: "#7c3aed" },
+              ].map(preset => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  title={preset.label}
+                  onClick={() => { setAccentColor(preset.value); setHexInput(preset.value); }}
+                  className={cn(
+                    "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    accentColor === preset.value ? "border-primary scale-110" : "border-transparent"
+                  )}
+                  style={{ backgroundColor: preset.value }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <input type="hidden" name="pdf_accent_color" value={accentColor} />
+        </CardContent>
+      </Card>
+
+      {/* ── Proposal PDF Layout ───────────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Proposal PDF Layout</CardTitle>
+          <CardDescription>
+            Choose the visual style for proposal PDF downloads. The accent colour above is applied to the selected layout.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-3">
+            {LAYOUTS.map(layout => (
+              <LayoutCard
+                key={layout.id}
+                layout={layout}
+                selected={proposalLayout === layout.id}
+                accentColor={accentColor}
+                onClick={() => setProposalLayout(layout.id)}
+              />
+            ))}
+          </div>
+          <input type="hidden" name="proposal_pdf_layout" value={proposalLayout} />
+        </CardContent>
+      </Card>
+
+      {/* ── Invoice PDF Layout ───────────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Invoice PDF Layout</CardTitle>
+          <CardDescription>
+            Choose the visual style for invoice PDF downloads.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-3">
+            {LAYOUTS.map(layout => (
+              <LayoutCard
+                key={layout.id}
+                layout={layout}
+                selected={invoiceLayout === layout.id}
+                accentColor={accentColor}
+                onClick={() => setInvoiceLayout(layout.id)}
+              />
+            ))}
+          </div>
+          <input type="hidden" name="invoice_pdf_layout" value={invoiceLayout} />
+        </CardContent>
+      </Card>
+
+      {/* ── Document Numbering ────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Document Numbering</CardTitle>
@@ -72,6 +356,7 @@ export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
         </CardContent>
       </Card>
 
+      {/* ── Default Terms & Notes ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Default Terms & Notes</CardTitle>
@@ -112,6 +397,7 @@ export function DocumentSettingsForm({ settings }: DocumentSettingsFormProps) {
         </CardContent>
       </Card>
 
+      {/* ── Authorized Signatory ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Authorized Signatory</CardTitle>

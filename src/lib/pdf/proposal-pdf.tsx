@@ -330,32 +330,56 @@ function CoverPage({ proposal, company, settings, logoSrc }: {
     : "30 Days";
 
   const preparedBy = settings.authorized_signatory_name ?? company.name;
+  const accent = settings.pdf_accent_color || "#1a1a1a";
+  const layout = settings.proposal_pdf_layout || "classic";
+  const isBold = layout === "bold";
+  const isModern = layout === "modern" || isBold;
 
   return (
     <Page size="A4" style={s.page}>
       {/* Decorative background character */}
-      <Text style={s.coverDecor}>P</Text>
+      {!isBold && <Text style={s.coverDecor}>P</Text>}
 
-      {/* Header */}
-      <View style={s.coverHeader}>
-        <View>
-          {LOGO_SRC ? (
-            <Image src={LOGO_SRC} style={s.coverLogo} />
-          ) : (
-            <Text style={s.coverLogoText}>{company.name.toUpperCase()}</Text>
-          )}
+      {/* Bold layout: full-width accent header band */}
+      {isBold ? (
+        <View style={{ backgroundColor: accent, paddingHorizontal: 36, paddingTop: 28, paddingBottom: 24 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <View>
+              {LOGO_SRC ? (
+                <Image src={LOGO_SRC} style={[s.coverLogo, { opacity: 0.95 }]} />
+              ) : (
+                <Text style={[s.coverLogoText, { color: "#ffffff" }]}>{company.name.toUpperCase()}</Text>
+              )}
+            </View>
+            <View style={s.coverDocWrap}>
+              <Text style={[s.coverDocLabel, { color: "rgba(255,255,255,0.7)" }]}>PROPOSAL</Text>
+              <Text style={[s.coverDocDate, { color: "#ffffff" }]}>{fmtDateLong(proposal.proposal_date)}</Text>
+            </View>
+          </View>
         </View>
-        <View style={s.coverDocWrap}>
-          <Text style={s.coverDocLabel}>PROPOSAL</Text>
-          <Text style={s.coverDocDate}>{fmtDateLong(proposal.proposal_date)}</Text>
-        </View>
-      </View>
-
-      {/* Hairline rule */}
-      <View style={s.coverRule} />
+      ) : (
+        <>
+          {/* Classic/Modern header */}
+          <View style={s.coverHeader}>
+            <View>
+              {LOGO_SRC ? (
+                <Image src={LOGO_SRC} style={s.coverLogo} />
+              ) : (
+                <Text style={s.coverLogoText}>{company.name.toUpperCase()}</Text>
+              )}
+            </View>
+            <View style={s.coverDocWrap}>
+              <Text style={s.coverDocLabel}>PROPOSAL</Text>
+              <Text style={s.coverDocDate}>{fmtDateLong(proposal.proposal_date)}</Text>
+            </View>
+          </View>
+          {/* Hairline rule — accent tinted for modern/bold */}
+          <View style={[s.coverRule, isModern ? { backgroundColor: accent } : {}]} />
+        </>
+      )}
 
       {/* Main content */}
-      <View style={s.coverMain}>
+      <View style={[s.coverMain, isBold ? { paddingTop: 28 } : {}]}>
         <Text style={s.coverPreparedFor}>PREPARED FOR</Text>
         <Text style={s.coverClientName}>{proposal.client_name}</Text>
         <Text style={s.coverProjectType}>{proposal.project_title}</Text>
@@ -365,7 +389,7 @@ function CoverPage({ proposal, company, settings, logoSrc }: {
       </View>
 
       {/* Second rule */}
-      <View style={s.coverRule2} />
+      <View style={[s.coverRule2, isModern ? { backgroundColor: accent, opacity: 0.3 } : {}]} />
 
       {/* Metadata */}
       <View style={s.coverMeta}>
@@ -664,14 +688,20 @@ function ConclusionPage({ proposal, totalPages, company }: {
   );
 }
 
-function PricingPage({ proposal, items, totalPages, company }: {
+function PricingPage({ proposal, items, totalPages, company, settings }: {
   proposal: ProposalPdfProps["proposal"];
   items: ProposalItem[];
   totalPages: number;
   company: Company;
+  settings?: CompanySettings;
 }) {
   const required = items.filter(i => !i.is_optional);
   const optional = items.filter(i => i.is_optional);
+  const accent = settings?.pdf_accent_color || "#1a1a1a";
+  const layout = settings?.proposal_pdf_layout || "classic";
+  const isModern = layout === "modern" || layout === "bold";
+  const thBg = isModern ? accent : GHOST;
+  const thTextColor = isModern ? "#ffffff" : MUTED;
 
   const paymentTermsText = proposal.payment_terms ?? "Payment due as per terms agreed.";
   const lines = paymentTermsText.split("\n").filter(l => l.trim());
@@ -695,11 +725,11 @@ function PricingPage({ proposal, items, totalPages, company }: {
 
         {/* Pricing table */}
         <View style={s.ptable}>
-          <View style={s.ptableTH}>
-            <Text style={[s.ptableTHText, { width: 24 }]}>#</Text>
-            <Text style={[s.ptableTHText, { width: 130 }]}>SERVICE</Text>
-            <Text style={[s.ptableTHText, { flex: 1 }]}>DESCRIPTION</Text>
-            <Text style={[s.ptableTHText, { width: 88, textAlign: "right" }]}>AMOUNT</Text>
+          <View style={[s.ptableTH, { backgroundColor: thBg }]}>
+            <Text style={[s.ptableTHText, { width: 24, color: thTextColor }]}>#</Text>
+            <Text style={[s.ptableTHText, { width: 130, color: thTextColor }]}>SERVICE</Text>
+            <Text style={[s.ptableTHText, { flex: 1, color: thTextColor }]}>DESCRIPTION</Text>
+            <Text style={[s.ptableTHText, { width: 88, textAlign: "right", color: thTextColor }]}>AMOUNT</Text>
           </View>
 
           {required.map((item, i) => (
@@ -966,7 +996,7 @@ export function ProposalPdf({ proposal, items, company, settings, logoSrc, signa
       ))}
 
       {/* Investment & Pricing */}
-      <PricingPage proposal={proposal} items={items} totalPages={totalPages} company={company} />
+      <PricingPage proposal={proposal} items={items} totalPages={totalPages} company={company} settings={settings} />
 
       {/* Terms & Conditions (conditional) */}
       {hasTandC ? (

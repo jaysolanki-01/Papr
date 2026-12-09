@@ -98,6 +98,9 @@ export async function updateCompanySettings(
       formData.get("authorized_signatory_name") as string | null,
     authorized_signatory_title:
       formData.get("authorized_signatory_title") as string | null,
+    pdf_accent_color: (formData.get("pdf_accent_color") as string) || "#1a1a1a",
+    proposal_pdf_layout: (formData.get("proposal_pdf_layout") as string) || "classic",
+    invoice_pdf_layout: (formData.get("invoice_pdf_layout") as string) || "classic",
   };
 
   if (!updates.invoice_prefix || !updates.proposal_prefix) {
