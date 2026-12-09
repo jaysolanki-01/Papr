@@ -220,14 +220,14 @@ const s = StyleSheet.create({
 
   // ── Full pricing table ──
   ptable: { marginTop: 10, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
-  ptableTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 8, paddingHorizontal: 10 },
+  ptableTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 9, paddingHorizontal: 12 },
   ptableTHText: { color: MUTED, fontFamily: "Helvetica-Bold", fontSize: 7, letterSpacing: 0.5 },
-  ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10 },
-  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#f4f4f0" },
-  ptCol1: { width: 28, fontSize: 9, color: MUTED },
-  ptCol2: { width: 100, fontSize: 9, color: BLACK },
-  ptCol3: { flex: 1, fontSize: 9, color: MUTED },
-  ptCol4: { width: 72, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "Helvetica-Bold" },
+  ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 12 },
+  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: "#f7f7f4" },
+  ptCol1: { width: 24, fontSize: 8.5, color: MUTED },
+  ptCol2: { width: 130, fontSize: 9, color: BLACK },
+  ptCol3: { flex: 1, fontSize: 8.5, color: TEXT, lineHeight: 1.5, paddingRight: 8 },
+  ptCol4: { width: 88, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "Helvetica-Bold" },
   ptColBadge: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
   ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "Helvetica-Bold" },
 
@@ -696,16 +696,16 @@ function PricingPage({ proposal, items, totalPages, company }: {
         {/* Pricing table */}
         <View style={s.ptable}>
           <View style={s.ptableTH}>
-            <Text style={[s.ptableTHText, { width: 28 }]}>#</Text>
-            <Text style={[s.ptableTHText, { width: 100 }]}>SERVICE</Text>
-            <Text style={[s.ptableTHText, { flex: 1 }]}>WHAT{"'"}S INCLUDED</Text>
-            <Text style={[s.ptableTHText, { width: 72, textAlign: "right" }]}>AMOUNT</Text>
+            <Text style={[s.ptableTHText, { width: 24 }]}>#</Text>
+            <Text style={[s.ptableTHText, { width: 130 }]}>SERVICE</Text>
+            <Text style={[s.ptableTHText, { flex: 1 }]}>DESCRIPTION</Text>
+            <Text style={[s.ptableTHText, { width: 88, textAlign: "right" }]}>AMOUNT</Text>
           </View>
 
           {required.map((item, i) => (
             <View key={item.id} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{String(i + 1).padStart(2, "0")}</Text>
-              <View style={{ width: 100 }}>
+              <View style={{ width: 130 }}>
                 <Text style={{ fontSize: 8, color: BLACK, fontFamily: "Helvetica-Bold" }}>{item.service_name}</Text>
                 {item.tax_percent > 0 ? (
                   <View style={s.ptColBadge}>
@@ -722,11 +722,11 @@ function PricingPage({ proposal, items, totalPages, company }: {
           {optional.length > 0 ? optional.map((item, i) => (
             <View key={item.id} style={(required.length + i) % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{"—"}</Text>
-              <View style={{ width: 100 }}>
+              <View style={{ width: 130 }}>
                 <Text style={{ fontSize: 8, color: MUTED }}>{item.service_name}</Text>
                 <Text style={{ fontSize: 6.5, color: MUTED }}>Optional</Text>
               </View>
-              <Text style={s.ptCol3}>{item.description ? item.description.split("\n")[0] : ""}</Text>
+              <Text style={s.ptCol3}>{item.description || ""}</Text>
               <Text style={[s.ptCol4, { color: MUTED }]}>{fmtCurrency(item.total_paise)}</Text>
             </View>
           )) : null}
