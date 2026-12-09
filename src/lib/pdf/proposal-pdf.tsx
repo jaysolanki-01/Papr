@@ -15,15 +15,15 @@ Font.register({
   family: "LexendDeca",
   fonts: [
     {
-      src: path.join(process.cwd(), "node_modules/@fontsource/lexend-deca/files/lexend-deca-latin-400-normal.woff"),
+      src: path.join(process.cwd(), "public/fonts/lexend-deca-400.ttf"),
       fontWeight: 400,
     },
     {
-      src: path.join(process.cwd(), "node_modules/@fontsource/lexend-deca/files/lexend-deca-latin-600-normal.woff"),
+      src: path.join(process.cwd(), "public/fonts/lexend-deca-600.ttf"),
       fontWeight: 600,
     },
     {
-      src: path.join(process.cwd(), "node_modules/@fontsource/lexend-deca/files/lexend-deca-latin-700-normal.woff"),
+      src: path.join(process.cwd(), "public/fonts/lexend-deca-700.ttf"),
       fontWeight: 700,
     },
   ],
