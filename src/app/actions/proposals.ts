@@ -299,6 +299,19 @@ export async function createProposal(
 
   await supabase.from("proposal_items").insert(itemRows);
 
+  // Generate proposal number immediately on creation
+  const { data: numResult } = await supabase.rpc("generate_document_number", {
+    p_company_id: profile.company_id,
+    p_document_type: "proposal",
+    p_date: parsed.proposal_date || new Date().toISOString().split("T")[0],
+  });
+  if (numResult) {
+    await supabase
+      .from("proposals")
+      .update({ proposal_number: numResult as string })
+      .eq("id", proposal.id);
+  }
+
   revalidatePath("/proposals");
   updateTag(`proposals:${profile.company_id}`);
   updateTag(`dashboard:${profile.company_id}`);

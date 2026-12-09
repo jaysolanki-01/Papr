@@ -78,12 +78,16 @@ export function ProposalHeaderActions({
 
   return (
     <div className="flex items-center gap-2">
-      {approvalToken && (
-        <button className={pillBtn} onClick={copyApprovalLink} title="Copy approval link for client">
-          {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Link2 className="h-4 w-4" />}
-          {copied ? "Copied!" : "Copy Link"}
-        </button>
-      )}
+      {/* Copy approval link — always visible */}
+      <button
+        className={pillBtn}
+        onClick={copyApprovalLink}
+        title={approvalToken ? "Copy client approval link" : "Approval link not available"}
+        disabled={!approvalToken}
+      >
+        {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Link2 className="h-4 w-4" />}
+        {copied ? "Copied!" : "Copy Link"}
+      </button>
 
       {whatsappUrl && (
         <button className={greenBtn} onClick={() => window.open(whatsappUrl, "_blank")}>
@@ -92,41 +96,45 @@ export function ProposalHeaderActions({
         </button>
       )}
 
-      {clientEmail && (
-        <Dialog onOpenChange={() => { setEmailStatus("idle"); setEmailError(""); }}>
-          <DialogTrigger className={pillBtn}>
-            <Mail className="h-4 w-4" />
-            Email
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Send Proposal by Email</DialogTitle>
-            </DialogHeader>
-            {emailStatus === "sent" ? (
-              <p className="text-sm text-emerald-600">
-                Proposal sent successfully to <strong>{clientEmail}</strong>.
+      {/* Email — always visible; shows error inside dialog if no email */}
+      <Dialog onOpenChange={() => { setEmailStatus("idle"); setEmailError(""); }}>
+        <DialogTrigger className={pillBtn}>
+          <Mail className="h-4 w-4" />
+          Email
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send Proposal by Email</DialogTitle>
+          </DialogHeader>
+          {!clientEmail ? (
+            <p className="text-sm text-muted-foreground">
+              This client has no email address on file.{" "}
+              <a href={`/clients`} className="underline text-foreground">Edit the client</a> to add one.
+            </p>
+          ) : emailStatus === "sent" ? (
+            <p className="text-sm text-emerald-600">
+              Proposal sent successfully to <strong>{clientEmail}</strong>.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                The proposal PDF and an <strong>Accept Proposal</strong> button will be sent to <strong>{clientEmail}</strong>.
               </p>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  The proposal PDF will be sent to <strong>{clientEmail}</strong>.
-                </p>
-                {emailStatus === "error" && (
-                  <p className="text-sm text-destructive">{emailError}</p>
-                )}
-                <div className="flex justify-end gap-2">
-                  <DialogClose>
-                    <Button variant="outline" size="sm">Cancel</Button>
-                  </DialogClose>
-                  <Button size="sm" onClick={handleSendEmail} disabled={pending}>
-                    {pending ? "Sending…" : "Send Email"}
-                  </Button>
-                </div>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
-      )}
+              {emailStatus === "error" && (
+                <p className="text-sm text-destructive">{emailError}</p>
+              )}
+              <div className="flex justify-end gap-2">
+                <DialogClose>
+                  <Button variant="outline" size="sm">Cancel</Button>
+                </DialogClose>
+                <Button size="sm" onClick={handleSendEmail} disabled={pending}>
+                  {pending ? "Sending…" : "Send Email"}
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <a
         href={`/api/proposals/${proposalId}/pdf`}
