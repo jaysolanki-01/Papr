@@ -10,16 +10,23 @@ import {
 import fs from "fs";
 import path from "path";
 
+import { FONT_400, FONT_600, FONT_700 } from "./font-data";
+import os from "os";
+
 // ─── Font registration ────────────────────────────────────────────────────────
-// Use public HTTP URLs so fonts are always reachable in serverless environments
-// (Vercel serverless bundles don't reliably include public/ files via fs paths)
-const _APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+// Fonts are embedded as base64 in the JS bundle — no filesystem/HTTP needed.
+// Decode and write to /tmp on first use, then register the tmp path.
+function writeFontToTmp(name: string, b64: string): string {
+  const p = path.join(os.tmpdir(), name);
+  if (!fs.existsSync(p)) fs.writeFileSync(p, Buffer.from(b64, "base64"));
+  return p;
+}
 Font.register({
   family: "LexendDeca",
   fonts: [
-    { src: `${_APP_URL}/fonts/lexend-deca-400.ttf`, fontWeight: 400 },
-    { src: `${_APP_URL}/fonts/lexend-deca-600.ttf`, fontWeight: 600 },
-    { src: `${_APP_URL}/fonts/lexend-deca-700.ttf`, fontWeight: 700 },
+    { src: writeFontToTmp("ld-400.ttf", FONT_400), fontWeight: 400 },
+    { src: writeFontToTmp("ld-600.ttf", FONT_600), fontWeight: 600 },
+    { src: writeFontToTmp("ld-700.ttf", FONT_700), fontWeight: 700 },
   ],
 });
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
