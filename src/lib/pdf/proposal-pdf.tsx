@@ -11,12 +11,15 @@ import fs from "fs";
 import path from "path";
 
 // ─── Font registration ────────────────────────────────────────────────────────
+// Use public HTTP URLs so fonts are always reachable in serverless environments
+// (Vercel serverless bundles don't reliably include public/ files via fs paths)
+const _APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
 Font.register({
   family: "LexendDeca",
   fonts: [
-    { src: path.join(process.cwd(), "public/fonts/lexend-deca-400.ttf"), fontWeight: 400 },
-    { src: path.join(process.cwd(), "public/fonts/lexend-deca-600.ttf"), fontWeight: 600 },
-    { src: path.join(process.cwd(), "public/fonts/lexend-deca-700.ttf"), fontWeight: 700 },
+    { src: `${_APP_URL}/fonts/lexend-deca-400.ttf`, fontWeight: 400 },
+    { src: `${_APP_URL}/fonts/lexend-deca-600.ttf`, fontWeight: 600 },
+    { src: `${_APP_URL}/fonts/lexend-deca-700.ttf`, fontWeight: 700 },
   ],
 });
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
