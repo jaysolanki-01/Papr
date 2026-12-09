@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePermission } from "@/lib/auth/guard";
 import type { Company, CompanySettings } from "@/types";
+import type { SmtpConfig } from "@/lib/email/transporter";
 
 interface ActionResult {
   success: boolean;
@@ -40,7 +42,7 @@ export async function updateCompanyDetails(
   formData: FormData
 ): Promise<ActionResult> {
   const profile = await requirePermission("settings:company");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const updates = {
     name: formData.get("name") as string,
@@ -61,7 +63,7 @@ export async function updateCompanyDetails(
     return { success: false, error: "Company name is required." };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("companies")
     .update(updates)
     .eq("id", profile.company_id);
@@ -78,7 +80,7 @@ export async function updateCompanySettings(
   formData: FormData
 ): Promise<ActionResult> {
   const profile = await requirePermission("settings:company");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const updates = {
     invoice_prefix: formData.get("invoice_prefix") as string,
@@ -105,7 +107,7 @@ export async function updateCompanySettings(
     };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("company_settings")
     .update(updates)
     .eq("company_id", profile.company_id);
@@ -116,4 +118,220 @@ export async function updateCompanySettings(
 
   revalidatePath("/settings/company");
   return { success: true };
+}
+
+const LOGO_BUCKET = "company-logos";
+const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp"];
+const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
+
+async function ensureBucket(admin: ReturnType<typeof createAdminClient>) {
+  const { error } = await admin.storage.createBucket(LOGO_BUCKET, {
+    public: true,
+    allowedMimeTypes: ALLOWED_MIME,
+    fileSizeLimit: MAX_SIZE,
+  });
+  // ignore "already exists" error
+  if (error && !error.message.includes("already exists")) {
+    throw error;
+  }
+}
+
+export async function uploadCompanyLogo(formData: FormData): Promise<ActionResult & { url?: string }> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  const file = formData.get("logo") as File | null;
+  if (!file || file.size === 0) return { success: false, error: "No file provided." };
+  if (!ALLOWED_MIME.includes(file.type)) return { success: false, error: "Only PNG, JPG, or WebP images are allowed." };
+  if (file.size > MAX_SIZE) return { success: false, error: "File must be under 2 MB." };
+
+  await ensureBucket(admin);
+
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${profile.company_id}/logo.${ext}`;
+  const bytes = await file.arrayBuffer();
+
+  const { error: upErr } = await admin.storage
+    .from(LOGO_BUCKET)
+    .upload(path, bytes, { contentType: file.type, upsert: true });
+
+  if (upErr) return { success: false, error: upErr.message };
+
+  const { data: urlData } = admin.storage.from(LOGO_BUCKET).getPublicUrl(path);
+  const logoUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+  const { error: dbErr } = await admin
+    .from("companies")
+    .update({ logo_url: logoUrl })
+    .eq("id", profile.company_id);
+
+  if (dbErr) return { success: false, error: dbErr.message };
+
+  revalidatePath("/settings/company");
+  return { success: true, url: logoUrl };
+}
+
+export async function deleteCompanyLogo(): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  for (const ext of ["png", "jpg", "webp"]) {
+    await admin.storage.from(LOGO_BUCKET).remove([`${profile.company_id}/logo.${ext}`]);
+  }
+
+  const { error } = await admin
+    .from("companies")
+    .update({ logo_url: null })
+    .eq("id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/company");
+  return { success: true };
+}
+
+const SIG_BUCKET = "company-signatures";
+const SIG_MIME = ["image/png"];
+const SIG_MAX = 1 * 1024 * 1024; // 1 MB
+
+async function ensureSigBucket(admin: ReturnType<typeof createAdminClient>) {
+  const { error } = await admin.storage.createBucket(SIG_BUCKET, {
+    public: true,
+    allowedMimeTypes: SIG_MIME,
+    fileSizeLimit: SIG_MAX,
+  });
+  if (error && !error.message.includes("already exists")) throw error;
+}
+
+export async function uploadCompanySignature(formData: FormData): Promise<ActionResult & { url?: string }> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  const file = formData.get("signature") as File | null;
+  if (!file || file.size === 0) return { success: false, error: "No file provided." };
+  if (file.type !== "image/png") return { success: false, error: "Only PNG images are allowed for signatures." };
+  if (file.size > SIG_MAX) return { success: false, error: "File must be under 1 MB." };
+
+  await ensureSigBucket(admin);
+
+  const path = `${profile.company_id}/signature.png`;
+  const bytes = await file.arrayBuffer();
+
+  const { error: upErr } = await admin.storage
+    .from(SIG_BUCKET)
+    .upload(path, bytes, { contentType: "image/png", upsert: true });
+
+  if (upErr) return { success: false, error: upErr.message };
+
+  const { data: urlData } = admin.storage.from(SIG_BUCKET).getPublicUrl(path);
+  const sigUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+  const { error: dbErr } = await admin
+    .from("companies")
+    .update({ signature_url: sigUrl })
+    .eq("id", profile.company_id);
+
+  if (dbErr) return { success: false, error: dbErr.message };
+
+  revalidatePath("/settings/company");
+  return { success: true, url: sigUrl };
+}
+
+export async function deleteCompanySignature(): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  await admin.storage.from(SIG_BUCKET).remove([`${profile.company_id}/signature.png`]);
+
+  const { error } = await admin
+    .from("companies")
+    .update({ signature_url: null })
+    .eq("id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/company");
+  return { success: true };
+}
+
+export async function getIntegrationSettings(): Promise<{
+  smtp: Partial<SmtpConfig> & { configured: boolean };
+  whatsappNumber: string | null;
+}> {
+  const profile = await requirePermission("settings:company");
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("company_settings")
+    .select("smtp_host,smtp_port,smtp_user,smtp_from_name,smtp_from_email,whatsapp_number")
+    .eq("company_id", profile.company_id)
+    .single();
+
+  return {
+    smtp: {
+      host: data?.smtp_host ?? "",
+      port: data?.smtp_port ?? 465,
+      user: data?.smtp_user ?? "",
+      fromName: data?.smtp_from_name ?? "",
+      fromEmail: data?.smtp_from_email ?? "",
+      configured: !!(data?.smtp_host && data?.smtp_user),
+    },
+    whatsappNumber: data?.whatsapp_number ?? null,
+  };
+}
+
+export async function updateIntegrationSettings(
+  formData: FormData
+): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  const smtpPass = formData.get("smtp_pass") as string | null;
+
+  const updates: Record<string, unknown> = {
+    smtp_host: (formData.get("smtp_host") as string) || null,
+    smtp_port: parseInt(formData.get("smtp_port") as string) || 465,
+    smtp_user: (formData.get("smtp_user") as string) || null,
+    smtp_from_name: (formData.get("smtp_from_name") as string) || null,
+    smtp_from_email: (formData.get("smtp_from_email") as string) || null,
+    whatsapp_number: (formData.get("whatsapp_number") as string) || null,
+  };
+
+  if (smtpPass && smtpPass.trim() !== "") {
+    updates.smtp_pass = smtpPass;
+  }
+
+  const { error } = await admin
+    .from("company_settings")
+    .update(updates)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/integrations");
+  return { success: true };
+}
+
+export async function getCompanySmtpConfig(
+  companyId: string
+): Promise<SmtpConfig | null> {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  const { data } = await admin
+    .from("company_settings")
+    .select("smtp_host,smtp_port,smtp_user,smtp_pass,smtp_from_name,smtp_from_email")
+    .eq("company_id", companyId)
+    .single();
+
+  if (!data?.smtp_host || !data?.smtp_user || !data?.smtp_pass) return null;
+
+  return {
+    host: data.smtp_host,
+    port: data.smtp_port ?? 465,
+    user: data.smtp_user,
+    pass: data.smtp_pass,
+    fromName: data.smtp_from_name ?? data.smtp_user,
+    fromEmail: data.smtp_from_email ?? data.smtp_user,
+  };
 }

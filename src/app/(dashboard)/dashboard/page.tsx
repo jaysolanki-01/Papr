@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Plus,
   ArrowRight,
+  CalendarX,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,11 +20,77 @@ import {
   getRecentProposals,
   getRecentInvoices,
 } from "@/app/actions/dashboard";
+import { markOverdueInvoices, getOverdueInvoices } from "@/app/actions/invoices";
+import type { InvoiceWithClient } from "@/app/actions/invoices";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
+
+function resolveOne<T>(val: T[] | T | null | undefined): T | null {
+  if (!val) return null;
+  return Array.isArray(val) ? (val[0] ?? null) : val;
+}
+
+function daysOverdue(dueDate: string): number {
+  const due = new Date(dueDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.floor((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function OverdueAlertBanner({ invoices }: { invoices: InvoiceWithClient[] }) {
+  if (invoices.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-destructive">
+          <CalendarX className="h-4 w-4 shrink-0" />
+          <span className="text-sm font-semibold">
+            {invoices.length} overdue invoice{invoices.length !== 1 ? "s" : ""} require attention
+          </span>
+        </div>
+        <Link
+          href="/invoices"
+          className="text-xs text-destructive/80 hover:text-destructive"
+        >
+          View all <ArrowRight className="inline h-3 w-3" />
+        </Link>
+      </div>
+      <div className="space-y-2">
+        {invoices.slice(0, 5).map((invoice) => {
+          const days = invoice.due_date ? daysOverdue(invoice.due_date) : 0;
+          const clientName = resolveOne(invoice.client)?.client_name ?? "Unknown client";
+          return (
+            <Link
+              key={invoice.id}
+              href={`/invoices/${invoice.id}`}
+              className="flex items-center justify-between rounded-md border border-destructive/20 bg-background px-3 py-2 text-sm transition-colors hover:bg-destructive/5"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="font-medium">{invoice.invoice_number ?? "Draft"}</span>
+                <span className="mx-2 text-muted-foreground">&middot;</span>
+                <span className="text-muted-foreground">{clientName}</span>
+              </div>
+              <div className="ml-3 flex items-center gap-3 text-xs shrink-0">
+                <span className="font-medium">{formatCurrency(invoice.grand_total_paise)}</span>
+                <span className="rounded-full bg-destructive/15 px-2 py-0.5 font-medium text-destructive">
+                  {days}d overdue
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+        {invoices.length > 5 && (
+          <p className="text-center text-xs text-muted-foreground">
+            and {invoices.length - 5} more&hellip;
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 const statusColors: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
   draft: "secondary",
   pending_approval: "outline",
@@ -74,11 +141,14 @@ export default async function DashboardPage() {
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
   const canViewFinancial = hasPermission(role, "dashboard:view_financial");
+  const canViewInvoices = hasPermission(role, "invoices:view");
 
-  const [stats, recentProposals, recentInvoices] = await Promise.all([
+  const [stats, recentProposals, recentInvoices, overdueInvoices] = await Promise.all([
     getDashboardStats(),
     getRecentProposals(),
     getRecentInvoices(),
+    canViewInvoices ? getOverdueInvoices() : Promise.resolve([]),
+    canViewInvoices ? markOverdueInvoices() : Promise.resolve(),
   ]);
 
   return (
@@ -105,6 +175,10 @@ export default async function DashboardPage() {
           )}
         </div>
       </div>
+
+      {canViewInvoices && (
+        <OverdueAlertBanner invoices={overdueInvoices} />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -191,7 +265,7 @@ export default async function DashboardPage() {
                         {proposal.project_title}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {proposal.client?.[0]?.client_name ?? "No client"} &middot;{" "}
+                        {resolveOne(proposal.client)?.client_name ?? "No client"} &middot;{" "}
                         {formatDate(proposal.created_at)}
                       </p>
                     </div>
@@ -245,7 +319,7 @@ export default async function DashboardPage() {
                         {invoice.invoice_number ?? "Draft"}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {invoice.client?.[0]?.client_name ?? "No client"} &middot;{" "}
+                        {resolveOne(invoice.client)?.client_name ?? "No client"} &middot;{" "}
                         {formatDate(invoice.invoice_date)}
                       </p>
                     </div>

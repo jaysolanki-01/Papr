@@ -1,4 +1,4 @@
-export type UserRole = "owner" | "admin" | "employee" | "accountant";
+export type UserRole = "owner" | "admin" | "employee" | "accountant" | "super_admin";
 
 export type ProposalStatus =
   | "draft"
@@ -61,6 +61,7 @@ export interface Company {
   gstin: string | null;
   pan: string | null;
   logo_url: string | null;
+  signature_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -95,6 +96,14 @@ export interface CompanySettings {
   bank_upi_id: string | null;
   authorized_signatory_name: string | null;
   authorized_signatory_title: string | null;
+  // Integration settings
+  smtp_host: string | null;
+  smtp_port: number | null;
+  smtp_user: string | null;
+  smtp_pass: string | null;
+  smtp_from_name: string | null;
+  smtp_from_email: string | null;
+  whatsapp_number: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -120,6 +129,8 @@ export interface Client {
   notes: string | null;
   assigned_to: string | null;
   is_archived: boolean;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -149,10 +160,15 @@ export interface Proposal {
   project_description: string | null;
   proposal_date: string;
   expiry_date: string | null;
+  proposed_solution: string | null;
   scope_of_work: string | null;
   deliverables: string | null;
   timeline: string | null;
+  pricing_scope_info: string | null;
   payment_terms: string | null;
+  assumptions: string | null;
+  proposed_schedule: string | null;
+  conclusion: string | null;
   terms_and_conditions: string | null;
   additional_notes: string | null;
   subtotal_paise: number;
@@ -172,6 +188,10 @@ export interface Proposal {
   sent_at: string | null;
   rejection_reason: string | null;
   requested_changes: string | null;
+  last_reminder_at: string | null;
+  approval_token: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
   client?: Client;
@@ -232,6 +252,9 @@ export interface Invoice {
   cancelled_at: string | null;
   cancellation_reason: string | null;
   created_by: string | null;
+  last_reminder_at: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
   client?: Client;
@@ -257,6 +280,8 @@ export interface InvoiceItem {
   igst_amount_paise: number;
   total_tax_paise: number;
   total_paise: number;
+  parent_item_id: string | null;
+  is_heading: boolean;
   created_at: string;
 }
 

@@ -32,13 +32,13 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
         collapsed ? "w-16" : "w-60"
       )}
     >
-      <div className="flex h-32 items-center border-b border-sidebar-border px-3">
+      <div className="flex h-20 items-center border-b border-sidebar-border px-3">
         {!collapsed ? (
           <Link href="/dashboard" className="flex items-center">
             <img
               src="/logo-full.png"
               alt="Papr"
-              className="h-28 w-auto"
+              className="h-16 w-auto"
             />
           </Link>
         ) : (
@@ -46,7 +46,7 @@ export function Sidebar({ userRole, collapsed, onToggleCollapse }: SidebarProps)
             <img
               src="/logo-icon.png"
               alt="Papr"
-              className="h-12 w-12"
+              className="h-9 w-9"
             />
           </Link>
         )}
@@ -96,11 +96,11 @@ function SidebarItem({
       className={cn(
         "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all duration-150",
         isActive
-          ? "bg-sidebar-accent text-sidebar-primary shadow-sm"
-          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground active:scale-[0.97]"
+          ? "bg-sidebar-accent text-sidebar-primary shadow-sm ring-1 ring-sidebar-primary/20"
+          : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground active:scale-[0.97]"
       )}
     >
-      <item.icon className={cn("h-4 w-4 shrink-0 transition-colors duration-150", isActive && "text-sidebar-primary")} />
+      <item.icon className={cn("h-4 w-4 shrink-0 transition-colors duration-150", isActive ? "text-sidebar-primary" : "text-sidebar-foreground/70")} />
       {!collapsed && <span>{item.title}</span>}
     </Link>
   );

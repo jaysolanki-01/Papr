@@ -11,7 +11,6 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
-import { useRouter } from "next/navigation";
 import {
   submitProposal,
   approveProposal,
@@ -21,6 +20,7 @@ import {
   markProposalAccepted,
   cancelProposal,
   convertProposalToInvoice,
+  deleteProposal,
 } from "@/app/actions/proposals";
 import type { ProposalStatus, UserRole } from "@/types";
 
@@ -48,10 +48,10 @@ export function ProposalActions({
   const [rejectReason, setRejectReason] = useState("");
   const [changeNotes, setChangeNotes] = useState("");
 
-  function handleAction(action: () => Promise<{ error?: string } | void>) {
+  function handleAction(action: () => Promise<{ error?: string; success?: boolean } | void>) {
     startTransition(async () => {
       const result = await action();
-      if (result && result.error) {
+      if (result && "error" in result && result.error) {
         setError(result.error);
       } else {
         setError("");
@@ -61,9 +61,7 @@ export function ProposalActions({
 
   return (
     <div className="space-y-3">
-      {error && (
-        <p className="text-sm text-destructive">{error}</p>
-      )}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex flex-wrap gap-2">
         {(status === "draft" || status === "changes_requested") && canSubmit && (
@@ -76,16 +74,19 @@ export function ProposalActions({
           </Button>
         )}
 
+        {["draft", "pending_approval", "changes_requested"].includes(status) && role === "owner" && (
+          <Button
+            size="sm"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            onClick={() => handleAction(() => approveProposal(proposalId))}
+            disabled={pending}
+          >
+            Approve
+          </Button>
+        )}
+
         {status === "pending_approval" && role === "owner" && (
           <>
-            <Button
-              size="sm"
-              onClick={() => handleAction(() => approveProposal(proposalId))}
-              disabled={pending}
-            >
-              Approve
-            </Button>
-
             <Dialog>
               <DialogTrigger render={<Button variant="outline" size="sm" />}>
                 Request Changes
@@ -183,24 +184,23 @@ export function ProposalActions({
           </Button>
         )}
 
-        {canConvert &&
-          ["accepted", "sent", "approved"].includes(status) && (
-            hasInvoice ? (
-              <Button size="sm" variant="outline" disabled>
-                Invoice Created
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                variant="default"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                onClick={() => handleAction(() => convertProposalToInvoice(proposalId))}
-                disabled={pending}
-              >
-                Convert to Invoice
-              </Button>
-            )
-          )}
+        {canConvert && !["cancelled", "rejected"].includes(status) && (
+          hasInvoice ? (
+            <Button size="sm" variant="outline" disabled>
+              Invoice Created
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="default"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={() => handleAction(() => convertProposalToInvoice(proposalId))}
+              disabled={pending}
+            >
+              Convert to Invoice
+            </Button>
+          )
+        )}
 
         {role === "owner" &&
           status !== "cancelled" &&
@@ -215,6 +215,39 @@ export function ProposalActions({
               Cancel Proposal
             </Button>
           )}
+
+        {role === "owner" && (
+          <Dialog>
+            <DialogTrigger
+              render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}
+            >
+              Move to Trash
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Move Proposal to Trash</DialogTitle>
+              </DialogHeader>
+              <p className="text-sm text-muted-foreground">
+                This proposal will be moved to trash. You can restore it from the Trash page.
+              </p>
+              <div className="flex justify-end gap-2">
+                <DialogClose>
+                  <Button variant="outline" size="sm">
+                    Cancel
+                  </Button>
+                </DialogClose>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => handleAction(() => deleteProposal(proposalId))}
+                  disabled={pending}
+                >
+                  Move to Trash
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
     </div>
   );

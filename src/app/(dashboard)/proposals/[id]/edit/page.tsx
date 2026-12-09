@@ -24,7 +24,7 @@ export default async function EditProposalPage({
     getServices(),
   ]);
 
-  if (proposal.status !== "draft" && proposal.status !== "changes_requested") {
+  if (["cancelled", "rejected"].includes(proposal.status)) {
     redirect(`/proposals/${id}`);
   }
 

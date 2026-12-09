@@ -1,6 +1,6 @@
-import { connection } from "next/server";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { getUnreadCount } from "@/app/actions/notifications";
 
 export const instant = false;
 
@@ -9,10 +9,12 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await connection();
   const profile = await getAuthenticatedProfile();
+  const unreadCount = await getUnreadCount().catch(() => 0);
 
   return (
-    <DashboardShell profile={profile}>{children}</DashboardShell>
+    <DashboardShell profile={profile} unreadCount={unreadCount}>
+      {children}
+    </DashboardShell>
   );
 }

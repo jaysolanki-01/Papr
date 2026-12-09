@@ -8,23 +8,25 @@ import {
   getAuthenticatedProfile,
   requirePermission,
 } from "@/lib/auth/guard";
+import { createNotification } from "@/app/actions/notifications";
+import { formatCurrency } from "@/lib/calculations/money";
 import { rupeesToPaise } from "@/lib/calculations/money";
 import type { Payment, UserRole } from "@/types";
 
 export interface PaymentWithRelations extends Omit<Payment, "invoice" | "client"> {
-  invoice: { invoice_number: string | null; grand_total_paise: number }[] | null;
+  invoice: { invoice_number: string | null; grand_total_paise: number; client_name_snapshot: string }[] | null;
   client: { client_name: string; company_name: string | null }[] | null;
 }
 
 async function fetchPaymentsList(companyId: string): Promise<PaymentWithRelations[]> {
   "use cache";
   cacheTag(`payments:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("payments")
     .select(
-      "*, invoice:invoices(invoice_number, grand_total_paise), client:clients(client_name, company_name)"
+      "*, invoice:invoices(invoice_number, grand_total_paise, client_name_snapshot), client:clients(client_name, company_name)"
     )
     .eq("company_id", companyId)
     .order("payment_date", { ascending: false });
@@ -44,7 +46,7 @@ export async function getPayment(id: string): Promise<PaymentWithRelations> {
   const { data, error } = await supabase
     .from("payments")
     .select(
-      "*, invoice:invoices(invoice_number, grand_total_paise), client:clients(client_name, company_name)"
+      "*, invoice:invoices(invoice_number, grand_total_paise, client_name_snapshot), client:clients(client_name, company_name)"
     )
     .eq("id", id)
     .eq("company_id", profile.company_id)
@@ -105,7 +107,8 @@ export async function recordPayment(formJson: string): Promise<{
   id?: string;
 }> {
   const profile = await requirePermission("payments:record");
-  const supabase = await createClient();
+  const supabase = await createClient();        // read-only: invoice lookup
+  const admin = createAdminClient();            // write: bypasses RLS
   const payload = JSON.parse(formJson);
 
   const invoiceId: string = payload.invoice_id;
@@ -139,7 +142,7 @@ export async function recordPayment(formJson: string): Promise<{
     return { error: "Payment amount exceeds outstanding balance." };
   }
 
-  const { data: payment, error: paymentError } = await supabase
+  const { data: payment, error: paymentError } = await admin
     .from("payments")
     .insert({
       company_id: profile.company_id,
@@ -161,9 +164,6 @@ export async function recordPayment(formJson: string): Promise<{
     return { error: paymentError?.message ?? "Failed to record payment." };
   }
 
-  const newPaid = (invoice.outstanding_paise - amountPaise <= 0)
-    ? invoice.outstanding_paise + (invoice.outstanding_paise - invoice.outstanding_paise)
-    : amountPaise;
   const newOutstanding = invoice.outstanding_paise - amountPaise;
   const newStatus = newOutstanding <= 0 ? "paid" : "partially_paid";
 
@@ -173,7 +173,7 @@ export async function recordPayment(formJson: string): Promise<{
     .eq("id", invoiceId)
     .single();
 
-  const { error: invoiceUpdateError } = await supabase
+  const { error: invoiceUpdateError } = await admin
     .from("invoices")
     .update({
       amount_paid_paise: (currentInvoice?.amount_paid_paise ?? 0) + amountPaise,
@@ -187,11 +187,20 @@ export async function recordPayment(formJson: string): Promise<{
     return { error: "Payment recorded but failed to update invoice balance." };
   }
 
+  await createNotification({
+    company_id: profile.company_id,
+    type: "payment_recorded",
+    title: newStatus === "paid" ? "Invoice fully paid" : "Payment recorded",
+    body: `${formatCurrency(amountPaise)} received`,
+    link: `/invoices/${invoiceId}`,
+  });
+
   revalidatePath("/payments");
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${invoiceId}`);
   updateTag(`payments:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${invoiceId}`);
   updateTag(`dashboard:${profile.company_id}`);
   return { id: payment.id };
 }
@@ -199,6 +208,7 @@ export async function recordPayment(formJson: string): Promise<{
 export async function deletePayment(id: string): Promise<{ error?: string }> {
   const profile = await requirePermission("payments:record");
   const supabase = await createClient();
+  const admin = createAdminClient();
 
   const { data: payment } = await supabase
     .from("payments")
@@ -211,7 +221,7 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
     return { error: "Payment not found." };
   }
 
-  const { error: deleteError } = await supabase
+  const { error: deleteError } = await admin
     .from("payments")
     .delete()
     .eq("id", id)
@@ -238,7 +248,7 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
       newStatus = "partially_paid";
     }
 
-    await supabase
+    await admin
       .from("invoices")
       .update({
         amount_paid_paise: newPaid,
@@ -253,6 +263,7 @@ export async function deletePayment(id: string): Promise<{ error?: string }> {
   revalidatePath(`/invoices/${payment.invoice_id}`);
   updateTag(`payments:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${payment.invoice_id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }

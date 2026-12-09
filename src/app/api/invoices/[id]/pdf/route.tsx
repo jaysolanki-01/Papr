@@ -1,8 +1,19 @@
 import { renderToBuffer } from "@react-pdf/renderer";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { InvoicePdf } from "@/lib/pdf/invoice-pdf";
 import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
+
+async function fetchLogoAsBase64(url: string | null): Promise<string> {
+  if (!url) return "";
+  try {
+    const res = await fetch(url, { cache: "force-cache" });
+    if (!res.ok) return "";
+    const buf = await res.arrayBuffer();
+    const mime = res.headers.get("content-type") ?? "image/png";
+    return `data:${mime};base64,${Buffer.from(buf).toString("base64")}`;
+  } catch { return ""; }
+}
 
 export async function GET(
   _request: Request,
@@ -11,7 +22,7 @@ export async function GET(
   try {
     const { id } = await params;
     const profile = await getAuthenticatedProfile();
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     const [invoiceRes, itemsRes, companyRes, settingsRes] = await Promise.all([
       supabase
@@ -43,19 +54,26 @@ export async function GET(
 
     const invoice = invoiceRes.data as Invoice;
 
-    const clientRes = await supabase
-      .from("clients")
-      .select("phone, email")
-      .eq("id", invoice.client_id)
-      .eq("company_id", profile.company_id)
-      .single();
+    const company = companyRes.data as Company;
+    const [clientRes, logoSrc, signatureSrc] = await Promise.all([
+      supabase
+        .from("clients")
+        .select("phone, email")
+        .eq("id", invoice.client_id)
+        .eq("company_id", profile.company_id)
+        .single(),
+      fetchLogoAsBase64(company.logo_url),
+      fetchLogoAsBase64(company.signature_url),
+    ]);
 
     const buffer = await renderToBuffer(
       <InvoicePdf
         invoice={invoice}
         items={(itemsRes.data ?? []) as InvoiceItem[]}
-        company={companyRes.data as Company}
+        company={company}
         settings={settingsRes.data as CompanySettings}
+        logoSrc={logoSrc}
+        signatureSrc={signatureSrc || undefined}
         clientPhone={clientRes.data?.phone ?? null}
         clientEmail={clientRes.data?.email ?? null}
       />

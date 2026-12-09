@@ -25,9 +25,13 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
+  // getSession() reads the JWT from the cookie — no network round-trip.
+  // getUser() would call Supabase Auth on every request, adding 50–200ms per navigation.
+  // Real token validation happens inside guard.ts; middleware only needs redirect logic.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   const isAuthPage =
     request.nextUrl.pathname.startsWith("/login") ||

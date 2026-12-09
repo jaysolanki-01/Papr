@@ -40,21 +40,30 @@ export const INDIAN_STATES = [
 ] as const;
 
 export const SERVICE_CATEGORIES = [
-  "D2C Performance Marketing",
+  "Digital Marketing & Growth",
   "Social Media Marketing",
-  "SEO",
-  "AEO",
-  "GEO",
-  "Website Development",
+  "Paid Advertising & PPC",
+  "Website & Web Development",
   "E-commerce Development",
-  "Google Ads Management",
-  "Meta Ads Management",
-  "AI Automation",
-  "WhatsApp Automation",
-  "Branding",
-  "Graphic Design",
-  "Marketing Consultancy",
+  "AI & Business Automation",
+  "Branding & Identity Design",
+  "Graphic & Creative Design",
+  "Business & Marketing Consultancy",
+  "IT Infrastructure & Technical Support",
 ] as const;
+
+export const CATEGORY_HSN_MAP: Record<string, string> = {
+  "Digital Marketing & Growth":        "998361",
+  "Social Media Marketing":            "998361",
+  "Paid Advertising & PPC":            "998361",
+  "Website & Web Development":         "998314",
+  "E-commerce Development":            "998314",
+  "AI & Business Automation":          "998314",
+  "Branding & Identity Design":        "998397",
+  "Graphic & Creative Design":         "998391",
+  "Business & Marketing Consultancy":  "998312",
+  "IT Infrastructure & Technical Support": "998313",
+};
 
 export const EXPENSE_CATEGORIES = [
   "Office Supplies",

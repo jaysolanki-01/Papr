@@ -9,6 +9,7 @@ import {
   requirePermission,
   requireRole,
 } from "@/lib/auth/guard";
+import { createNotification } from "@/app/actions/notifications";
 import { hasPermission } from "@/lib/permissions/roles";
 import {
   rupeesToPaise,
@@ -19,7 +20,17 @@ import {
 import type { Proposal, ProposalItem, UserRole } from "@/types";
 
 export interface ProposalWithClient extends Omit<Proposal, "client"> {
-  client: { client_name: string; company_name: string | null }[] | null;
+  client: {
+    client_name: string;
+    company_name: string | null;
+    email: string | null;
+    phone: string | null;
+  }[] | {
+    client_name: string;
+    company_name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
 }
 
 export interface LineItemInput {
@@ -93,12 +104,13 @@ async function fetchProposalsList(
   "use cache";
   cacheTag(`proposals:${companyId}`);
   if (createdBy) cacheTag(`proposals:${companyId}:${createdBy}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   let query = admin
     .from("proposals")
-    .select("*, client:clients(client_name, company_name)")
+    .select("*, client:clients(client_name, company_name, email, phone)")
     .eq("company_id", companyId)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false });
   if (createdBy) {
     query = query.eq("created_by", createdBy);
@@ -115,46 +127,73 @@ export async function getProposals(): Promise<ProposalWithClient[]> {
   return fetchProposalsList(profile.company_id, createdBy);
 }
 
-export async function getProposal(id: string): Promise<ProposalWithClient> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
+async function fetchProposalById(companyId: string, id: string): Promise<ProposalWithClient | null> {
+  "use cache";
+  cacheTag(`proposal:${id}`);
+  cacheTag(`proposals:${companyId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("proposals")
-    .select(
-      "*, client:clients(client_name, company_name)"
-    )
+    .select("*, client:clients(client_name, company_name, email, phone)")
     .eq("id", id)
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .single();
-
-  if (error || !data) {
-    redirect("/proposals");
-  }
-
-  return data as ProposalWithClient;
+  return (data as ProposalWithClient) ?? null;
 }
 
-export async function getProposalItems(
-  proposalId: string
-): Promise<ProposalItem[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data } = await supabase
+async function fetchProposalItemsById(id: string): Promise<ProposalItem[]> {
+  "use cache";
+  cacheTag(`proposal:${id}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("proposal_items")
     .select("*")
-    .eq("proposal_id", proposalId)
+    .eq("proposal_id", id)
     .order("sort_order", { ascending: true });
-
   return (data ?? []) as ProposalItem[];
+}
+
+export async function getProposal(id: string): Promise<ProposalWithClient> {
+  const profile = await getAuthenticatedProfile();
+  const data = await fetchProposalById(profile.company_id, id);
+  if (!data) redirect("/proposals");
+
+  // Backfill proposal number if missing
+  if (!data.proposal_number) {
+    const supabase = createAdminClient();
+    const { data: numResult } = await supabase.rpc("generate_document_number", {
+      p_company_id: profile.company_id,
+      p_document_type: "proposal",
+      p_date: data.proposal_date || new Date().toISOString().split("T")[0],
+    });
+    if (numResult) {
+      await supabase
+        .from("proposals")
+        .update({ proposal_number: numResult as string })
+        .eq("id", id);
+      data.proposal_number = numResult as string;
+      revalidatePath("/proposals");
+      revalidatePath(`/proposals/${id}`);
+      updateTag(`proposals:${profile.company_id}`);
+      updateTag(`proposal:${id}`);
+    }
+  }
+
+  return data;
+}
+
+export async function getProposalItems(proposalId: string): Promise<ProposalItem[]> {
+  await getAuthenticatedProfile();
+  return fetchProposalItemsById(proposalId);
 }
 
 export async function createProposal(
   formJson: string
 ): Promise<{ error?: string; id?: string }> {
   const profile = await requirePermission("proposals:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let parsed: {
     client_id: string;
@@ -162,10 +201,15 @@ export async function createProposal(
     project_description: string;
     proposal_date: string;
     expiry_date: string;
+    proposed_solution: string;
     scope_of_work: string;
     deliverables: string;
     timeline: string;
+    pricing_scope_info: string;
     payment_terms: string;
+    assumptions: string;
+    proposed_schedule: string;
+    conclusion: string;
     terms_and_conditions: string;
     additional_notes: string;
     discount_type: string;
@@ -188,6 +232,27 @@ export async function createProposal(
   if (!parsed.items?.length) {
     return { error: "At least one line item is required." };
   }
+  if (!parsed.proposed_solution?.trim()) {
+    return { error: "Proposed Solution is required." };
+  }
+  if (!parsed.pricing_scope_info?.trim()) {
+    return { error: "Pricing & Scope Information is required." };
+  }
+  if (!parsed.payment_terms?.trim()) {
+    return { error: "Payment Terms is required." };
+  }
+  if (!parsed.assumptions?.trim()) {
+    return { error: "Assumptions is required." };
+  }
+  if (!parsed.proposed_schedule?.trim()) {
+    return { error: "Proposed Schedule is required." };
+  }
+  if (!parsed.conclusion?.trim()) {
+    return { error: "Conclusion is required." };
+  }
+  if (!parsed.terms_and_conditions?.trim()) {
+    return { error: "Terms & Conditions is required." };
+  }
 
   const totals = recalculateProposalTotals(
     parsed.items,
@@ -204,10 +269,15 @@ export async function createProposal(
       project_description: parsed.project_description?.trim() || null,
       proposal_date: parsed.proposal_date || new Date().toISOString().split("T")[0],
       expiry_date: parsed.expiry_date || null,
+      proposed_solution: parsed.proposed_solution?.trim() || null,
       scope_of_work: parsed.scope_of_work?.trim() || null,
       deliverables: parsed.deliverables?.trim() || null,
       timeline: parsed.timeline?.trim() || null,
+      pricing_scope_info: parsed.pricing_scope_info?.trim() || null,
       payment_terms: parsed.payment_terms?.trim() || null,
+      assumptions: parsed.assumptions?.trim() || null,
+      proposed_schedule: parsed.proposed_schedule?.trim() || null,
+      conclusion: parsed.conclusion?.trim() || null,
       terms_and_conditions: parsed.terms_and_conditions?.trim() || null,
       additional_notes: parsed.additional_notes?.trim() || null,
       discount_type: parsed.discount_type || null,
@@ -251,6 +321,19 @@ export async function createProposal(
 
   await supabase.from("proposal_items").insert(itemRows);
 
+  // Generate proposal number immediately on creation
+  const { data: numResult } = await supabase.rpc("generate_document_number", {
+    p_company_id: profile.company_id,
+    p_document_type: "proposal",
+    p_date: parsed.proposal_date || new Date().toISOString().split("T")[0],
+  });
+  if (numResult) {
+    await supabase
+      .from("proposals")
+      .update({ proposal_number: numResult as string })
+      .eq("id", proposal.id);
+  }
+
   revalidatePath("/proposals");
   updateTag(`proposals:${profile.company_id}`);
   updateTag(`dashboard:${profile.company_id}`);
@@ -262,7 +345,7 @@ export async function updateProposal(
   formJson: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:edit_draft");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: existing } = await supabase
     .from("proposals")
@@ -285,10 +368,15 @@ export async function updateProposal(
     project_description: string;
     proposal_date: string;
     expiry_date: string;
+    proposed_solution: string;
     scope_of_work: string;
     deliverables: string;
     timeline: string;
+    pricing_scope_info: string;
     payment_terms: string;
+    assumptions: string;
+    proposed_schedule: string;
+    conclusion: string;
     terms_and_conditions: string;
     additional_notes: string;
     discount_type: string;
@@ -305,6 +393,13 @@ export async function updateProposal(
   if (!parsed.client_id || !parsed.project_title?.trim() || !parsed.items?.length) {
     return { error: "Client, title, and at least one item are required." };
   }
+  if (!parsed.proposed_solution?.trim()) return { error: "Proposed Solution is required." };
+  if (!parsed.pricing_scope_info?.trim()) return { error: "Pricing & Scope Information is required." };
+  if (!parsed.payment_terms?.trim()) return { error: "Payment Terms is required." };
+  if (!parsed.assumptions?.trim()) return { error: "Assumptions is required." };
+  if (!parsed.proposed_schedule?.trim()) return { error: "Proposed Schedule is required." };
+  if (!parsed.conclusion?.trim()) return { error: "Conclusion is required." };
+  if (!parsed.terms_and_conditions?.trim()) return { error: "Terms & Conditions is required." };
 
   const totals = recalculateProposalTotals(
     parsed.items,
@@ -320,10 +415,15 @@ export async function updateProposal(
       project_description: parsed.project_description?.trim() || null,
       proposal_date: parsed.proposal_date || new Date().toISOString().split("T")[0],
       expiry_date: parsed.expiry_date || null,
+      proposed_solution: parsed.proposed_solution?.trim() || null,
       scope_of_work: parsed.scope_of_work?.trim() || null,
       deliverables: parsed.deliverables?.trim() || null,
       timeline: parsed.timeline?.trim() || null,
+      pricing_scope_info: parsed.pricing_scope_info?.trim() || null,
       payment_terms: parsed.payment_terms?.trim() || null,
+      assumptions: parsed.assumptions?.trim() || null,
+      proposed_schedule: parsed.proposed_schedule?.trim() || null,
+      conclusion: parsed.conclusion?.trim() || null,
       terms_and_conditions: parsed.terms_and_conditions?.trim() || null,
       additional_notes: parsed.additional_notes?.trim() || null,
       discount_type: parsed.discount_type || null,
@@ -374,6 +474,7 @@ export async function updateProposal(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   redirect(`/proposals/${id}`);
 }
@@ -382,11 +483,11 @@ export async function submitProposal(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:submit");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status, company_id")
+    .select("status, company_id, project_title")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -419,9 +520,18 @@ export async function submitProposal(
     performed_by: profile.id,
   });
 
+  await createNotification({
+    company_id: profile.company_id,
+    type: "proposal_submitted",
+    title: "Proposal submitted for approval",
+    body: proposal.project_title,
+    link: `/proposals/${id}`,
+  });
+
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -429,12 +539,12 @@ export async function submitProposal(
 export async function approveProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const profile = await requireRole("owner", "super_admin");
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status, company_id, proposal_date")
+    .select("status, company_id, proposal_date, project_title")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -443,8 +553,9 @@ export async function approveProposal(
     return { error: "Proposal not found." };
   }
 
-  if (proposal.status !== "pending_approval") {
-    return { error: "Only pending proposals can be approved." };
+  const approvableStatuses = ["draft", "pending_approval", "changes_requested"];
+  if (!approvableStatuses.includes(proposal.status)) {
+    return { error: "This proposal cannot be approved in its current status." };
   }
 
   const { data: numResult } = await supabase.rpc("generate_document_number", {
@@ -476,9 +587,60 @@ export async function approveProposal(
     performed_by: profile.id,
   });
 
+  await createNotification({
+    company_id: profile.company_id,
+    type: "proposal_approved",
+    title: "Proposal approved",
+    body: proposal.project_title,
+    link: `/proposals/${id}`,
+  });
+
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+export async function markProposalAccepted(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const supabase = createAdminClient();
+
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select("status, project_title, company_id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!proposal) return { error: "Proposal not found." };
+
+  const acceptableStatuses = ["draft", "pending_approval", "approved", "sent", "changes_requested"];
+  if (!acceptableStatuses.includes(proposal.status)) {
+    return { error: "This proposal cannot be accepted in its current status." };
+  }
+
+  const { error } = await supabase
+    .from("proposals")
+    .update({ status: "accepted", approved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to mark proposal as accepted." };
+
+  await supabase.from("proposal_approvals").insert({
+    proposal_id: id,
+    action: "accepted",
+    performed_by: profile.id,
+  });
+
+  revalidatePath("/proposals");
+  revalidatePath(`/proposals/${id}`);
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -487,12 +649,12 @@ export async function rejectProposal(
   id: string,
   reason: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const profile = await requireRole("owner", "super_admin");
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status")
+    .select("status, project_title")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -521,9 +683,18 @@ export async function rejectProposal(
     comment: reason.trim() || null,
   });
 
+  await createNotification({
+    company_id: profile.company_id,
+    type: "proposal_rejected",
+    title: "Proposal rejected",
+    body: proposal.project_title,
+    link: `/proposals/${id}`,
+  });
+
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -532,8 +703,8 @@ export async function requestChanges(
   id: string,
   changes: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const profile = await requireRole("owner", "super_admin");
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -569,6 +740,7 @@ export async function requestChanges(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -577,7 +749,7 @@ export async function markProposalSent(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("proposals:mark_sent");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -607,49 +779,17 @@ export async function markProposalSent(
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
 
-export async function markProposalAccepted(
-  id: string
-): Promise<{ error?: string }> {
-  const profile = await requirePermission("proposals:mark_sent");
-  const supabase = await createClient();
-
-  const { data: proposal } = await supabase
-    .from("proposals")
-    .select("status")
-    .eq("id", id)
-    .eq("company_id", profile.company_id)
-    .single();
-
-  if (!proposal || proposal.status !== "sent") {
-    return { error: "Only sent proposals can be marked as accepted." };
-  }
-
-  const { error } = await supabase
-    .from("proposals")
-    .update({ status: "accepted" })
-    .eq("id", id)
-    .eq("company_id", profile.company_id);
-
-  if (error) {
-    return { error: "Failed to mark proposal as accepted." };
-  }
-
-  revalidatePath("/proposals");
-  revalidatePath(`/proposals/${id}`);
-  updateTag(`proposals:${profile.company_id}`);
-  updateTag(`dashboard:${profile.company_id}`);
-  return {};
-}
 
 export async function convertProposalToInvoice(
   proposalId: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: proposal } = await supabase
     .from("proposals")
@@ -662,9 +802,8 @@ export async function convertProposalToInvoice(
 
   if (!proposal) return { error: "Proposal not found." };
 
-  const convertibleStatuses = ["accepted", "sent", "approved"];
-  if (!convertibleStatuses.includes(proposal.status)) {
-    return { error: "Only accepted, sent, or approved proposals can be converted to an invoice." };
+  if (["cancelled", "rejected"].includes(proposal.status)) {
+    return { error: "Cancelled or rejected proposals cannot be converted to an invoice." };
   }
 
   const { data: existing } = await supabase
@@ -809,16 +948,129 @@ export async function convertProposalToInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/proposals/${proposalId}`);
   updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${proposalId}`);
   updateTag(`dashboard:${profile.company_id}`);
   updateTag(`invoices:${profile.company_id}`);
   redirect(`/invoices/${invoice.id}`);
 }
 
+export async function sendProposalByEmail(
+  proposalId: string
+): Promise<{ success: boolean; error?: string }> {
+  const profile = await getAuthenticatedProfile();
+
+  const { getCompanySmtpConfig } = await import("@/app/actions/company");
+  const { createTransporter, formatFrom } = await import("@/lib/email/transporter");
+  const { buildProposalEmailHtml } = await import("@/lib/email/proposal-template");
+
+  const smtpConfig = await getCompanySmtpConfig(profile.company_id);
+  if (!smtpConfig) {
+    return { success: false, error: "Email not configured. Go to Settings → Integrations to set up SMTP." };
+  }
+
+  const supabase = createAdminClient();
+
+  const [proposalRes, companyRes] = await Promise.all([
+    supabase
+      .from("proposals")
+      .select("*, client:clients(client_name, company_name, email, billing_address, city, state, pincode)")
+      .eq("id", proposalId)
+      .eq("company_id", profile.company_id)
+      .single(),
+    supabase
+      .from("companies")
+      .select("name, email, phone")
+      .eq("id", profile.company_id)
+      .single(),
+  ]);
+
+  if (!proposalRes.data) return { success: false, error: "Proposal not found." };
+
+  const proposal = proposalRes.data;
+  const rawClient = Array.isArray(proposal.client) ? proposal.client[0] : proposal.client;
+  if (!rawClient?.email) {
+    return { success: false, error: "Client has no email address on file." };
+  }
+
+  // Generate proposal number now if not yet assigned
+  let proposalNumber = proposal.proposal_number as string | null;
+  if (!proposalNumber) {
+    const { data: numResult } = await supabase.rpc("generate_document_number", {
+      p_company_id: profile.company_id,
+      p_document_type: "proposal",
+      p_date: proposal.proposal_date,
+    });
+    proposalNumber = (numResult as string | null) ?? null;
+    if (proposalNumber) {
+      await supabase.from("proposals").update({ proposal_number: proposalNumber }).eq("id", proposalId);
+    }
+  }
+
+  // Ensure proposal has an approval token
+  let approvalToken = (proposal as { approval_token?: string | null }).approval_token;
+  if (!approvalToken) {
+    const { data: tokenRes } = await supabase
+      .from("proposals")
+      .update({ approval_token: crypto.randomUUID() })
+      .eq("id", proposalId)
+      .select("approval_token")
+      .single();
+    approvalToken = tokenRes?.approval_token ?? null;
+  }
+
+  const clientName = rawClient.company_name || rawClient.client_name;
+  const company = companyRes.data;
+  const { formatCurrency } = await import("@/lib/calculations/money");
+  const { formatDate } = await import("@/lib/utils/dates");
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+  const pdfUrl = `${appUrl}/api/proposals/${proposalId}/pdf`;
+  const approvalUrl = approvalToken ? `${appUrl}/approve/${approvalToken}` : pdfUrl;
+
+  const html = buildProposalEmailHtml({
+    proposalNumber,
+    clientName,
+    companyName: company?.name ?? smtpConfig.fromName,
+    companyEmail: company?.email ?? null,
+    companyPhone: company?.phone ?? null,
+    projectTitle: proposal.project_title,
+    proposalDate: formatDate(proposal.proposal_date),
+    expiryDate: proposal.expiry_date ? formatDate(proposal.expiry_date) : null,
+    totalAmount: formatCurrency(proposal.total_paise),
+    pdfUrl,
+    approvalUrl,
+  });
+
+  try {
+    const transporter = createTransporter(smtpConfig);
+    const ref = proposalNumber ? `Proposal ${proposalNumber}` : "Proposal";
+    await transporter.sendMail({
+      from: formatFrom(smtpConfig),
+      to: rawClient.email,
+      subject: `${ref} — ${proposal.project_title}`,
+      html,
+    });
+
+    // Mark as sent
+    await supabase
+      .from("proposals")
+      .update({ status: "sent", sent_by: profile.id, sent_at: new Date().toISOString() })
+      .eq("id", proposalId)
+      .in("status", ["draft", "pending_approval", "approved", "changes_requested"]);
+
+    revalidatePath(`/proposals/${proposalId}`);
+    return { success: true };
+  } catch (e: unknown) {
+    console.error("Proposal email send failed:", e);
+    return { success: false, error: "Failed to send email. Check your SMTP settings." };
+  }
+}
+
 export async function cancelProposal(
   id: string
 ): Promise<{ error?: string }> {
-  const profile = await requireRole("owner");
-  const supabase = await createClient();
+  const profile = await requireRole("owner", "super_admin");
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from("proposals")
@@ -832,6 +1084,81 @@ export async function cancelProposal(
 
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+export async function deleteProposal(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const admin = createAdminClient();
+
+  const { data: proposal } = await admin
+    .from("proposals")
+    .select("id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
+    .single();
+
+  if (!proposal) return { error: "Proposal not found." };
+
+  const { error } = await admin
+    .from("proposals")
+    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to move proposal to trash." };
+
+  revalidatePath("/proposals");
+  revalidatePath("/trash");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  redirect("/proposals");
+}
+
+export async function restoreProposal(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const admin = createAdminClient();
+
+  const { error } = await admin
+    .from("proposals")
+    .update({ is_deleted: false, deleted_at: null })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to restore proposal." };
+
+  revalidatePath("/proposals");
+  revalidatePath("/trash");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`proposal:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+export async function permanentlyDeleteProposal(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const admin = createAdminClient();
+
+  const { error } = await admin
+    .from("proposals")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to permanently delete proposal." };
+
+  revalidatePath("/trash");
   updateTag(`proposals:${profile.company_id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};

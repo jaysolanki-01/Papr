@@ -1,32 +1,39 @@
 "use client";
 
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Menu, Bell, Search } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Menu, LogOut, User, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "./notification-bell";
 import type { Profile } from "@/types";
 
 interface HeaderProps {
   profile: Profile | null;
   onMenuClick: () => void;
   onSignOut: () => void;
+  unreadCount?: number;
 }
 
-export function Header({ profile, onMenuClick, onSignOut }: HeaderProps) {
+export function Header({ profile, onMenuClick, onSignOut, unreadCount = 0 }: HeaderProps) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const initials = profile?.full_name
     ?.split(" ")
     .map((n) => n[0])
     .join("")
     .toUpperCase()
     .slice(0, 2) ?? "U";
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    if (open) document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:px-6">
@@ -42,50 +49,48 @@ export function Header({ profile, onMenuClick, onSignOut }: HeaderProps) {
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <span className="sr-only">Search</span>
-        </Button>
+      <NotificationBell initialCount={unreadCount} />
 
-        <Button variant="ghost" size="icon" className="relative h-8 w-8">
-          <Bell className="h-4 w-4 text-muted-foreground" />
-          <span className="sr-only">Notifications</span>
-        </Button>
+      <div ref={menuRef} className="relative">
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="flex items-center gap-2 rounded-full px-2 py-1 text-sm font-medium transition-colors hover:bg-accent cursor-pointer"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {initials}
+          </span>
+          <span className="hidden sm:block max-w-[120px] truncate">
+            {profile?.full_name ?? "User"}
+          </span>
+          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className="relative h-8 w-8 rounded-full inline-flex items-center justify-center hover:bg-accent"
-          >
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium">{profile?.full_name ?? "User"}</p>
-                <p className="text-xs text-muted-foreground">
-                  {profile?.email}
-                </p>
-                <p className="text-xs capitalize text-muted-foreground">
-                  {profile?.role}
-                </p>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              render={<Link href="/settings/profile" />}
-            >
-              Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onSignOut} variant="destructive">
-              Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {open && (
+          <div className="absolute right-0 top-full mt-1.5 w-56 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg z-50">
+            <div className="px-3 py-2.5 border-b border-border">
+              <p className="text-sm font-medium truncate">{profile?.full_name ?? "User"}</p>
+              <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
+              <p className="text-xs capitalize text-muted-foreground mt-0.5">{profile?.role?.replace("_", " ")}</p>
+            </div>
+            <div className="p-1">
+              <Link
+                href="/settings/profile"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground cursor-pointer"
+              >
+                <User className="h-3.5 w-3.5" />
+                Profile
+              </Link>
+              <button
+                onClick={() => { setOpen(false); onSignOut(); }}
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

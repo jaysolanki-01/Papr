@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Pencil, Download } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { hasPermission } from "@/lib/permissions/roles";
 import { getProposal, getProposalItems } from "@/app/actions/proposals";
 import { createClient } from "@/lib/supabase/server";
 import { ProposalActions } from "@/components/proposals/proposal-actions";
+import { ProposalHeaderActions } from "@/components/proposals/proposal-header-actions";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, ProposalStatus } from "@/types";
@@ -46,7 +47,7 @@ export default async function ProposalDetailsPage({
   const role = profile.role as UserRole;
   const supabase = await createClient();
 
-  const [proposal, items, existingInvoice] = await Promise.all([
+  const [proposal, items, existingInvoice, companyRes] = await Promise.all([
     getProposal(id),
     getProposalItems(id),
     supabase
@@ -55,20 +56,44 @@ export default async function ProposalDetailsPage({
       .eq("proposal_id", id)
       .eq("company_id", profile.company_id)
       .maybeSingle(),
+    supabase
+      .from("companies")
+      .select("name")
+      .eq("id", profile.company_id)
+      .single(),
   ]);
 
   const canEdit =
     hasPermission(role, "proposals:edit_draft") &&
-    (proposal.status === "draft" || proposal.status === "changes_requested");
+    !["cancelled", "rejected"].includes(proposal.status);
 
-  const clientName = proposal.client?.[0]?.client_name ?? "Unknown Client";
+  const resolveOne = <T,>(v: T[] | T | null | undefined): T | null =>
+    !v ? null : Array.isArray(v) ? (v[0] ?? null) : v;
+  const resolvedClient = resolveOne(proposal.client) as {
+    client_name: string;
+    company_name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+  const clientName = resolvedClient?.company_name || resolvedClient?.client_name || "Unknown Client";
+  const clientEmail = resolvedClient?.email ?? null;
+  const clientPhone = resolvedClient?.phone ?? null;
+  const companyName = companyRes.data?.name ?? "";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between">
+      {proposal.is_deleted && (
+        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <Trash2 className="h-4 w-4 shrink-0" />
+          <span>This proposal is in the trash. Restore it from the </span>
+          <Link href="/trash" className="font-medium underline underline-offset-2">trash page</Link>
+          <span> to make it active again.</span>
+        </div>
+      )}
+      <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/proposals"
+            href={proposal.is_deleted ? "/trash" : "/proposals"}
             className="rounded-md p-1 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -91,29 +116,19 @@ export default async function ProposalDetailsPage({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            render={<a href={`/api/proposals/${id}/pdf`} download />}
-          >
-            <Download className="mr-1 h-4 w-4" />
-            PDF
-          </Button>
-          {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href={`/proposals/${id}/edit`} />}
-            >
-              <Pencil className="mr-1 h-4 w-4" />
-              Edit
-            </Button>
-          )}
-        </div>
+        {!proposal.is_deleted && <ProposalHeaderActions
+          proposalId={id}
+          canEdit={canEdit}
+          proposalStatus={proposal.status}
+          clientEmail={clientEmail}
+          clientPhone={clientPhone}
+          projectTitle={proposal.project_title}
+          proposalNumber={proposal.proposal_number}
+          companyName={companyName}
+        />}
       </div>
 
-      <ProposalActions
+      {!proposal.is_deleted && <ProposalActions
         proposalId={id}
         status={proposal.status as ProposalStatus}
         role={role}
@@ -121,7 +136,7 @@ export default async function ProposalDetailsPage({
         canMarkSent={hasPermission(role, "proposals:mark_sent")}
         canConvert={hasPermission(role, "invoices:create")}
         hasInvoice={!!existingInvoice.data}
-      />
+      />}
 
       {proposal.status === "changes_requested" &&
         proposal.requested_changes && (

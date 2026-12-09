@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/proposals/[id]/pdf": ["./public/*.png", "./public/*.jpg", "./public/fonts/*.ttf"],
+    "/api/invoices/[id]/pdf": ["./public/*.png", "./public/*.jpg", "./public/fonts/*.ttf"],
+  },
   experimental: {
     staleTimes: {
-      dynamic: 30,
-      static: 300,
+      dynamic: 300,
+      static: 1800,
     },
   },
   async headers() {

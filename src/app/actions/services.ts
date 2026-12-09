@@ -84,7 +84,7 @@ export async function createServiceAction(
   formData: FormData
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("services:manage");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const name = formData.get("name") as string;
   if (!name?.trim()) {
@@ -96,7 +96,7 @@ export async function createServiceAction(
     return { error: "Billing unit is required." };
   }
 
-  const { error } = await supabase.from("services").insert({
+  const { error } = await admin.from("services").insert({
     company_id: profile.company_id,
     name: name.trim(),
     category: (formData.get("category") as string)?.trim() || null,
@@ -112,7 +112,8 @@ export async function createServiceAction(
   });
 
   if (error) {
-    return { error: "Failed to create service. Please try again." };
+    console.error("[createServiceAction] Supabase error:", error);
+    return { error: `Failed to create service: ${error.message}` };
   }
 
   revalidatePath("/services");
@@ -125,7 +126,7 @@ export async function updateServiceAction(
   formData: FormData
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("services:manage");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
   const name = formData.get("name") as string;
   if (!name?.trim()) {
@@ -137,7 +138,7 @@ export async function updateServiceAction(
     return { error: "Billing unit is required." };
   }
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("services")
     .update({
       name: name.trim(),
@@ -156,7 +157,7 @@ export async function updateServiceAction(
     .eq("company_id", profile.company_id);
 
   if (error) {
-    return { error: "Failed to update service. Please try again." };
+    return { error: `Failed to update service: ${error.message}` };
   }
 
   revalidatePath("/services");
@@ -169,9 +170,9 @@ export async function toggleServiceActive(
   isActive: boolean
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("services:manage");
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("services")
     .update({ is_active: isActive })
     .eq("id", id)

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Pencil, Download } from "lucide-react";
+import { ArrowLeft, Pencil, Download, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,9 @@ import {
 } from "@/components/ui/table";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
-import { getInvoice, getInvoiceItems } from "@/app/actions/invoices";
+import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/invoices";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
+import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, InvoiceStatus } from "@/types";
@@ -41,9 +42,10 @@ export default async function InvoiceDetailsPage({
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
 
-  const [invoice, items] = await Promise.all([
+  const [invoice, items, sendData] = await Promise.all([
     getInvoice(id),
     getInvoiceItems(id),
+    getInvoiceSendData(id),
   ]);
 
   const canEdit =
@@ -51,10 +53,18 @@ export default async function InvoiceDetailsPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {invoice.is_deleted && (
+        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <Trash2 className="h-4 w-4 shrink-0" />
+          <span>This invoice is in the trash. Restore it from the </span>
+          <Link href="/trash" className="font-medium underline underline-offset-2">trash page</Link>
+          <span> to make it active again.</span>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
-            href="/invoices"
+            href={invoice.is_deleted ? "/trash" : "/invoices"}
             className="rounded-md p-1 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -76,7 +86,10 @@ export default async function InvoiceDetailsPage({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!invoice.is_deleted && hasPermission(role, "invoices:view") && (
+            <InvoiceSendButtons invoiceId={id} sendData={sendData} />
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -104,6 +117,7 @@ export default async function InvoiceDetailsPage({
         canIssue={hasPermission(role, "invoices:issue")}
         canCancel={hasPermission(role, "invoices:cancel")}
         hasPaidAmount={invoice.amount_paid_paise > 0}
+        isOwner={role === "owner"}
       />
 
       {invoice.status === "cancelled" && invoice.cancellation_reason && (

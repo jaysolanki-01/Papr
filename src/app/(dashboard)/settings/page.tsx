@@ -3,7 +3,7 @@ import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { Building2, Users, FileText, Shield, User } from "lucide-react";
+import { Building2, Users, FileText, Shield, User, Plug } from "lucide-react";
 const settingsLinks = [
   {
     title: "Company",
@@ -25,6 +25,13 @@ const settingsLinks = [
     href: "/settings/documents",
     icon: FileText,
     permission: "settings:documents" as const,
+  },
+  {
+    title: "Integrations",
+    description: "Connect your SMTP email server and WhatsApp Business number",
+    href: "/settings/integrations",
+    icon: Plug,
+    permission: "settings:company" as const,
   },
   {
     title: "Profile",

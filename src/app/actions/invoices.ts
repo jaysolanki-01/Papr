@@ -19,10 +19,11 @@ import {
 import type { Invoice, InvoiceItem, UserRole } from "@/types";
 
 export interface InvoiceWithClient extends Omit<Invoice, "client"> {
-  client: { client_name: string; company_name: string | null }[] | null;
+  client: { client_name: string; company_name: string | null }[] | { client_name: string; company_name: string | null } | null;
 }
 
 export interface InvoiceLineItemInput {
+  local_id: string;
   description: string;
   hsn_sac: string;
   quantity: number;
@@ -30,6 +31,8 @@ export interface InvoiceLineItemInput {
   rate: number;
   discount_percent: number;
   tax_percent: number;
+  is_heading: boolean;
+  parent_local_id: string | null;
 }
 
 function recalculateInvoiceItem(
@@ -77,6 +80,7 @@ function recalculateInvoiceTotals(
   let totalTaxPaise = 0;
 
   for (const item of items) {
+    if (item.is_heading) continue;
     const calc = recalculateInvoiceItem(item, isInterstate);
     subtotalPaise += calc.taxable_amount_paise;
     cgstPaise += calc.cgst_amount_paise;
@@ -104,12 +108,13 @@ function recalculateInvoiceTotals(
 async function fetchInvoicesList(companyId: string): Promise<InvoiceWithClient[]> {
   "use cache";
   cacheTag(`invoices:${companyId}`);
-  cacheLife("seconds");
+  cacheLife("minutes");
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("invoices")
     .select("*, client:clients(client_name, company_name)")
     .eq("company_id", companyId)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false });
   if (error) throw new Error("Failed to load invoices");
   return (data ?? []) as InvoiceWithClient[];
@@ -120,41 +125,96 @@ export async function getInvoices(): Promise<InvoiceWithClient[]> {
   return fetchInvoicesList(profile.company_id);
 }
 
-export async function getInvoice(id: string): Promise<InvoiceWithClient> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
+async function fetchOverdueInvoices(companyId: string): Promise<InvoiceWithClient[]> {
+  "use cache";
+  cacheTag(`invoices:${companyId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("invoices")
+    .select("*, client:clients(client_name, company_name)")
+    .eq("company_id", companyId)
+    .eq("status", "overdue")
+    .eq("is_deleted", false)
+    .order("due_date", { ascending: true });
+  return (data ?? []) as InvoiceWithClient[];
+}
 
-  const { data, error } = await supabase
+export async function getOverdueInvoices(): Promise<InvoiceWithClient[]> {
+  const profile = await getAuthenticatedProfile();
+  return fetchOverdueInvoices(profile.company_id);
+}
+
+export async function markOverdueInvoices(): Promise<{ updated: number }> {
+  const profile = await getAuthenticatedProfile();
+  const admin = createAdminClient();
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data, error } = await admin
+    .from("invoices")
+    .update({ status: "overdue", updated_at: new Date().toISOString() })
+    .eq("company_id", profile.company_id)
+    .in("status", ["issued", "partially_paid"])
+    .lt("due_date", today)
+    .select("id");
+
+  if (error) {
+    console.error("Failed to mark overdue invoices:", error.message);
+    return { updated: 0 };
+  }
+
+  const updatedCount = data?.length ?? 0;
+  if (updatedCount > 0) {
+    updateTag(`invoices:${profile.company_id}`);
+  }
+
+  return { updated: updatedCount };
+}
+
+async function fetchInvoiceById(
+  companyId: string,
+  id: string
+): Promise<InvoiceWithClient | null> {
+  "use cache";
+  cacheTag(`invoice:${id}`);
+  cacheTag(`invoices:${companyId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("invoices")
     .select("*, client:clients(client_name, company_name)")
     .eq("id", id)
-    .eq("company_id", profile.company_id)
+    .eq("company_id", companyId)
     .single();
+  return (data as InvoiceWithClient) ?? null;
+}
 
-  if (error || !data) {
-    redirect("/invoices");
-  }
+async function fetchInvoiceItemsById(id: string): Promise<InvoiceItem[]> {
+  "use cache";
+  cacheTag(`invoice:${id}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("invoice_items")
+    .select("*")
+    .eq("invoice_id", id)
+    .order("sort_order", { ascending: true });
+  if (error) throw new Error("Failed to load invoice items");
+  return (data ?? []) as InvoiceItem[];
+}
 
-  return data as InvoiceWithClient;
+export async function getInvoice(id: string): Promise<InvoiceWithClient> {
+  const profile = await getAuthenticatedProfile();
+  const data = await fetchInvoiceById(profile.company_id, id);
+  if (!data) redirect("/invoices");
+  return data;
 }
 
 export async function getInvoiceItems(
   invoiceId: string
 ): Promise<InvoiceItem[]> {
-  const profile = await getAuthenticatedProfile();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("invoice_items")
-    .select("*")
-    .eq("invoice_id", invoiceId)
-    .order("sort_order", { ascending: true });
-
-  if (error) {
-    throw new Error("Failed to load invoice items");
-  }
-
-  return (data ?? []) as InvoiceItem[];
+  await getAuthenticatedProfile();
+  return fetchInvoiceItemsById(invoiceId);
 }
 
 export async function createInvoice(formJson: string): Promise<{
@@ -162,7 +222,7 @@ export async function createInvoice(formJson: string): Promise<{
   id?: string;
 }> {
   const profile = await requirePermission("invoices:create");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const payload = JSON.parse(formJson);
 
   const clientId: string = payload.client_id;
@@ -252,25 +312,59 @@ export async function createInvoice(formJson: string): Promise<{
     return { error: invoiceError?.message ?? "Failed to create invoice." };
   }
 
-  const itemRows = items.map((item, idx) => {
-    const calc = recalculateInvoiceItem(item, isInterstate);
+  const topLevelItems = items.filter((i) => !i.parent_local_id);
+  const subItems = items.filter((i) => !!i.parent_local_id);
+
+  const topLevelRows = topLevelItems.map((item, idx) => {
+    const zeroCalc = { rate_paise: 0, discount_amount_paise: 0, taxable_amount_paise: 0, cgst_percent: 0, cgst_amount_paise: 0, sgst_percent: 0, sgst_amount_paise: 0, igst_percent: 0, igst_amount_paise: 0, total_tax_paise: 0, total_paise: 0 };
+    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate);
     return {
       invoice_id: invoice.id,
       sort_order: idx + 1,
       description: item.description,
       hsn_sac: item.hsn_sac || null,
-      quantity: item.quantity,
+      quantity: item.is_heading ? 1 : item.quantity,
       unit: item.unit,
+      is_heading: item.is_heading,
+      parent_item_id: null,
       ...calc,
     };
   });
 
-  const { error: itemsError } = await supabase
+  const { data: insertedTop, error: topError } = await supabase
     .from("invoice_items")
-    .insert(itemRows);
+    .insert(topLevelRows)
+    .select("id");
 
-  if (itemsError) {
-    return { error: itemsError.message };
+  if (topError || !insertedTop) {
+    return { error: topError?.message ?? "Failed to insert items." };
+  }
+
+  const localIdToDbId: Record<string, string> = {};
+  topLevelItems.forEach((item, i) => {
+    localIdToDbId[item.local_id] = insertedTop[i].id;
+  });
+
+  if (subItems.length > 0) {
+    const subRows = subItems.map((item, idx) => {
+      const calc = recalculateInvoiceItem(item, isInterstate);
+      return {
+        invoice_id: invoice.id,
+        sort_order: topLevelItems.length + idx + 1,
+        description: item.description,
+        hsn_sac: item.hsn_sac || null,
+        quantity: item.quantity,
+        unit: item.unit,
+        is_heading: false,
+        parent_item_id: localIdToDbId[item.parent_local_id!] ?? null,
+        ...calc,
+      };
+    });
+
+    const { error: subError } = await supabase.from("invoice_items").insert(subRows);
+    if (subError) {
+      return { error: subError.message };
+    }
   }
 
   revalidatePath("/invoices");
@@ -284,7 +378,7 @@ export async function updateInvoice(
   formJson: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:edit_draft");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: existing } = await supabase
     .from("invoices")
@@ -356,30 +450,66 @@ export async function updateInvoice(
 
   await supabase.from("invoice_items").delete().eq("invoice_id", id);
 
-  const itemRows = items.map((item, idx) => {
-    const calc = recalculateInvoiceItem(item, isInterstate);
+  const topLevelItems = items.filter((i) => !i.parent_local_id);
+  const subItems = items.filter((i) => !!i.parent_local_id);
+
+  const zeroCalc = { rate_paise: 0, discount_amount_paise: 0, taxable_amount_paise: 0, cgst_percent: 0, cgst_amount_paise: 0, sgst_percent: 0, sgst_amount_paise: 0, igst_percent: 0, igst_amount_paise: 0, total_tax_paise: 0, total_paise: 0 };
+
+  const topLevelRows = topLevelItems.map((item, idx) => {
+    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate);
     return {
       invoice_id: id,
       sort_order: idx + 1,
       description: item.description,
       hsn_sac: item.hsn_sac || null,
-      quantity: item.quantity,
+      quantity: item.is_heading ? 1 : item.quantity,
       unit: item.unit,
+      is_heading: item.is_heading,
+      parent_item_id: null,
       ...calc,
     };
   });
 
-  const { error: itemsError } = await supabase
+  const { data: insertedTop, error: topError } = await supabase
     .from("invoice_items")
-    .insert(itemRows);
+    .insert(topLevelRows)
+    .select("id");
 
-  if (itemsError) {
-    return { error: itemsError.message };
+  if (topError || !insertedTop) {
+    return { error: topError?.message ?? "Failed to insert items." };
+  }
+
+  const localIdToDbId: Record<string, string> = {};
+  topLevelItems.forEach((item, i) => {
+    localIdToDbId[item.local_id] = insertedTop[i].id;
+  });
+
+  if (subItems.length > 0) {
+    const subRows = subItems.map((item, idx) => {
+      const calc = recalculateInvoiceItem(item, isInterstate);
+      return {
+        invoice_id: id,
+        sort_order: topLevelItems.length + idx + 1,
+        description: item.description,
+        hsn_sac: item.hsn_sac || null,
+        quantity: item.quantity,
+        unit: item.unit,
+        is_heading: false,
+        parent_item_id: localIdToDbId[item.parent_local_id!] ?? null,
+        ...calc,
+      };
+    });
+
+    const { error: subError } = await supabase.from("invoice_items").insert(subRows);
+    if (subError) {
+      return { error: subError.message };
+    }
   }
 
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -388,7 +518,7 @@ export async function issueInvoice(
   id: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:issue");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: invoice } = await supabase
     .from("invoices")
@@ -431,6 +561,7 @@ export async function issueInvoice(
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
   updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
@@ -440,7 +571,7 @@ export async function cancelInvoice(
   reason: string
 ): Promise<{ error?: string }> {
   const profile = await requirePermission("invoices:cancel");
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: invoice } = await supabase
     .from("invoices")
@@ -481,6 +612,226 @@ export async function cancelInvoice(
 
   revalidatePath("/invoices");
   revalidatePath(`/invoices/${id}`);
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+// ── Invoice sending ──────────────────────────────────────────────────────────
+
+export interface InvoiceSendData {
+  invoiceId: string;
+  invoiceNumber: string;
+  clientName: string;
+  clientEmail: string | null;
+  clientPhone: string | null;
+  companyName: string;
+  companyEmail: string | null;
+  companyPhone: string | null;
+  grandTotal: string;
+  amountPaid: string;
+  outstanding: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  status: string;
+  upiId: string | null;
+}
+
+async function fetchInvoiceSendData(
+  companyId: string,
+  invoiceId: string
+): Promise<InvoiceSendData> {
+  "use cache";
+  cacheTag(`invoice:${invoiceId}`);
+  cacheLife("minutes");
+  const admin = createAdminClient();
+
+  const [{ data: invoice }, { data: settings }, { data: company }] = await Promise.all([
+    admin
+      .from("invoices")
+      .select("*, client:clients(client_name, company_name, email, phone)")
+      .eq("id", invoiceId)
+      .eq("company_id", companyId)
+      .single(),
+    admin
+      .from("company_settings")
+      .select("bank_upi_id")
+      .eq("company_id", companyId)
+      .single(),
+    admin
+      .from("companies")
+      .select("name, email, phone")
+      .eq("id", companyId)
+      .single(),
+  ]);
+
+  if (!invoice) throw new Error("Invoice not found");
+
+  const client = Array.isArray(invoice.client) ? invoice.client[0] : invoice.client;
+  const paise = (n: number) => `₹${(n / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+
+  return {
+    invoiceId,
+    invoiceNumber: invoice.invoice_number ?? "Draft",
+    clientName: client?.client_name ?? invoice.client_name_snapshot ?? "Client",
+    clientEmail: (client as { email?: string | null })?.email ?? null,
+    clientPhone: (client as { phone?: string | null })?.phone ?? null,
+    companyName: company?.name ?? "Company",
+    companyEmail: company?.email ?? null,
+    companyPhone: company?.phone ?? null,
+    grandTotal: paise(invoice.grand_total_paise),
+    amountPaid: paise(invoice.amount_paid_paise),
+    outstanding: paise(invoice.outstanding_paise),
+    invoiceDate: invoice.invoice_date,
+    dueDate: invoice.due_date ?? null,
+    status: invoice.status,
+    upiId: settings?.bank_upi_id ?? null,
+  };
+}
+
+export async function getInvoiceSendData(invoiceId: string): Promise<InvoiceSendData> {
+  const profile = await getAuthenticatedProfile();
+  return fetchInvoiceSendData(profile.company_id, invoiceId);
+}
+
+export async function sendInvoiceByEmail(
+  invoiceId: string
+): Promise<{ success: boolean; error?: string }> {
+  const profile = await requirePermission("invoices:view");
+
+  const { getCompanySmtpConfig } = await import("@/app/actions/company");
+  const { createTransporter, formatFrom } = await import("@/lib/email/transporter");
+  const { buildInvoiceEmailHtml } = await import("@/lib/email/invoice-template");
+
+  const smtpConfig = await getCompanySmtpConfig(profile.company_id);
+  if (!smtpConfig) {
+    return {
+      success: false,
+      error: "Email not configured. Go to Settings → Integrations to set up SMTP.",
+    };
+  }
+
+  const data = await getInvoiceSendData(invoiceId);
+  if (!data.clientEmail) {
+    return { success: false, error: "Client has no email address on file." };
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+  const pdfUrl = `${appUrl}/api/invoices/${invoiceId}/pdf`;
+
+  const html = buildInvoiceEmailHtml({
+    invoiceNumber: data.invoiceNumber,
+    clientName: data.clientName,
+    companyName: data.companyName,
+    companyEmail: data.companyEmail,
+    companyPhone: data.companyPhone,
+    invoiceDate: data.invoiceDate,
+    dueDate: data.dueDate,
+    grandTotal: data.grandTotal,
+    amountPaid: data.amountPaid,
+    outstanding: data.outstanding,
+    status: data.status,
+    pdfUrl,
+    upiId: data.upiId,
+  });
+
+  try {
+    const transporter = createTransporter(smtpConfig);
+    await transporter.sendMail({
+      from: formatFrom(smtpConfig),
+      to: data.clientEmail,
+      subject: `Invoice ${data.invoiceNumber} from ${data.companyName}`,
+      html,
+    });
+    return { success: true };
+  } catch (e: unknown) {
+    console.error("Email send failed:", e);
+    return { success: false, error: "Failed to send email. Check your SMTP settings." };
+  }
+}
+
+export async function deleteInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const admin = createAdminClient();
+
+  const { data: invoice } = await admin
+    .from("invoices")
+    .select("id")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
+    .single();
+
+  if (!invoice) return { error: "Invoice not found." };
+
+  const { error } = await admin
+    .from("invoices")
+    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to move invoice to trash." };
+
+  revalidatePath("/invoices");
+  revalidatePath("/trash");
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  redirect("/invoices");
+}
+
+export async function restoreInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const admin = createAdminClient();
+
+  const { error } = await admin
+    .from("invoices")
+    .update({ is_deleted: false, deleted_at: null })
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to restore invoice." };
+
+  revalidatePath("/invoices");
+  revalidatePath("/trash");
+  updateTag(`invoices:${profile.company_id}`);
+  updateTag(`invoice:${id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return {};
+}
+
+export async function permanentlyDeleteInvoice(
+  id: string
+): Promise<{ error?: string }> {
+  const profile = await requireRole("owner", "super_admin");
+  const admin = createAdminClient();
+
+  const { data: invoice } = await admin
+    .from("invoices")
+    .select("amount_paid_paise")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+
+  if (!invoice) return { error: "Invoice not found." };
+  if ((invoice.amount_paid_paise ?? 0) > 0) {
+    return { error: "Cannot permanently delete an invoice with recorded payments. Reverse payments first." };
+  }
+
+  const { error } = await admin
+    .from("invoices")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", profile.company_id);
+
+  if (error) return { error: "Failed to permanently delete invoice." };
+
+  revalidatePath("/trash");
   updateTag(`invoices:${profile.company_id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return {};

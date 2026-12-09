@@ -5,93 +5,92 @@ import {
   View,
   Image,
   StyleSheet,
+  Font,
 } from "@react-pdf/renderer";
 import fs from "fs";
 import path from "path";
+
+// ─── Font registration ────────────────────────────────────────────────────────
+// Use public HTTP URLs so fonts are always reachable in serverless environments
+// (Vercel serverless bundles don't reliably include public/ files via fs paths)
+const _APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+Font.register({
+  family: "LexendDeca",
+  fonts: [
+    { src: `${_APP_URL}/fonts/lexend-deca-400.ttf`, fontWeight: 400 },
+    { src: `${_APP_URL}/fonts/lexend-deca-600.ttf`, fontWeight: 600 },
+    { src: `${_APP_URL}/fonts/lexend-deca-700.ttf`, fontWeight: 700 },
+  ],
+});
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
-let LOGO_SRC = "";
-try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
-  LOGO_SRC = `data:image/png;base64,${buf.toString("base64")}`;
-} catch { /* logo will be hidden if file missing */ }
+// ─── Asset loading ───────────────────────────────────────────────────────────
+function loadLogoSrc(): string {
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
+    return `data:image/png;base64,${buf.toString("base64")}`;
+  } catch { return ""; }
+}
 
-let SIG_SRC = "";
-try {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "signature.png"));
-  SIG_SRC = `data:image/png;base64,${buf.toString("base64")}`;
-} catch { /* signature will fall back to line */ }
+// ─── Design tokens ───────────────────────────────────────────────────────────
+const BG    = "#fafaf8";
+const BLACK = "#111111";
+const TEXT  = "#2e2e2e";
+const MUTED = "#888888";
+const BORDER = "#ddddd8";
+const GHOST = "#eeeeea";
 
-const RED = "#C0392B";
-const BLACK = "#1a1a1a";
-const BORDER = "#cbd5e1";
-const TABLE_BORDER = "#94a3b8";
-const MUTED = "#64748b";
-const LIGHT = "#f8fafc";
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function up(str: string) { return str.toUpperCase(); }
 
-const s = StyleSheet.create({
-  page: { paddingBottom: 55, fontSize: 9, fontFamily: "Helvetica", color: BLACK },
-  bar: { height: 4, backgroundColor: RED },
+function fmtDateLong(dateStr: string): string {
+  const d = new Date(dateStr);
+  const M = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE",
+    "JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  return `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`;
+}
 
-  header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 20, paddingBottom: 12 },
-  logoWrap: { marginBottom: 6 },
-  logo: { width: 140, height: 28 },
-  companyLine: { fontSize: 7.5, color: "#475569", marginTop: 1.5 },
-  titleWrap: { alignItems: "flex-end" },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", color: RED },
-  docNo: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 4 },
-  meta: { fontSize: 8, color: "#475569", marginTop: 2 },
+function parseBullets(text: string): string[] {
+  return text
+    .split("\n")
+    .map(l => l.trim().replace(/^[-*→•]\s*/, "").replace(/^\d+\.\s*/, ""))
+    .filter(l => l.length > 0);
+}
 
-  divider: { borderBottomWidth: 2, borderBottomColor: RED, marginHorizontal: 30 },
-  thinDiv: { borderBottomWidth: 0.5, borderBottomColor: BORDER, marginHorizontal: 30 },
+function splitHalf<T>(arr: T[]): [T[], T[]] {
+  const mid = Math.ceil(arr.length / 2);
+  return [arr.slice(0, mid), arr.slice(mid)];
+}
 
-  cols: { flexDirection: "row", paddingHorizontal: 30, paddingVertical: 12, gap: 20 },
-  box: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, padding: 10 },
-  secLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: RED, textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 },
-  bold: { fontFamily: "Helvetica-Bold" },
-  fieldLabel: { fontSize: 7.5, color: MUTED, marginTop: 4 },
-  fieldVal: { fontSize: 9, marginTop: 1 },
+function parseTermsClauses(text: string): Array<{ num: string; sectionLabel: string; title: string; body: string }> {
+  const lines = text.split("\n").map(l => l.trim()).filter(l => l);
+  const clauses: Array<{ num: string; sectionLabel: string; title: string; body: string }> = [];
+  let i = 0;
+  while (i < lines.length) {
+    const numMatch = lines[i].match(/^(\d+)\s*[·.]\s*(.+)/);
+    if (numMatch && i + 1 < lines.length) {
+      const num = String(numMatch[1]).padStart(2, "0");
+      const sectionLabel = up(numMatch[2].trim());
+      i++;
+      const title = lines[i] ?? sectionLabel;
+      i++;
+      const bodyLines: string[] = [];
+      while (i < lines.length && !lines[i].match(/^\d+\s*[·.]/)) {
+        bodyLines.push(lines[i]);
+        i++;
+      }
+      clauses.push({ num, sectionLabel, title, body: bodyLines.join(" ") });
+    } else {
+      clauses.push({ num: "", sectionLabel: "", title: "", body: lines[i] });
+      i++;
+    }
+  }
+  return clauses;
+}
 
-  sectionTitle: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 6, marginHorizontal: 30, color: BLACK },
-  textBlock: { marginHorizontal: 30, fontSize: 9, lineHeight: 1.5, marginBottom: 8 },
-
-  table: { marginHorizontal: 30, marginTop: 8, borderWidth: 0.5, borderColor: TABLE_BORDER },
-  thRow: { flexDirection: "row", backgroundColor: RED },
-  tdRow: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: TABLE_BORDER },
-  tdRowAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: TABLE_BORDER, backgroundColor: "#fafafa" },
-  right: { textAlign: "right" },
-  hc: { paddingVertical: 6, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: "rgba(255,255,255,0.3)" },
-  hcEnd: { paddingVertical: 6, paddingHorizontal: 5 },
-  hText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 7.5 },
-  dc: { paddingVertical: 5, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: BORDER },
-  dcEnd: { paddingVertical: 5, paddingHorizontal: 5 },
-  cSr: { width: 25 },
-  cDesc: { flex: 1 },
-  cHsn: { width: 52 },
-  cQty: { width: 32 },
-  cRate: { width: 68 },
-  cTax: { width: 38 },
-  cAmt: { width: 78 },
-
-  totWrap: { flexDirection: "row", justifyContent: "flex-end", marginHorizontal: 30, marginTop: 8 },
-  totBox: { width: 230 },
-  totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2.5, paddingHorizontal: 8 },
-  totLabel: { color: MUTED, fontSize: 9 },
-  totVal: { fontFamily: "Helvetica-Bold", fontSize: 9, textAlign: "right" },
-  grandRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 8, backgroundColor: RED, marginTop: 4 },
-  grandText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 11 },
-
-  wordsRow: { marginHorizontal: 30, marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: LIGHT, borderRadius: 2 },
-
-  bottom: { flexDirection: "row", marginHorizontal: 30, marginTop: 15, gap: 20 },
-  sigBox: { flex: 1, alignItems: "flex-end", justifyContent: "flex-end", paddingBottom: 5 },
-  sigLine: { width: 150, borderBottomWidth: 1, borderBottomColor: BLACK, marginBottom: 4, marginTop: 20 },
-
-  footer: { position: "absolute", bottom: 16, left: 30, right: 30, borderTopWidth: 0.5, borderTopColor: BORDER, paddingTop: 5, textAlign: "center", fontSize: 7, color: MUTED },
-});
-
-interface ProposalPdfProps {
+// ─── Types ───────────────────────────────────────────────────────────────────
+export interface ProposalPdfProps {
   proposal: Proposal & {
     client_name: string;
     client_email?: string | null;
@@ -102,217 +101,898 @@ interface ProposalPdfProps {
   items: ProposalItem[];
   company: Company;
   settings: CompanySettings;
+  logoSrc?: string;
+  signatureSrc?: string;
 }
 
-export function ProposalPdf({ proposal, items, company, settings }: ProposalPdfProps) {
-  const addr1 = company.address_line1 || "";
-  const addr2 = company.address_line2 || "";
-  const cityLine = [company.city, company.state].filter(Boolean).join(", ") + (company.pincode ? " - " + company.pincode : "");
+type TocEntry = { label: string; pageNum: number };
+
+function computeStructure(
+  proposal: ProposalPdfProps["proposal"],
+  items: ProposalItem[]
+): { tocEntries: TocEntry[]; totalPages: number; serviceItems: ProposalItem[] } {
+  const serviceItems = items.filter(i => !i.is_optional && !!i.description);
+  const tocEntries: TocEntry[] = [];
+  let p = 3; // cover=1, toc=2
+
+  if (proposal.proposed_solution) {
+    tocEntries.push({ label: "Proposed Solution", pageNum: p++ });
+  }
+  if (proposal.scope_of_work || proposal.deliverables) {
+    tocEntries.push({ label: "Project Scope", pageNum: p++ });
+  }
+  if (proposal.assumptions || proposal.proposed_schedule) {
+    tocEntries.push({ label: "Assumptions & Schedule", pageNum: p++ });
+  }
+  for (const item of serviceItems) {
+    tocEntries.push({ label: item.service_name, pageNum: p++ });
+  }
+  tocEntries.push({ label: "Investment & Pricing", pageNum: p++ });
+  if (proposal.terms_and_conditions) {
+    tocEntries.push({ label: "Terms & Conditions", pageNum: p++ });
+  }
+  if (proposal.conclusion) {
+    tocEntries.push({ label: "Conclusion", pageNum: p++ });
+  }
+  tocEntries.push({ label: "Acceptance", pageNum: p });
+
+  return { tocEntries, totalPages: p, serviceItems };
+}
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
+const s = StyleSheet.create({
+  page: { backgroundColor: BG, fontSize: 10, fontFamily: "LexendDeca", paddingBottom: 50 },
+
+  // ── Cover ──
+  coverDecor: {
+    position: "absolute", fontSize: 280, fontFamily: "LexendDeca", fontWeight: 700,
+    color: GHOST, bottom: 56, right: -8, opacity: 0.9,
+  },
+  coverHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 36, paddingTop: 28, paddingBottom: 10 },
+  coverLogo: { width: 140, height: 28 },
+  coverLogoText: { fontSize: 20, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, letterSpacing: 2 },
+  coverDocWrap: { alignItems: "flex-end" },
+  coverDocLabel: { fontSize: 7, color: MUTED, letterSpacing: 2 },
+  coverDocDate: { fontSize: 9, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginTop: 3 },
+
+  coverRule: { height: 0.5, backgroundColor: BLACK, marginHorizontal: 36, marginTop: 80 },
+  coverMain: { paddingHorizontal: 36, paddingTop: 20 },
+  coverPreparedFor: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
+  coverClientName: { fontSize: 34, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginBottom: 6 },
+  coverProjectType: { fontSize: 15, fontFamily: "LexendDeca", color: MUTED, marginBottom: 10 },
+  coverTagline: { fontSize: 9, color: MUTED, maxWidth: 320, lineHeight: 1.5 },
+
+  coverRule2: { height: 0.5, backgroundColor: BORDER, marginHorizontal: 36, marginTop: 24 },
+  coverMeta: { flexDirection: "row", paddingHorizontal: 36, paddingTop: 16 },
+  coverMetaItem: { marginRight: 56 },
+  coverMetaLabel: { fontSize: 7, color: MUTED, letterSpacing: 1.5 },
+  coverMetaValue: { fontSize: 9.5, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginTop: 4 },
+
+  coverFooter: { position: "absolute", bottom: 20, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
+  coverFooterText: { fontSize: 7, color: MUTED },
+
+  // ── Inner page chrome ──
+  breadcrumbWrap: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+    paddingHorizontal: 36, paddingTop: 10, paddingBottom: 8,
+    borderTopWidth: 0.5, borderTopColor: BLACK,
+  },
+  breadcrumbText: { fontSize: 7, color: MUTED, letterSpacing: 1 },
+  breadcrumbDivider: { height: 0.5, backgroundColor: BORDER },
+
+  pageFooter: { position: "absolute", bottom: 18, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
+  pageFooterLeft: { fontSize: 7, color: MUTED },
+  pageFooterRight: { fontSize: 7, color: MUTED },
+
+  // ── Content ──
+  content: { paddingHorizontal: 36, paddingTop: 20 },
+  sectionLabel: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
+  h1: { fontSize: 22, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginBottom: 6 },
+  accentBar: { width: 24, height: 1, backgroundColor: BLACK, marginBottom: 18 },
+  bodyText: { fontSize: 10, lineHeight: 1.65, color: TEXT, marginBottom: 10 },
+
+  // ── Two-column bullets ──
+  twoColWrap: { flexDirection: "row", marginTop: 12 },
+  colLeft: { flex: 1, paddingRight: 16 },
+  colRight: { flex: 1, paddingLeft: 8 },
+  colLabel: { fontSize: 7, fontFamily: "LexendDeca", fontWeight: 700, letterSpacing: 1.5, color: MUTED, marginBottom: 10 },
+  bulletRow: { flexDirection: "row", paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: BORDER, alignItems: "flex-start" },
+  bulletArrow: { color: MUTED, marginRight: 8, fontSize: 10, width: 10 },
+  bulletText: { fontSize: 9.5, color: TEXT, flex: 1, lineHeight: 1.4 },
+
+  // ── Callout (light) ──
+  callout: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 12 },
+  calloutTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 10, color: BLACK, marginBottom: 5 },
+  calloutText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
+
+  // ── Note box ──
+  noteBox: { borderLeftWidth: 2, borderLeftColor: BORDER, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
+  noteLabel: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 9, color: BLACK, marginBottom: 2 },
+  noteText: { fontSize: 9, color: MUTED, lineHeight: 1.5 },
+
+  // ── Service pricing callout ──
+  pricingBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 14 },
+  pricingBoxTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 10.5, color: BLACK, marginBottom: 5 },
+  pricingBoxText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
+
+  // ── TOC ──
+  tocTable: { marginTop: 14, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
+  tocTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 7, paddingHorizontal: 10 },
+  tocTHText: { fontSize: 7, fontFamily: "LexendDeca", fontWeight: 700, color: MUTED, letterSpacing: 1 },
+  tocTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center" },
+  tocTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#f4f4f0" },
+  tocColNum: { width: 36, fontSize: 11, fontFamily: "LexendDeca", fontWeight: 700, color: "#ddddda" },
+  tocColSection: { flex: 1, fontSize: 10, color: BLACK },
+  tocColPage: { width: 36, fontSize: 10, color: MUTED, textAlign: "right" },
+
+  statChipsWrap: { flexDirection: "row", marginTop: 14 },
+  statChip: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center", marginRight: 8 },
+  statChipLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center" },
+  statValue: { fontSize: 20, fontFamily: "LexendDeca", fontWeight: 700, color: BLACK, marginBottom: 4 },
+  statLabel: { fontSize: 7, color: MUTED, letterSpacing: 1 },
+
+  // ── Full pricing table ──
+  ptable: { marginTop: 10, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
+  ptableTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 8, paddingHorizontal: 10 },
+  ptableTHText: { color: MUTED, fontFamily: "LexendDeca", fontWeight: 700, fontSize: 7, letterSpacing: 0.5 },
+  ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10 },
+  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#f4f4f0" },
+  ptCol1: { width: 28, fontSize: 9, color: MUTED },
+  ptCol2: { width: 100, fontSize: 9, color: BLACK },
+  ptCol3: { flex: 1, fontSize: 9, color: MUTED },
+  ptCol4: { width: 72, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "LexendDeca", fontWeight: 700 },
+  ptColBadge: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
+  ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "LexendDeca", fontWeight: 700 },
+
+  ptSubtotalRow: { flexDirection: "row", backgroundColor: GHOST, borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 7, paddingHorizontal: 10, justifyContent: "space-between" },
+  ptSubtotalLabel: { fontSize: 9, color: MUTED },
+  ptSubtotalVal: { fontSize: 9, color: BLACK, fontFamily: "LexendDeca", fontWeight: 700 },
+
+  ptGrandRow: { flexDirection: "row", backgroundColor: BLACK, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
+  ptGrandLabel: { color: "#ffffff", fontFamily: "LexendDeca", fontWeight: 700, fontSize: 11 },
+  ptGrandVal: { color: "#ffffff", fontFamily: "LexendDeca", fontWeight: 700, fontSize: 15 },
+
+  payRow: { flexDirection: "row", marginTop: 14 },
+  payCard: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, marginRight: 10 },
+  payCardLast: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12 },
+  payCardTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 9.5, color: BLACK, marginBottom: 4 },
+  payCardSub: { fontSize: 7.5, color: MUTED, letterSpacing: 0.5 },
+
+  wordsRow: { marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: GHOST, borderRadius: 2 },
+
+  // ── T&C ──
+  clauseWrap: { paddingBottom: 12, marginBottom: 12, borderBottomWidth: 0.5, borderBottomColor: BORDER },
+  clauseNum: { fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 3 },
+  clauseTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 10, color: BLACK, marginBottom: 5 },
+  clauseBody: { fontSize: 9.5, color: TEXT, lineHeight: 1.6 },
+
+  // ── Acceptance ──
+  nextStepsBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 10 },
+  nextStepsTitle: { fontFamily: "LexendDeca", fontWeight: 700, fontSize: 9.5, color: BLACK, marginBottom: 10 },
+  nextStep: { flexDirection: "row", marginBottom: 7, alignItems: "flex-start" },
+  nextStepNum: { fontSize: 10, fontFamily: "LexendDeca", fontWeight: 700, color: MUTED, marginRight: 8, width: 16 },
+  nextStepText: { fontSize: 10, color: TEXT, flex: 1, lineHeight: 1.4 },
+
+  sigSection: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 14, marginTop: 12 },
+  sigSectionTitle: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
+  sigGrid: { flexDirection: "row" },
+  sigField: { flex: 1, marginRight: 20 },
+  sigFieldLast: { flex: 1 },
+  sigLine: { height: 0.5, backgroundColor: BLACK, marginBottom: 4, marginTop: 24 },
+  sigLine2: { height: 0.5, backgroundColor: BORDER, marginBottom: 4, marginTop: 24 },
+  sigFieldLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.5 },
+  sigFieldValue: { fontSize: 9.5, color: BLACK, fontFamily: "LexendDeca", fontWeight: 700, marginTop: 4 },
+
+  acceptanceContact: { textAlign: "center", fontSize: 9.5, color: MUTED, marginTop: 20 },
+  acceptanceValidity: { textAlign: "center", fontSize: 9, color: MUTED, marginTop: 6 },
+});
+
+// ─── Shared sub-components ────────────────────────────────────────────────────
+
+function InnerChrome({ section, totalPages, companyName, cin, website }: {
+  section: string;
+  totalPages: number;
+  companyName: string;
+  cin: string | null;
+  website: string | null;
+}) {
+  return (
+    <>
+      <View style={s.breadcrumbWrap}>
+        <Text style={s.breadcrumbText}>{up(section)}</Text>
+        <Text style={s.breadcrumbText} render={({ pageNumber }) => `${pageNumber} / ${totalPages}`} />
+      </View>
+      <View style={s.breadcrumbDivider} />
+      <View style={s.pageFooter}>
+        <Text style={s.pageFooterLeft}>
+          {companyName}{cin ? ` · CIN: ${cin}` : ""}
+        </Text>
+        <Text style={s.pageFooterRight} render={({ pageNumber }) => `${pageNumber} / ${totalPages}`} />
+      </View>
+    </>
+  );
+}
+
+function BulletCol({ bullets }: { bullets: string[] }) {
+  return (
+    <View>
+      {bullets.map((b, i) => (
+        <View key={i} style={s.bulletRow}>
+          <Text style={s.bulletArrow}>{"–"}</Text>
+          <Text style={s.bulletText}>{b}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ─── Page components ─────────────────────────────────────────────────────────
+
+function CoverPage({ proposal, company, settings, logoSrc }: {
+  proposal: ProposalPdfProps["proposal"];
+  company: Company;
+  settings: CompanySettings;
+  logoSrc?: string;
+}) {
+  const LOGO_SRC = logoSrc || loadLogoSrc();
+  const validFor = proposal.expiry_date
+    ? (() => {
+        const diff = Math.round((new Date(proposal.expiry_date).getTime() - new Date(proposal.proposal_date).getTime()) / 86400000);
+        return diff > 0 ? `${diff} Days` : "30 Days";
+      })()
+    : "30 Days";
+
+  const preparedBy = settings.authorized_signatory_name ?? company.name;
 
   return (
-    <Document>
-      <Page size="A4" style={s.page}>
-        <View style={s.bar} />
+    <Page size="A4" style={s.page}>
+      {/* Decorative background character */}
+      <Text style={s.coverDecor}>P</Text>
 
-        {/* ========== HEADER ========== */}
-        <View style={s.header}>
-          <View style={{ maxWidth: 320 }}>
-            <View style={s.logoWrap}>
-              {LOGO_SRC ? <Image src={LOGO_SRC} style={s.logo} /> : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", letterSpacing: 2 }}>SARVOPAYA</Text>}
-            </View>
-            <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold", fontSize: 8 }]}>{company.name}</Text>
-            {addr1 ? <Text style={s.companyLine}>{addr1}</Text> : null}
-            {addr2 ? <Text style={s.companyLine}>{addr2}</Text> : null}
-            {cityLine.trim() ? <Text style={s.companyLine}>{cityLine}</Text> : null}
-            {company.phone ? <Text style={s.companyLine}>Phone: {company.phone}</Text> : null}
-            {company.email ? <Text style={s.companyLine}>Email: {company.email}</Text> : null}
-            {company.gstin ? <Text style={s.companyLine}>GSTIN: {company.gstin}</Text> : null}
-          </View>
-
-          <View style={s.titleWrap}>
-            <Text style={s.title}>PROPOSAL</Text>
-            {proposal.proposal_number ? (
-              <Text style={s.docNo}>{proposal.proposal_number}</Text>
-            ) : (
-              <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
-            )}
-            <Text style={s.meta}>Date: {fmtDate(proposal.proposal_date)}</Text>
-            {proposal.expiry_date ? <Text style={s.meta}>Valid Until: {fmtDate(proposal.expiry_date)}</Text> : null}
-          </View>
+      {/* Header */}
+      <View style={s.coverHeader}>
+        <View>
+          {LOGO_SRC ? (
+            <Image src={LOGO_SRC} style={s.coverLogo} />
+          ) : (
+            <Text style={s.coverLogoText}>{company.name.toUpperCase()}</Text>
+          )}
         </View>
-
-        <View style={s.divider} />
-
-        {/* ========== CLIENT + PROJECT ========== */}
-        <View style={s.cols}>
-          <View style={s.box}>
-            <Text style={s.secLabel}>Prepared For</Text>
-            <Text style={[s.bold, { fontSize: 10 }]}>{proposal.client_name}</Text>
-            {proposal.client_address ? (
-              <Text style={{ fontSize: 8.5, marginTop: 3, lineHeight: 1.4 }}>{proposal.client_address}</Text>
-            ) : null}
-            {proposal.client_gstin ? (
-              <View style={{ marginTop: 4 }}>
-                <Text style={s.fieldLabel}>GSTIN</Text>
-                <Text style={s.fieldVal}>{proposal.client_gstin}</Text>
-              </View>
-            ) : null}
-            {proposal.client_phone ? (
-              <View>
-                <Text style={s.fieldLabel}>Mobile</Text>
-                <Text style={s.fieldVal}>{proposal.client_phone}</Text>
-              </View>
-            ) : null}
-            {proposal.client_email ? (
-              <View>
-                <Text style={s.fieldLabel}>Email</Text>
-                <Text style={s.fieldVal}>{proposal.client_email}</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={s.box}>
-            <Text style={s.secLabel}>Project</Text>
-            <Text style={[s.bold, { fontSize: 10 }]}>{proposal.project_title}</Text>
-            {proposal.project_description ? (
-              <Text style={{ fontSize: 8.5, lineHeight: 1.4, color: "#475569", marginTop: 3 }}>
-                {proposal.project_description}
-              </Text>
-            ) : null}
-          </View>
+        <View style={s.coverDocWrap}>
+          <Text style={s.coverDocLabel}>PROPOSAL</Text>
+          <Text style={s.coverDocDate}>{fmtDateLong(proposal.proposal_date)}</Text>
         </View>
+      </View>
 
-        {/* ========== PRICING TABLE ========== */}
-        <Text style={s.sectionTitle}>Pricing</Text>
-        <View style={s.table}>
-          <View style={s.thRow}>
-            <View style={[s.hc, s.cSr]}><Text style={s.hText}>Sr.</Text></View>
-            <View style={[s.hc, s.cDesc]}><Text style={s.hText}>Service</Text></View>
-            <View style={[s.hc, s.cHsn]}><Text style={s.hText}>HSN/SAC</Text></View>
-            <View style={[s.hc, s.cQty]}><Text style={[s.hText, s.right]}>Qty</Text></View>
-            <View style={[s.hc, s.cRate]}><Text style={[s.hText, s.right]}>Rate</Text></View>
-            <View style={[s.hc, s.cTax]}><Text style={[s.hText, s.right]}>Tax</Text></View>
-            <View style={[s.hcEnd, s.cAmt]}><Text style={[s.hText, s.right]}>Amount</Text></View>
+      {/* Hairline rule */}
+      <View style={s.coverRule} />
+
+      {/* Main content */}
+      <View style={s.coverMain}>
+        <Text style={s.coverPreparedFor}>PREPARED FOR</Text>
+        <Text style={s.coverClientName}>{proposal.client_name}</Text>
+        <Text style={s.coverProjectType}>{proposal.project_title}</Text>
+        {proposal.project_description ? (
+          <Text style={s.coverTagline}>{proposal.project_description}</Text>
+        ) : null}
+      </View>
+
+      {/* Second rule */}
+      <View style={s.coverRule2} />
+
+      {/* Metadata */}
+      <View style={s.coverMeta}>
+        <View style={s.coverMetaItem}>
+          <Text style={s.coverMetaLabel}>PREPARED BY</Text>
+          <Text style={s.coverMetaValue}>{preparedBy}</Text>
+        </View>
+        <View style={s.coverMetaItem}>
+          <Text style={s.coverMetaLabel}>COMPANY</Text>
+          <Text style={s.coverMetaValue}>{company.name}</Text>
+        </View>
+        <View style={s.coverMetaItem}>
+          <Text style={s.coverMetaLabel}>VALID FOR</Text>
+          <Text style={s.coverMetaValue}>{validFor}</Text>
+        </View>
+        {proposal.proposal_number ? (
+          <View style={s.coverMetaItem}>
+            <Text style={s.coverMetaLabel}>REF NO.</Text>
+            <Text style={s.coverMetaValue}>{proposal.proposal_number}</Text>
           </View>
-          {items.map((item, i) => (
-            <View key={item.id} style={i % 2 === 1 ? s.tdRowAlt : s.tdRow}>
-              <View style={[s.dc, s.cSr]}><Text style={{ fontSize: 9, paddingLeft: 2 }}>{i + 1}</Text></View>
-              <View style={[s.dc, s.cDesc]}>
-                <Text style={{ fontSize: 9 }}>
-                  {item.service_name}
-                  {item.is_optional ? " (optional)" : ""}
-                </Text>
-                {item.description ? (
-                  <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>{item.description}</Text>
-                ) : null}
-                {item.unit && item.unit !== "unit" ? (
-                  <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>Unit: {item.unit}</Text>
-                ) : null}
-              </View>
-              <View style={[s.dc, s.cHsn]}><Text style={{ fontSize: 8.5 }}>{item.hsn_sac || "-"}</Text></View>
-              <View style={[s.dc, s.cQty]}><Text style={[{ fontSize: 9 }, s.right]}>{item.quantity}</Text></View>
-              <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 9 }, s.right]}>{fmtCurrency(item.rate_paise)}</Text></View>
-              <View style={[s.dc, s.cTax]}><Text style={[{ fontSize: 9 }, s.right]}>{item.tax_percent}%</Text></View>
-              <View style={[s.dcEnd, s.cAmt]}>
-                <Text style={[{ fontSize: 9, fontFamily: "Helvetica-Bold" }, s.right]}>
-                  {fmtCurrency(item.total_paise)}
-                </Text>
-              </View>
+        ) : null}
+      </View>
+
+      {/* Footer */}
+      <View style={s.coverFooter}>
+        <Text style={s.coverFooterText}>
+          {company.name}
+          {company.cin ? ` · CIN: ${company.cin}` : ""}
+          {" · Confidential"}
+        </Text>
+        {company.website ? (
+          <Text style={s.coverFooterText}>{company.website}</Text>
+        ) : null}
+      </View>
+    </Page>
+  );
+}
+
+function TocPage({ tocEntries, totalPages, proposal, items, company }: {
+  tocEntries: TocEntry[];
+  totalPages: number;
+  proposal: ProposalPdfProps["proposal"];
+  items: ProposalItem[];
+  company: Company;
+}) {
+  const serviceCount = items.filter(i => !i.is_optional).length;
+  const totalAmt = fmtCurrency(proposal.total_paise);
+
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Table of Contents" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>INSIDE THIS PROPOSAL</Text>
+        <Text style={s.h1}>{"What’s Covered"}</Text>
+        <View style={s.accentBar} />
+
+        {/* TOC table */}
+        <View style={s.tocTable}>
+          <View style={s.tocTH}>
+            <Text style={[s.tocTHText, { width: 36 }]}>#</Text>
+            <Text style={[s.tocTHText, { flex: 1 }]}>SECTION</Text>
+            <Text style={[s.tocTHText, { width: 36, textAlign: "right" }]}>PAGE</Text>
+          </View>
+          {tocEntries.map((entry, i) => (
+            <View key={i} style={i % 2 === 0 ? s.tocTR : s.tocTRAlt}>
+              <Text style={s.tocColNum}>{String(i + 1).padStart(2, "0")}</Text>
+              <Text style={s.tocColSection}>{entry.label}</Text>
+              <Text style={s.tocColPage}>{entry.pageNum}</Text>
             </View>
           ))}
         </View>
 
-        {/* ========== TOTALS ========== */}
-        <View style={s.totWrap}>
-          <View style={s.totBox}>
-            <View style={s.totRow}>
-              <Text style={s.totLabel}>Subtotal</Text>
-              <Text style={s.totVal}>{fmtCurrency(proposal.subtotal_paise)}</Text>
-            </View>
-            {proposal.discount_amount_paise > 0 ? (
-              <View style={s.totRow}>
-                <Text style={s.totLabel}>
-                  Discount ({proposal.discount_type === "percentage" ? `${proposal.discount_value}%` : "fixed"})
-                </Text>
-                <Text style={s.totVal}>-{fmtCurrency(proposal.discount_amount_paise)}</Text>
-              </View>
-            ) : null}
-            <View style={s.totRow}>
-              <Text style={s.totLabel}>Tax</Text>
-              <Text style={s.totVal}>{fmtCurrency(proposal.tax_amount_paise)}</Text>
-            </View>
-            <View style={s.grandRow}>
-              <Text style={s.grandText}>Total</Text>
-              <Text style={s.grandText}>{fmtCurrency(proposal.total_paise)}</Text>
-            </View>
+        {/* Collaboration model callout */}
+        {proposal.additional_notes ? (
+          <View style={s.callout}>
+            <Text style={s.calloutTitle}>About This Proposal</Text>
+            <Text style={s.calloutText}>{proposal.additional_notes}</Text>
+          </View>
+        ) : null}
+
+        {/* Stat chips */}
+        <View style={s.statChipsWrap}>
+          <View style={s.statChip}>
+            <Text style={s.statValue}>{serviceCount}</Text>
+            <Text style={s.statLabel}>SERVICES</Text>
+          </View>
+          <View style={s.statChip}>
+            <Text style={s.statValue}>{items.filter(i => !i.is_optional).length}</Text>
+            <Text style={s.statLabel}>LINE ITEMS</Text>
+          </View>
+          <View style={s.statChipLast}>
+            <Text style={s.statValue}>{totalAmt}</Text>
+            <Text style={s.statLabel}>TOTAL VALUE</Text>
           </View>
         </View>
+      </View>
+    </Page>
+  );
+}
 
-        {/* ========== AMOUNT IN WORDS ========== */}
+function ScopePage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  const hasScope = !!proposal.scope_of_work;
+  const hasDeliverables = !!proposal.deliverables;
+
+  const scopeBullets = hasScope ? parseBullets(proposal.scope_of_work!) : [];
+  const delivBullets = hasDeliverables ? parseBullets(proposal.deliverables!) : [];
+
+  const showTwoCol = scopeBullets.length > 0 && delivBullets.length > 0;
+  const [leftBullets, rightBullets] = showTwoCol
+    ? [scopeBullets, delivBullets]
+    : splitHalf(scopeBullets.length > 0 ? scopeBullets : delivBullets);
+
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Project Scope" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>PROJECT OVERVIEW</Text>
+        <Text style={s.h1}>{proposal.project_title}</Text>
+        <View style={s.accentBar} />
+
+        {proposal.project_description ? (
+          <Text style={s.bodyText}>{proposal.project_description}</Text>
+        ) : null}
+
+        {showTwoCol ? (
+          <View style={s.twoColWrap}>
+            <View style={s.colLeft}>
+              <Text style={s.colLabel}>SCOPE OF WORK</Text>
+              <BulletCol bullets={leftBullets} />
+            </View>
+            <View style={s.colRight}>
+              <Text style={s.colLabel}>DELIVERABLES</Text>
+              <BulletCol bullets={rightBullets} />
+            </View>
+          </View>
+        ) : (
+          <View style={s.twoColWrap}>
+            <View style={s.colLeft}>
+              <Text style={s.colLabel}>{hasScope ? "SCOPE OF WORK" : "DELIVERABLES"}</Text>
+              <BulletCol bullets={leftBullets} />
+            </View>
+            {rightBullets.length > 0 ? (
+              <View style={s.colRight}>
+                <Text style={s.colLabel}>{" "}</Text>
+                <BulletCol bullets={rightBullets} />
+              </View>
+            ) : null}
+          </View>
+        )}
+
+        {proposal.timeline ? (
+          <View style={s.callout}>
+            <Text style={s.calloutTitle}>Timeline</Text>
+            <Text style={s.calloutText}>{proposal.timeline}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Page>
+  );
+}
+
+function ServicePage({ item, index, total, totalPages, company }: {
+  item: ProposalItem;
+  index: number;
+  total: number;
+  totalPages: number;
+  company: Company;
+}) {
+  const bullets = item.description ? parseBullets(item.description) : [];
+  const [leftBullets, rightBullets] = splitHalf(bullets);
+
+  const price = fmtCurrency(item.total_paise);
+  const rateLabel = item.unit && item.unit !== "unit" ? `${fmtCurrency(item.rate_paise)} / ${item.unit}` : fmtCurrency(item.rate_paise);
+  const sectionNum = `SERVICE ${String(index + 1).padStart(2, "0")}`;
+
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section={sectionNum} totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>{up(sectionNum)}</Text>
+        <Text style={s.h1}>{item.service_name}</Text>
+        <View style={s.accentBar} />
+
+        {/* Two-column deliverables */}
+        {bullets.length > 0 ? (
+          <View style={s.twoColWrap}>
+            <View style={s.colLeft}>
+              <Text style={s.colLabel}>DELIVERABLES</Text>
+              <BulletCol bullets={leftBullets} />
+            </View>
+            {rightBullets.length > 0 ? (
+              <View style={s.colRight}>
+                <Text style={s.colLabel}>WHAT{"'"}S INCLUDED</Text>
+                <BulletCol bullets={rightBullets} />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Pricing callout */}
+        <View style={s.pricingBox}>
+          <Text style={s.pricingBoxTitle}>
+            {item.quantity !== 1 ? `${item.quantity} × ${rateLabel}` : rateLabel}
+            {" — "}
+            {price}
+          </Text>
+          {item.hsn_sac ? (
+            <Text style={s.pricingBoxText}>HSN/SAC: {item.hsn_sac}</Text>
+          ) : null}
+          {item.tax_percent > 0 ? (
+            <Text style={s.pricingBoxText}>Inclusive of {item.tax_percent}% GST</Text>
+          ) : null}
+        </View>
+      </View>
+    </Page>
+  );
+}
+
+function ProposedSolutionPage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Proposed Solution" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>OUR APPROACH</Text>
+        <Text style={s.h1}>Proposed Solution</Text>
+        <View style={s.accentBar} />
+        <Text style={s.bodyText}>{proposal.proposed_solution}</Text>
+        {proposal.pricing_scope_info ? (
+          <View style={s.callout}>
+            <Text style={s.calloutTitle}>Pricing & Scope</Text>
+            <Text style={s.calloutText}>{proposal.pricing_scope_info}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Page>
+  );
+}
+
+function AssumptionsSchedulePage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Assumptions & Schedule" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>PROJECT PLAN</Text>
+        <Text style={s.h1}>Assumptions & Schedule</Text>
+        <View style={s.accentBar} />
+
+        {proposal.assumptions ? (
+          <>
+            <Text style={[s.sectionLabel, { marginTop: 10 }]}>ASSUMPTIONS</Text>
+            <Text style={s.bodyText}>{proposal.assumptions}</Text>
+          </>
+        ) : null}
+
+        {proposal.proposed_schedule ? (
+          <View style={s.callout}>
+            <Text style={s.calloutTitle}>Proposed Schedule</Text>
+            <Text style={s.calloutText}>{proposal.proposed_schedule}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Page>
+  );
+}
+
+function ConclusionPage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Conclusion" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>CLOSING REMARKS</Text>
+        <Text style={s.h1}>Conclusion</Text>
+        <View style={s.accentBar} />
+        <Text style={s.bodyText}>{proposal.conclusion}</Text>
+      </View>
+    </Page>
+  );
+}
+
+function PricingPage({ proposal, items, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  items: ProposalItem[];
+  totalPages: number;
+  company: Company;
+}) {
+  const required = items.filter(i => !i.is_optional);
+  const optional = items.filter(i => i.is_optional);
+
+  const paymentTermsText = proposal.payment_terms ?? "Payment due as per terms agreed.";
+  const lines = paymentTermsText.split("\n").filter(l => l.trim());
+  const firstLine = lines[0] ?? paymentTermsText;
+  const secondLine = lines[1] ?? "";
+
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Investment & Pricing" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>BUDGET & PRICING</Text>
+        <Text style={s.h1}>Your Investment</Text>
+        <View style={s.accentBar} />
+
+        {proposal.project_description ? (
+          <Text style={[s.bodyText, { marginBottom: 4 }]}>
+            All prices below are for the scope described in this proposal.
+          </Text>
+        ) : null}
+
+        {/* Pricing table */}
+        <View style={s.ptable}>
+          <View style={s.ptableTH}>
+            <Text style={[s.ptableTHText, { width: 28 }]}>#</Text>
+            <Text style={[s.ptableTHText, { width: 100 }]}>SERVICE</Text>
+            <Text style={[s.ptableTHText, { flex: 1 }]}>WHAT{"'"}S INCLUDED</Text>
+            <Text style={[s.ptableTHText, { width: 72, textAlign: "right" }]}>AMOUNT</Text>
+          </View>
+
+          {required.map((item, i) => (
+            <View key={item.id} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
+              <Text style={s.ptCol1}>{String(i + 1).padStart(2, "0")}</Text>
+              <View style={{ width: 100 }}>
+                <Text style={{ fontSize: 8, color: BLACK, fontFamily: "LexendDeca", fontWeight: 700 }}>{item.service_name}</Text>
+                {item.tax_percent > 0 ? (
+                  <View style={s.ptColBadge}>
+                    <Text style={s.ptColBadgeText}>{item.tax_percent}% GST</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={s.ptCol3}>{item.description ? item.description.split("\n")[0] : item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`}</Text>
+              <Text style={s.ptCol4}>{fmtCurrency(item.total_paise)}</Text>
+            </View>
+          ))}
+
+          {/* Optional items */}
+          {optional.length > 0 ? optional.map((item, i) => (
+            <View key={item.id} style={(required.length + i) % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
+              <Text style={s.ptCol1}>{"—"}</Text>
+              <View style={{ width: 100 }}>
+                <Text style={{ fontSize: 8, color: MUTED }}>{item.service_name}</Text>
+                <Text style={{ fontSize: 6.5, color: MUTED }}>Optional</Text>
+              </View>
+              <Text style={s.ptCol3}>{item.description ? item.description.split("\n")[0] : ""}</Text>
+              <Text style={[s.ptCol4, { color: MUTED }]}>{fmtCurrency(item.total_paise)}</Text>
+            </View>
+          )) : null}
+
+          {/* Subtotal row */}
+          {proposal.discount_amount_paise > 0 ? (
+            <View style={s.ptSubtotalRow}>
+              <Text style={s.ptSubtotalLabel}>Subtotal</Text>
+              <Text style={s.ptSubtotalVal}>{fmtCurrency(proposal.subtotal_paise)}</Text>
+            </View>
+          ) : null}
+          {proposal.discount_amount_paise > 0 ? (
+            <View style={[s.ptSubtotalRow, { borderTopWidth: 0 }]}>
+              <Text style={s.ptSubtotalLabel}>
+                {"Discount ("}
+                {proposal.discount_type === "percentage" ? `${proposal.discount_value}%` : "fixed"}
+                {")"}
+              </Text>
+              <Text style={s.ptSubtotalVal}>-{fmtCurrency(proposal.discount_amount_paise)}</Text>
+            </View>
+          ) : null}
+          {proposal.tax_amount_paise > 0 ? (
+            <View style={[s.ptSubtotalRow, { borderTopWidth: proposal.discount_amount_paise > 0 ? 0 : 1 }]}>
+              <Text style={s.ptSubtotalLabel}>Tax</Text>
+              <Text style={s.ptSubtotalVal}>{fmtCurrency(proposal.tax_amount_paise)}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Grand total */}
+        <View style={s.ptGrandRow}>
+          <Text style={s.ptGrandLabel}>Total</Text>
+          <Text style={s.ptGrandVal}>{fmtCurrency(proposal.total_paise)}</Text>
+        </View>
+
+        {/* Amount in words */}
         <View style={s.wordsRow}>
-          <Text style={{ fontSize: 8, fontStyle: "italic", color: "#475569" }}>
-            Amount in words: {numberToWords(proposal.total_paise)}
+          <Text style={{ fontSize: 8, color: MUTED, fontStyle: "italic" }}>
+            {numberToWords(proposal.total_paise)}
           </Text>
         </View>
 
-        {/* ========== CONTENT SECTIONS ========== */}
-        {proposal.scope_of_work ? (
-          <>
-            <Text style={s.sectionTitle}>Scope of Work</Text>
-            <Text style={s.textBlock}>{proposal.scope_of_work}</Text>
-          </>
-        ) : null}
-        {proposal.deliverables ? (
-          <>
-            <Text style={s.sectionTitle}>Deliverables</Text>
-            <Text style={s.textBlock}>{proposal.deliverables}</Text>
-          </>
-        ) : null}
-        {proposal.timeline ? (
-          <>
-            <Text style={s.sectionTitle}>Timeline</Text>
-            <Text style={s.textBlock}>{proposal.timeline}</Text>
-          </>
-        ) : null}
+        {/* Payment terms */}
         {proposal.payment_terms ? (
-          <>
-            <Text style={s.sectionTitle}>Payment Terms</Text>
-            <Text style={s.textBlock}>{proposal.payment_terms}</Text>
-          </>
+          <View style={s.payRow}>
+            <View style={s.payCard}>
+              <Text style={s.payCardTitle}>Payment Terms</Text>
+              <Text style={s.payCardSub}>{firstLine}</Text>
+            </View>
+            {secondLine ? (
+              <View style={s.payCardLast}>
+                <Text style={s.payCardTitle}>Additional Terms</Text>
+                <Text style={s.payCardSub}>{secondLine}</Text>
+              </View>
+            ) : null}
+          </View>
         ) : null}
-        {proposal.terms_and_conditions ? (
-          <>
-            <Text style={s.sectionTitle}>Terms & Conditions</Text>
-            <Text style={s.textBlock}>{proposal.terms_and_conditions}</Text>
-          </>
+      </View>
+    </Page>
+  );
+}
+
+function TandCPage({ proposal, totalPages, company }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+}) {
+  const clauses = parseTermsClauses(proposal.terms_and_conditions!);
+
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Terms & Conditions" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>LEGAL & AGREEMENT</Text>
+        <Text style={s.h1}>Terms & Conditions</Text>
+        <View style={s.accentBar} />
+
+        {clauses.map((clause, i) => (
+          <View key={i} style={s.clauseWrap}>
+            {clause.num ? <Text style={s.clauseNum}>{clause.num} · {clause.sectionLabel}</Text> : null}
+            {clause.title ? <Text style={s.clauseTitle}>{clause.title}</Text> : null}
+            {clause.body ? <Text style={s.clauseBody}>{clause.body}</Text> : null}
+          </View>
+        ))}
+      </View>
+    </Page>
+  );
+}
+
+function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc }: {
+  proposal: ProposalPdfProps["proposal"];
+  totalPages: number;
+  company: Company;
+  settings: CompanySettings;
+  signatureSrc?: string;
+}) {
+  const advanceAmt = fmtCurrency(proposal.total_paise);
+
+  return (
+    <Page size="A4" style={s.page}>
+      <InnerChrome section="Acceptance" totalPages={totalPages} companyName={company.name} cin={company.cin} website={company.website} />
+
+      <View style={s.content}>
+        <Text style={s.sectionLabel}>NEXT STEPS</Text>
+        <Text style={s.h1}>{"Let’s Get Started"}</Text>
+        <View style={s.accentBar} />
+
+        {proposal.project_description ? (
+          <Text style={s.bodyText}>{proposal.project_description}</Text>
         ) : null}
 
-        {/* ========== SIGNATURE ========== */}
-        <View style={s.bottom}>
-          <View style={{ flex: 1 }} />
-          <View style={s.sigBox}>
-            <Text style={{ fontSize: 8, color: MUTED }}>For {company.name}</Text>
-            {SIG_SRC ? <Image src={SIG_SRC} style={{ width: 100, height: 60, marginTop: 6, marginBottom: 4 }} /> : <View style={s.sigLine} />}
-            <Text style={{ fontSize: 8, color: MUTED }}>Authorized Signatory</Text>
-            {settings.authorized_signatory_name ? (
-              <Text style={[s.bold, { fontSize: 9, marginTop: 4 }]}>
-                {settings.authorized_signatory_name}
-              </Text>
-            ) : null}
-            {settings.authorized_signatory_title ? (
-              <Text style={{ fontSize: 8, color: MUTED }}>{settings.authorized_signatory_title}</Text>
-            ) : null}
+        {/* What happens next */}
+        <View style={s.nextStepsBox}>
+          <Text style={s.nextStepsTitle}>What Happens Next</Text>
+          <View style={s.nextStep}>
+            <Text style={s.nextStepNum}>1.</Text>
+            <Text style={s.nextStepText}>Review this proposal and sign the acceptance section below.</Text>
+          </View>
+          <View style={s.nextStep}>
+            <Text style={s.nextStepNum}>2.</Text>
+            <Text style={s.nextStepText}>Make the advance payment of {advanceAmt} to begin.</Text>
+          </View>
+          <View style={s.nextStep}>
+            <Text style={s.nextStepNum}>3.</Text>
+            <Text style={s.nextStepText}>We schedule an onboarding call within 48 hours.</Text>
+          </View>
+          <View style={s.nextStep}>
+            <Text style={s.nextStepNum}>4.</Text>
+            <Text style={s.nextStepText}>Work begins as per the agreed scope and timeline.</Text>
           </View>
         </View>
 
-        {/* ========== FOOTER ========== */}
-        <Text style={s.footer}>
-          {company.name}
-          {company.cin ? ` | CIN: ${company.cin}` : ""}
-          {company.gstin ? ` | GSTIN: ${company.gstin}` : ""}
-          {"\n"}This is a computer-generated document and does not require a physical signature.
+        {/* Client acceptance */}
+        <View style={s.sigSection}>
+          <Text style={s.sigSectionTitle}>CLIENT ACCEPTANCE</Text>
+          <View style={s.sigGrid}>
+            <View style={s.sigField}>
+              <View style={s.sigLine} />
+              <Text style={s.sigFieldLabel}>CLIENT SIGNATURE</Text>
+            </View>
+            <View style={s.sigField}>
+              <View style={s.sigLine} />
+              <Text style={s.sigFieldLabel}>AUTHORISED NAME & DESIGNATION</Text>
+            </View>
+            <View style={s.sigFieldLast}>
+              <View style={s.sigLine} />
+              <Text style={s.sigFieldLabel}>DATE</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Company acceptance */}
+        <View style={s.sigSection}>
+          <Text style={s.sigSectionTitle}>{up(company.name)}</Text>
+          <View style={s.sigGrid}>
+            <View style={s.sigField}>
+              {signatureSrc
+                ? <Image src={signatureSrc} style={{ width: 90, height: 40, marginBottom: 2, objectFit: "contain" }} />
+                : <View style={{ height: 40 }} />}
+              <View style={s.sigLine2} />
+              <Text style={s.sigFieldLabel}>AUTHORISED SIGNATURE</Text>
+            </View>
+            <View style={s.sigField}>
+              {settings.authorized_signatory_name ? (
+                <Text style={s.sigFieldValue}>{settings.authorized_signatory_name}</Text>
+              ) : null}
+              {settings.authorized_signatory_title ? (
+                <Text style={{ fontSize: 8, color: MUTED, marginTop: 2 }}>{settings.authorized_signatory_title}</Text>
+              ) : null}
+              <View style={s.sigLine2} />
+              <Text style={s.sigFieldLabel}>NAME & DESIGNATION</Text>
+            </View>
+            <View style={s.sigFieldLast}>
+              <Text style={s.sigFieldValue}>{fmtDate(proposal.proposal_date)}</Text>
+              <View style={s.sigLine2} />
+              <Text style={s.sigFieldLabel}>DATE</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Contact */}
+        {company.website ? (
+          <Text style={s.acceptanceContact}>
+            Questions? Reach us at {company.website}
+          </Text>
+        ) : company.email ? (
+          <Text style={s.acceptanceContact}>
+            Questions? Reach us at {company.email}
+          </Text>
+        ) : null}
+        <Text style={s.acceptanceValidity}>
+          This proposal is valid for{" "}
+          {proposal.expiry_date ? `30 days from ${fmtDate(proposal.proposal_date)}` : "30 days from the date of issue"}.
+          {" "}Confidential — prepared exclusively for {proposal.client_name}.
         </Text>
-      </Page>
+      </View>
+    </Page>
+  );
+}
+
+// ─── Main export ──────────────────────────────────────────────────────────────
+
+export function ProposalPdf({ proposal, items, company, settings, logoSrc, signatureSrc }: ProposalPdfProps) {
+  const { tocEntries, totalPages, serviceItems } = computeStructure(proposal, items);
+
+  const hasScope = !!(proposal.scope_of_work || proposal.deliverables);
+  const hasTandC = !!proposal.terms_and_conditions;
+  const hasAssumptionsOrSchedule = !!(proposal.assumptions || proposal.proposed_schedule);
+
+  return (
+    <Document title={`${company.name} — Proposal for ${proposal.client_name}`} author={company.name}>
+      {/* Page 1 — Cover */}
+      <CoverPage proposal={proposal} company={company} settings={settings} logoSrc={logoSrc} />
+
+      {/* Page 2 — Table of Contents */}
+      <TocPage tocEntries={tocEntries} totalPages={totalPages} proposal={proposal} items={items} company={company} />
+
+      {/* Proposed Solution (conditional) */}
+      {proposal.proposed_solution ? (
+        <ProposedSolutionPage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Project Scope (conditional) */}
+      {hasScope ? (
+        <ScopePage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Assumptions & Schedule (conditional) */}
+      {hasAssumptionsOrSchedule ? (
+        <AssumptionsSchedulePage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Service pages */}
+      {serviceItems.map((item, i) => (
+        <ServicePage key={item.id} item={item} index={i} total={serviceItems.length} totalPages={totalPages} company={company} />
+      ))}
+
+      {/* Investment & Pricing */}
+      <PricingPage proposal={proposal} items={items} totalPages={totalPages} company={company} />
+
+      {/* Terms & Conditions (conditional) */}
+      {hasTandC ? (
+        <TandCPage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Conclusion (conditional) */}
+      {proposal.conclusion ? (
+        <ConclusionPage proposal={proposal} totalPages={totalPages} company={company} />
+      ) : null}
+
+      {/* Acceptance */}
+      <AcceptancePage proposal={proposal} totalPages={totalPages} company={company} settings={settings} signatureSrc={signatureSrc} />
     </Document>
   );
 }

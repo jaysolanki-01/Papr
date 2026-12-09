@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
@@ -14,9 +15,10 @@ import { cn } from "@/lib/utils";
 interface DashboardShellProps {
   children: React.ReactNode;
   profile: Profile;
+  unreadCount?: number;
 }
 
-export function DashboardShell({ children, profile }: DashboardShellProps) {
+export function DashboardShell({ children, profile, unreadCount = 0 }: DashboardShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
@@ -55,8 +57,11 @@ export function DashboardShell({ children, profile }: DashboardShellProps) {
             profile={profile}
             onMenuClick={() => setMobileNavOpen(true)}
             onSignOut={handleSignOut}
+            unreadCount={unreadCount}
           />
-          <main className="flex-1 p-4 lg:p-6">{children}</main>
+          <main className="flex-1 p-4 lg:p-6">
+            <ViewTransition>{children}</ViewTransition>
+          </main>
         </div>
       </div>
     </TooltipProvider>

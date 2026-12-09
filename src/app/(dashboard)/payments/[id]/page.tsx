@@ -29,8 +29,10 @@ export default async function PaymentDetailsPage({
 
   const payment = await getPayment(id);
 
-  const clientName = payment.client?.[0]?.client_name ?? "Unknown Client";
-  const invoiceNumber = payment.invoice?.[0]?.invoice_number ?? "No invoice";
+  const resolveOne = <T,>(v: T[] | T | null | undefined): T | null =>
+    !v ? null : Array.isArray(v) ? (v[0] ?? null) : v;
+  const clientName = resolveOne(payment.client)?.client_name ?? resolveOne(payment.invoice)?.client_name_snapshot ?? "Unknown Client";
+  const invoiceNumber = resolveOne(payment.invoice)?.invoice_number ?? "No invoice";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

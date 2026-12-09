@@ -10,6 +10,7 @@ import {
   FileText,
   Receipt,
   Pencil,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -51,10 +52,20 @@ export default async function ClientDetailsPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {client.is_deleted && (
+        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <Trash2 className="h-4 w-4 shrink-0" />
+          <span>This client is in the trash. Restore it from the </span>
+          <Link href="/trash" className="font-medium underline underline-offset-2">
+            trash page
+          </Link>
+          <span> to make it active again.</span>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
-            href="/clients"
+            href={client.is_deleted ? "/trash" : "/clients"}
             className="rounded-md p-1 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -75,7 +86,7 @@ export default async function ClientDetailsPage({
             )}
           </div>
         </div>
-        {canEdit && (
+        {canEdit && !client.is_deleted && (
           <Button
             variant="outline"
             size="sm"

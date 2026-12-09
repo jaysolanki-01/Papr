@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   updateCompanyDetails,
   updateCompanySettings,
+  uploadCompanyLogo,
+  deleteCompanyLogo,
+  uploadCompanySignature,
+  deleteCompanySignature,
 } from "@/app/actions/company";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +17,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { INDIAN_STATES } from "@/lib/utils/constants";
 import type { Company, CompanySettings } from "@/types";
+import { Upload, Trash2, ImageIcon } from "lucide-react";
 
 function StatusMessage({
   success,
@@ -28,6 +33,100 @@ function StatusMessage({
     return <p className="text-sm text-destructive">{error}</p>;
   }
   return null;
+}
+
+function SignatureUpload({ currentUrl }: { currentUrl: string | null }) {
+  const [url, setUrl] = useState<string | null>(currentUrl);
+  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "image/png") {
+      setError("Only PNG images are allowed for signatures.");
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    const fd = new FormData();
+    fd.append("signature", file);
+    const res = await uploadCompanySignature(fd);
+    setLoading(false);
+    if (res.success && res.url) {
+      setUrl(res.url);
+    } else {
+      setError(res.error ?? "Upload failed.");
+    }
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setError(null);
+    const res = await deleteCompanySignature();
+    setDeleting(false);
+    if (res.success) {
+      setUrl(null);
+    } else {
+      setError(res.error ?? "Delete failed.");
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <Label>Director / Authorized Signatory Signature</Label>
+      <p className="text-xs text-muted-foreground">
+        PNG only, max 1 MB. Use a transparent background for best results. Appears on invoices and proposals above the signatory name.
+      </p>
+      <div className="flex items-center gap-4">
+        <div className="flex h-16 w-48 items-center justify-center rounded-md border border-dashed border-border bg-muted/30">
+          {url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt="Signature" className="max-h-14 max-w-full object-contain p-1" />
+          ) : (
+            <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png"
+            className="hidden"
+            onChange={handleFile}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload className="mr-1.5 h-3.5 w-3.5" />
+            {loading ? "Uploading…" : url ? "Change Signature" : "Upload Signature"}
+          </Button>
+          {url && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={deleting}
+              className="text-destructive hover:text-destructive"
+              onClick={handleDelete}
+            >
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              {deleting ? "Removing…" : "Remove Signature"}
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
+  );
 }
 
 export function CompanySettingsForm({
@@ -50,13 +149,102 @@ export function CompanySettingsForm({
       </TabsContent>
 
       <TabsContent value="banking" className="mt-4">
-        <BankingTab settings={settings} />
+        <BankingTab settings={settings} signatureUrl={company.signature_url} />
       </TabsContent>
 
       <TabsContent value="documents" className="mt-4">
         <DocumentsTab settings={settings} />
       </TabsContent>
     </Tabs>
+  );
+}
+
+function LogoUpload({ currentUrl }: { currentUrl: string | null }) {
+  const [url, setUrl] = useState<string | null>(currentUrl);
+  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLoading(true);
+    setError(null);
+    const fd = new FormData();
+    fd.append("logo", file);
+    const res = await uploadCompanyLogo(fd);
+    setLoading(false);
+    if (res.success && res.url) {
+      setUrl(res.url);
+    } else {
+      setError(res.error ?? "Upload failed.");
+    }
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setError(null);
+    const res = await deleteCompanyLogo();
+    setDeleting(false);
+    if (res.success) {
+      setUrl(null);
+    } else {
+      setError(res.error ?? "Delete failed.");
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <Label>Company Logo</Label>
+      <p className="text-xs text-muted-foreground">
+        Appears on invoices and proposals. PNG, JPG, or WebP, max 2 MB. Recommended: transparent background, wide format (e.g. 400×80 px).
+      </p>
+      <div className="flex items-center gap-4">
+        <div className="flex h-16 w-40 items-center justify-center rounded-md border border-dashed border-border bg-muted/30">
+          {url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt="Company logo" className="max-h-14 max-w-full object-contain p-1" />
+          ) : (
+            <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={handleFile}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload className="mr-1.5 h-3.5 w-3.5" />
+            {loading ? "Uploading…" : url ? "Change Logo" : "Upload Logo"}
+          </Button>
+          {url && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={deleting}
+              className="text-destructive hover:text-destructive"
+              onClick={handleDelete}
+            >
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              {deleting ? "Removing…" : "Remove Logo"}
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
   );
 }
 
@@ -90,6 +278,10 @@ function CompanyDetailsTab({ company }: { company: Company }) {
         </p>
       </CardHeader>
       <CardContent>
+        <div className="mb-6">
+          <LogoUpload currentUrl={company.logo_url} />
+        </div>
+        <hr className="mb-6 border-border" />
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
@@ -222,7 +414,7 @@ function CompanyDetailsTab({ company }: { company: Company }) {
   );
 }
 
-function BankingTab({ settings }: { settings: CompanySettings }) {
+function BankingTab({ settings, signatureUrl }: { settings: CompanySettings; signatureUrl: string | null }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -341,6 +533,9 @@ function BankingTab({ settings }: { settings: CompanySettings }) {
             {loading ? "Saving..." : "Save Banking Details"}
           </Button>
         </form>
+
+        <hr className="my-6 border-border" />
+        <SignatureUpload currentUrl={signatureUrl} />
       </CardContent>
     </Card>
   );
