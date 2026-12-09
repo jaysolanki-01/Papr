@@ -108,7 +108,8 @@ export async function GET(
         "Cache-Control": "private, no-store",
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("[PDF route error]", err);
     return new Response("Failed to generate PDF", { status: 500 });
   }
 }

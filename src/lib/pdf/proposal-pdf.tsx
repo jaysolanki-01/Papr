@@ -11,21 +11,17 @@ import fs from "fs";
 import path from "path";
 
 // ─── Font registration ────────────────────────────────────────────────────────
+function loadFont(name: string): string {
+  const buf = fs.readFileSync(path.join(process.cwd(), "public/fonts", name));
+  return `data:font/truetype;base64,${buf.toString("base64")}`;
+}
+
 Font.register({
   family: "LexendDeca",
   fonts: [
-    {
-      src: path.join(process.cwd(), "public/fonts/lexend-deca-400.ttf"),
-      fontWeight: 400,
-    },
-    {
-      src: path.join(process.cwd(), "public/fonts/lexend-deca-600.ttf"),
-      fontWeight: 600,
-    },
-    {
-      src: path.join(process.cwd(), "public/fonts/lexend-deca-700.ttf"),
-      fontWeight: 700,
-    },
+    { src: loadFont("lexend-deca-400.ttf"), fontWeight: 400 },
+    { src: loadFont("lexend-deca-600.ttf"), fontWeight: 600 },
+    { src: loadFont("lexend-deca-700.ttf"), fontWeight: 700 },
   ],
 });
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
