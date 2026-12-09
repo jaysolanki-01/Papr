@@ -127,7 +127,7 @@ function computeStructure(
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  page: { backgroundColor: BG, fontSize: 9, fontFamily: "Helvetica", paddingBottom: 50 },
+  page: { backgroundColor: BG, fontSize: 10, fontFamily: "Helvetica", paddingBottom: 50 },
 
   // ── Cover ──
   coverDecor: {
@@ -175,7 +175,7 @@ const s = StyleSheet.create({
   sectionLabel: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
   h1: { fontSize: 22, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
   accentBar: { width: 24, height: 1, backgroundColor: BLACK, marginBottom: 18 },
-  bodyText: { fontSize: 9, lineHeight: 1.65, color: TEXT, marginBottom: 10 },
+  bodyText: { fontSize: 10, lineHeight: 1.65, color: TEXT, marginBottom: 10 },
 
   // ── Two-column bullets ──
   twoColWrap: { flexDirection: "row", marginTop: 12 },
@@ -183,23 +183,23 @@ const s = StyleSheet.create({
   colRight: { flex: 1, paddingLeft: 8 },
   colLabel: { fontSize: 7, fontFamily: "Helvetica-Bold", letterSpacing: 1.5, color: MUTED, marginBottom: 10 },
   bulletRow: { flexDirection: "row", paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: BORDER, alignItems: "flex-start" },
-  bulletArrow: { color: MUTED, marginRight: 8, fontSize: 9, width: 10 },
-  bulletText: { fontSize: 8.5, color: TEXT, flex: 1, lineHeight: 1.4 },
+  bulletArrow: { color: MUTED, marginRight: 8, fontSize: 10, width: 10 },
+  bulletText: { fontSize: 9.5, color: TEXT, flex: 1, lineHeight: 1.4 },
 
   // ── Callout (light) ──
   callout: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 12 },
-  calloutTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, color: BLACK, marginBottom: 5 },
-  calloutText: { fontSize: 8.5, color: TEXT, lineHeight: 1.5 },
+  calloutTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: BLACK, marginBottom: 5 },
+  calloutText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
 
   // ── Note box ──
   noteBox: { borderLeftWidth: 2, borderLeftColor: BORDER, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
-  noteLabel: { fontFamily: "Helvetica-Bold", fontSize: 8, color: BLACK, marginBottom: 2 },
-  noteText: { fontSize: 8, color: MUTED, lineHeight: 1.5 },
+  noteLabel: { fontFamily: "Helvetica-Bold", fontSize: 9, color: BLACK, marginBottom: 2 },
+  noteText: { fontSize: 9, color: MUTED, lineHeight: 1.5 },
 
   // ── Service pricing callout ──
   pricingBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 14 },
   pricingBoxTitle: { fontFamily: "Helvetica-Bold", fontSize: 10.5, color: BLACK, marginBottom: 5 },
-  pricingBoxText: { fontSize: 8.5, color: TEXT, lineHeight: 1.5 },
+  pricingBoxText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
 
   // ── TOC ──
   tocTable: { marginTop: 14, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
@@ -208,8 +208,8 @@ const s = StyleSheet.create({
   tocTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center" },
   tocTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#f4f4f0" },
   tocColNum: { width: 36, fontSize: 11, fontFamily: "Helvetica-Bold", color: "#ddddda" },
-  tocColSection: { flex: 1, fontSize: 9, color: BLACK },
-  tocColPage: { width: 36, fontSize: 9, color: MUTED, textAlign: "right" },
+  tocColSection: { flex: 1, fontSize: 10, color: BLACK },
+  tocColPage: { width: 36, fontSize: 10, color: MUTED, textAlign: "right" },
 
   statChipsWrap: { flexDirection: "row", marginTop: 14 },
   statChip: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 12, alignItems: "center", marginRight: 8 },
@@ -223,16 +223,16 @@ const s = StyleSheet.create({
   ptableTHText: { color: MUTED, fontFamily: "Helvetica-Bold", fontSize: 7, letterSpacing: 0.5 },
   ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10 },
   ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#f4f4f0" },
-  ptCol1: { width: 28, fontSize: 8, color: MUTED },
-  ptCol2: { width: 100, fontSize: 8, color: BLACK },
-  ptCol3: { flex: 1, fontSize: 8, color: MUTED },
-  ptCol4: { width: 72, fontSize: 8, color: BLACK, textAlign: "right", fontFamily: "Helvetica-Bold" },
+  ptCol1: { width: 28, fontSize: 9, color: MUTED },
+  ptCol2: { width: 100, fontSize: 9, color: BLACK },
+  ptCol3: { flex: 1, fontSize: 9, color: MUTED },
+  ptCol4: { width: 72, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "Helvetica-Bold" },
   ptColBadge: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
   ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "Helvetica-Bold" },
 
   ptSubtotalRow: { flexDirection: "row", backgroundColor: GHOST, borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: 7, paddingHorizontal: 10, justifyContent: "space-between" },
-  ptSubtotalLabel: { fontSize: 8, color: MUTED },
-  ptSubtotalVal: { fontSize: 8, color: BLACK, fontFamily: "Helvetica-Bold" },
+  ptSubtotalLabel: { fontSize: 9, color: MUTED },
+  ptSubtotalVal: { fontSize: 9, color: BLACK, fontFamily: "Helvetica-Bold" },
 
   ptGrandRow: { flexDirection: "row", backgroundColor: BLACK, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
   ptGrandLabel: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 11 },
@@ -249,15 +249,15 @@ const s = StyleSheet.create({
   // ── T&C ──
   clauseWrap: { paddingBottom: 12, marginBottom: 12, borderBottomWidth: 0.5, borderBottomColor: BORDER },
   clauseNum: { fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 3 },
-  clauseTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, color: BLACK, marginBottom: 5 },
-  clauseBody: { fontSize: 8.5, color: TEXT, lineHeight: 1.6 },
+  clauseTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: BLACK, marginBottom: 5 },
+  clauseBody: { fontSize: 9.5, color: TEXT, lineHeight: 1.6 },
 
   // ── Acceptance ──
   nextStepsBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 10 },
   nextStepsTitle: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: BLACK, marginBottom: 10 },
   nextStep: { flexDirection: "row", marginBottom: 7, alignItems: "flex-start" },
-  nextStepNum: { fontSize: 9, fontFamily: "Helvetica-Bold", color: MUTED, marginRight: 8, width: 16 },
-  nextStepText: { fontSize: 9, color: TEXT, flex: 1, lineHeight: 1.4 },
+  nextStepNum: { fontSize: 10, fontFamily: "Helvetica-Bold", color: MUTED, marginRight: 8, width: 16 },
+  nextStepText: { fontSize: 10, color: TEXT, flex: 1, lineHeight: 1.4 },
 
   sigSection: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, padding: 14, marginTop: 12 },
   sigSectionTitle: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
@@ -267,10 +267,10 @@ const s = StyleSheet.create({
   sigLine: { height: 0.5, backgroundColor: BLACK, marginBottom: 4, marginTop: 24 },
   sigLine2: { height: 0.5, backgroundColor: BORDER, marginBottom: 4, marginTop: 24 },
   sigFieldLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.5 },
-  sigFieldValue: { fontSize: 8.5, color: BLACK, fontFamily: "Helvetica-Bold", marginTop: 4 },
+  sigFieldValue: { fontSize: 9.5, color: BLACK, fontFamily: "Helvetica-Bold", marginTop: 4 },
 
-  acceptanceContact: { textAlign: "center", fontSize: 8.5, color: MUTED, marginTop: 20 },
-  acceptanceValidity: { textAlign: "center", fontSize: 8, color: MUTED, marginTop: 6 },
+  acceptanceContact: { textAlign: "center", fontSize: 9.5, color: MUTED, marginTop: 20 },
+  acceptanceValidity: { textAlign: "center", fontSize: 9, color: MUTED, marginTop: 6 },
 });
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
