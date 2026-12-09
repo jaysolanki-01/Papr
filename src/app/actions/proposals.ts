@@ -159,6 +159,28 @@ export async function getProposal(id: string): Promise<ProposalWithClient> {
   const profile = await getAuthenticatedProfile();
   const data = await fetchProposalById(profile.company_id, id);
   if (!data) redirect("/proposals");
+
+  // Backfill proposal number if missing
+  if (!data.proposal_number) {
+    const supabase = createAdminClient();
+    const { data: numResult } = await supabase.rpc("generate_document_number", {
+      p_company_id: profile.company_id,
+      p_document_type: "proposal",
+      p_date: data.proposal_date || new Date().toISOString().split("T")[0],
+    });
+    if (numResult) {
+      await supabase
+        .from("proposals")
+        .update({ proposal_number: numResult as string })
+        .eq("id", id);
+      data.proposal_number = numResult as string;
+      revalidatePath("/proposals");
+      revalidatePath(`/proposals/${id}`);
+      updateTag(`proposals:${profile.company_id}`);
+      updateTag(`proposal:${id}`);
+    }
+  }
+
   return data;
 }
 

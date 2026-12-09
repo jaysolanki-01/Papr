@@ -65,7 +65,7 @@ export default async function ProposalDetailsPage({
 
   const canEdit =
     hasPermission(role, "proposals:edit_draft") &&
-    !["cancelled", "rejected"].includes(proposal.status);
+    ["draft", "changes_requested"].includes(proposal.status);
 
   const resolveOne = <T,>(v: T[] | T | null | undefined): T | null =>
     !v ? null : Array.isArray(v) ? (v[0] ?? null) : v;
