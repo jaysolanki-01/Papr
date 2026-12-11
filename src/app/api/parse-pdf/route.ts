@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // pdfjs checks globalThis.pdfjsWorker?.WorkerMessageHandler before spawning a browser Worker.
 // Setting it here makes pdfjs run inline in Node.js (fake-worker mode) without needing a URL.
@@ -74,8 +75,9 @@ function extractFields(text: string) {
 }
 
 export async function POST(req: NextRequest) {
+  let profile;
   try {
-    await getAuthenticatedProfile();
+    profile = await getAuthenticatedProfile();
   } catch {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -103,7 +105,22 @@ export async function POST(req: NextRequest) {
 
     console.log("[parse-pdf] text length:", fullText.length);
     const fields = extractFields(fullText);
-    return Response.json({ fields, pages: pdfDoc.numPages });
+
+    // Upload original PDF to storage so it can be served back for imported proposals
+    let pdf_storage_path: string | null = null;
+    try {
+      const admin = createAdminClient();
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`;
+      const storagePath = `${profile.company_id}/${fileName}`;
+      const { error: upErr } = await admin.storage
+        .from("proposal-pdfs")
+        .upload(storagePath, Buffer.from(uint8), { contentType: "application/pdf" });
+      if (!upErr) pdf_storage_path = storagePath;
+    } catch (upErr) {
+      console.warn("[parse-pdf] storage upload failed (non-fatal):", upErr);
+    }
+
+    return Response.json({ fields, pages: pdfDoc.numPages, pdf_storage_path });
   } catch (err) {
     console.error("[parse-pdf]", err);
     return Response.json({ error: "Could not parse PDF" }, { status: 500 });
