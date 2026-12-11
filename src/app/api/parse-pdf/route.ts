@@ -12,6 +12,8 @@ async function getPdfjs() {
   if (pdfjsLib) return pdfjsLib;
   // Worker must be imported (and global set) BEFORE pdf.mjs is imported,
   // because pdfjs caches the worker-setup promise on first use.
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore – no .d.ts for the .mjs worker bundle
   const workerModule = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (globalThis as any).pdfjsWorker = workerModule;
