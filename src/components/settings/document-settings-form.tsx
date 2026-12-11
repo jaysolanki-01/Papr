@@ -6,14 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { updateCompanySettings } from "@/app/actions/company";
+import { updateCompanySettings, importDocumentSequence } from "@/app/actions/company";
 import type { CompanySettings } from "@/types";
+import type { DocumentSequenceRow } from "@/app/actions/company";
 import { cn } from "@/lib/utils";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Upload, FileText, AlertCircle } from "lucide-react";
 
 interface DocumentSettingsFormProps {
   settings: CompanySettings;
   logoUrl?: string | null;
+  sequences?: DocumentSequenceRow[];
 }
 
 // ── Logo color extraction ────────────────────────────────────────────────────
@@ -165,6 +167,208 @@ const LAYOUTS = [
 
 type LayoutId = "classic" | "modern" | "bold";
 
+// ── Number Series Import ─────────────────────────────────────────────────────
+
+function parseDocNumber(raw: string): { type: "invoice" | "proposal" | null; fy: string; num: number } | null {
+  // e.g. "SAR/PROP/25-26/047"  or  "SPL/25-26/047"  or just "47"
+  const full = /^(.+?)\/(\d{2}-\d{2})\/(\d+)$/i.exec(raw.trim());
+  if (full) {
+    const prefix = full[1].toUpperCase();
+    const fy = full[2];
+    const num = parseInt(full[3], 10);
+    const type: "invoice" | "proposal" | null =
+      prefix.includes("PROP") ? "proposal" :
+      prefix.includes("INV") || /^[A-Z]{2,5}$/.test(prefix) ? "invoice" : null;
+    return { type, fy, num };
+  }
+  // bare number — caller must supply type
+  if (/^\d+$/.test(raw.trim())) return { type: null, fy: "", num: parseInt(raw.trim(), 10) };
+  return null;
+}
+
+function currentFY(): string {
+  const now = new Date();
+  const m = now.getMonth() + 1;
+  const y = now.getFullYear() % 100;
+  const y1 = m >= 4 ? y : y - 1;
+  const y2 = y1 + 1;
+  return `${String(y1).padStart(2, "0")}-${String(y2).padStart(2, "0")}`;
+}
+
+function NumberSeriesCard({ sequences }: { sequences: DocumentSequenceRow[] }) {
+  const [pending, setPending] = useState(false);
+  const [importInput, setImportInput] = useState("");
+  const [docType, setDocType] = useState<"invoice" | "proposal">("invoice");
+  const [fy, setFy] = useState(currentFY());
+  const [lastNum, setLastNum] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Try to auto-parse when user types a full document number
+  function handleImportInput(val: string) {
+    setImportInput(val);
+    const parsed = parseDocNumber(val);
+    if (parsed) {
+      if (parsed.type) setDocType(parsed.type);
+      if (parsed.fy) setFy(parsed.fy);
+      setLastNum(parsed.num > 0 ? String(parsed.num) : "");
+    }
+  }
+
+  async function handleImport() {
+    const num = parseInt(lastNum, 10);
+    if (isNaN(num) || num < 0) { setMsg({ ok: false, text: "Enter a valid number." }); return; }
+    if (!/^\d{2}-\d{2}$/.test(fy)) { setMsg({ ok: false, text: "Enter financial year as YY-YY (e.g. 25-26)." }); return; }
+    setPending(true);
+    setMsg(null);
+    const res = await importDocumentSequence(docType, fy, num);
+    setPending(false);
+    setMsg({ ok: res.success, text: res.success ? `Series set — next ${docType} will be #${String(num + 1).padStart(3, "0")}.` : (res.error ?? "Failed.") });
+  }
+
+  const invoiceSeqs = sequences.filter(s => s.document_type === "invoice").slice(0, 3);
+  const proposalSeqs = sequences.filter(s => s.document_type === "proposal").slice(0, 3);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          <Upload className="h-4 w-4 text-muted-foreground" />
+          Import Number Series
+        </CardTitle>
+        <CardDescription>
+          Already have invoices or proposals from before using this app? Set the last used number so your series continues without gaps or duplicates.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {/* Current counters */}
+        {sequences.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5" />INVOICE SERIES
+              </p>
+              {invoiceSeqs.length > 0 ? invoiceSeqs.map(s => (
+                <div key={s.id} className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground font-mono">{s.prefix}/{s.financial_year}</span>
+                  <span className="text-sm font-semibold tabular-nums">#{String(s.last_number).padStart(3, "0")}</span>
+                </div>
+              )) : (
+                <p className="text-xs text-muted-foreground italic">No invoices issued yet</p>
+              )}
+            </div>
+            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5" />PROPOSAL SERIES
+              </p>
+              {proposalSeqs.length > 0 ? proposalSeqs.map(s => (
+                <div key={s.id} className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground font-mono">{s.prefix}/{s.financial_year}</span>
+                  <span className="text-sm font-semibold tabular-nums">#{String(s.last_number).padStart(3, "0")}</span>
+                </div>
+              )) : (
+                <p className="text-xs text-muted-foreground italic">No proposals issued yet</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="border-t border-border pt-4 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="import-raw">Paste last document number</Label>
+            <Input
+              id="import-raw"
+              placeholder="e.g. SAR/PROP/25-26/047  or  SPL/25-26/032"
+              value={importInput}
+              onChange={e => handleImportInput(e.target.value)}
+              className="font-mono"
+            />
+            <p className="text-xs text-muted-foreground">
+              Paste the number from your last invoice or proposal — the form below auto-fills. Or fill it manually.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label>Document Type</Label>
+              <div className="flex rounded-md border border-input overflow-hidden h-9">
+                {(["invoice", "proposal"] as const).map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setDocType(t)}
+                    className={cn(
+                      "flex-1 text-xs font-medium transition-colors",
+                      docType === t ? "bg-primary text-primary-foreground" : "bg-transparent hover:bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {t === "invoice" ? "Invoice" : "Proposal"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="fy-input">Financial Year</Label>
+              <Input
+                id="fy-input"
+                value={fy}
+                onChange={e => setFy(e.target.value)}
+                placeholder="25-26"
+                className="font-mono"
+                maxLength={5}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="last-num">Last Used Number</Label>
+              <Input
+                id="last-num"
+                type="number"
+                min={0}
+                max={99999}
+                value={lastNum}
+                onChange={e => setLastNum(e.target.value)}
+                placeholder="47"
+                className="font-mono"
+              />
+            </div>
+          </div>
+
+          {lastNum && !isNaN(parseInt(lastNum)) && (
+            <p className="text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
+              Next {docType} will be numbered{" "}
+              <span className="font-semibold font-mono text-foreground">
+                #{String(parseInt(lastNum) + 1).padStart(3, "0")}
+              </span>{" "}
+              in series <span className="font-mono text-foreground">{fy}</span>
+            </p>
+          )}
+
+          {msg && (
+            <div className={cn(
+              "flex items-start gap-2 rounded-md px-3 py-2 text-sm",
+              msg.ok ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400"
+                     : "bg-destructive/10 text-destructive"
+            )}>
+              {msg.ok ? <CheckCircle2 className="h-4 w-4 mt-0.5 flex-shrink-0" /> : <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />}
+              {msg.text}
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleImport}
+            disabled={pending || !lastNum || !fy}
+          >
+            {pending ? "Saving…" : "Set Starting Number"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function LayoutCard({
   layout,
   selected,
@@ -204,7 +408,7 @@ function LayoutCard({
   );
 }
 
-export function DocumentSettingsForm({ settings, logoUrl }: DocumentSettingsFormProps) {
+export function DocumentSettingsForm({ settings, logoUrl, sequences = [] }: DocumentSettingsFormProps) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -433,6 +637,9 @@ export function DocumentSettingsForm({ settings, logoUrl }: DocumentSettingsForm
           <input type="hidden" name="invoice_pdf_layout" value={invoiceLayout} />
         </CardContent>
       </Card>
+
+      {/* ── Number Series Import ─────────────────────────────────────────── */}
+      <NumberSeriesCard sequences={sequences} />
 
       {/* ── Document Numbering ────────────────────────────────────────────── */}
       <Card>
