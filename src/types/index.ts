@@ -96,6 +96,10 @@ export interface CompanySettings {
   bank_upi_id: string | null;
   authorized_signatory_name: string | null;
   authorized_signatory_title: string | null;
+  // PDF branding
+  pdf_accent_color: string | null;
+  proposal_pdf_layout: string | null;
+  invoice_pdf_layout: string | null;
   // Integration settings
   smtp_host: string | null;
   smtp_port: number | null;

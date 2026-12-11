@@ -1,8 +1,11 @@
-import { getCompanyWithSettings } from "@/app/actions/company";
+import { getCompanyWithSettings, getDocumentSequences } from "@/app/actions/company";
 import { DocumentSettingsForm } from "@/components/settings/document-settings-form";
 
 export default async function DocumentSettingsPage() {
-  const { settings } = await getCompanyWithSettings();
+  const [{ settings, company }, sequences] = await Promise.all([
+    getCompanyWithSettings(),
+    getDocumentSequences(),
+  ]);
 
   if (!settings) {
     return (
@@ -30,7 +33,7 @@ export default async function DocumentSettingsPage() {
           signatory details.
         </p>
       </div>
-      <DocumentSettingsForm settings={settings} />
+      <DocumentSettingsForm settings={settings} logoUrl={company?.logo_url ?? null} sequences={sequences} />
     </div>
   );
 }

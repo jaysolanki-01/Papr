@@ -98,6 +98,9 @@ export async function updateCompanySettings(
       formData.get("authorized_signatory_name") as string | null,
     authorized_signatory_title:
       formData.get("authorized_signatory_title") as string | null,
+    pdf_accent_color: (formData.get("pdf_accent_color") as string) || "#1a1a1a",
+    proposal_pdf_layout: (formData.get("proposal_pdf_layout") as string) || "classic",
+    invoice_pdf_layout: (formData.get("invoice_pdf_layout") as string) || "classic",
   };
 
   if (!updates.invoice_prefix || !updates.proposal_prefix) {
@@ -334,4 +337,59 @@ export async function getCompanySmtpConfig(
     fromName: data.smtp_from_name ?? data.smtp_user,
     fromEmail: data.smtp_from_email ?? data.smtp_user,
   };
+}
+
+// ─── Document sequence management ────────────────────────────────────────────
+
+export interface DocumentSequenceRow {
+  id: string;
+  document_type: "invoice" | "proposal";
+  financial_year: string;
+  prefix: string;
+  last_number: number;
+  updated_at: string;
+}
+
+export async function getDocumentSequences(): Promise<DocumentSequenceRow[]> {
+  const profile = await requirePermission("settings:company");
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("document_sequences")
+    .select("id, document_type, financial_year, prefix, last_number, updated_at")
+    .eq("company_id", profile.company_id)
+    .order("financial_year", { ascending: false });
+
+  return (data ?? []) as DocumentSequenceRow[];
+}
+
+export async function importDocumentSequence(
+  documentType: "invoice" | "proposal",
+  financialYear: string,
+  lastNumber: number
+): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+
+  if (!["invoice", "proposal"].includes(documentType)) {
+    return { success: false, error: "Invalid document type." };
+  }
+  if (!/^\d{2}-\d{2}$/.test(financialYear)) {
+    return { success: false, error: "Invalid financial year format (expected YY-YY)." };
+  }
+  if (!Number.isInteger(lastNumber) || lastNumber < 0 || lastNumber > 99999) {
+    return { success: false, error: "Last number must be between 0 and 99999." };
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("set_document_sequence", {
+    p_company_id: profile.company_id,
+    p_document_type: documentType,
+    p_financial_year: financialYear,
+    p_last_number: lastNumber,
+  });
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/documents");
+  return { success: true };
 }
