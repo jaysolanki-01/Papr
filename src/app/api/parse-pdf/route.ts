@@ -76,6 +76,11 @@ function extractFields(text: string) {
   return { proposal_number, proposal_date, total_rupees, client_name, project_title, status };
 }
 
+const emptyFields = () => ({
+  proposal_number: "", proposal_date: "", total_rupees: 0,
+  client_name: "", project_title: "", status: "accepted",
+});
+
 export async function POST(req: NextRequest) {
   let profile;
   try {
@@ -84,18 +89,36 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const formData = await req.formData();
+  const file = formData.get("file");
+  if (!file || !(file instanceof Blob)) {
+    return Response.json({ error: "No file provided" }, { status: 400 });
+  }
+
+  const uint8 = new Uint8Array(await file.arrayBuffer());
+
+  // Always upload the original PDF first — independent of text extraction
+  let pdf_storage_path: string | null = null;
   try {
-    const formData = await req.formData();
-    const file = formData.get("file");
-    if (!file || !(file instanceof Blob)) {
-      return Response.json({ error: "No file provided" }, { status: 400 });
-    }
+    const admin = createAdminClient();
+    const storagePath = `${profile.company_id}/${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`;
+    const { error: upErr } = await admin.storage
+      .from("proposal-pdfs")
+      .upload(storagePath, Buffer.from(uint8), { contentType: "application/pdf" });
+    if (!upErr) pdf_storage_path = storagePath;
+    else console.warn("[parse-pdf] storage upload error:", upErr);
+  } catch (upErr) {
+    console.warn("[parse-pdf] storage upload failed:", upErr);
+  }
 
-    const uint8 = new Uint8Array(await file.arrayBuffer());
+  // Extract text — best-effort; never returns 500 on failure
+  let fields = emptyFields();
+  let pages = 1;
+  try {
     const pdfjs = await getPdfjs();
-
     const loadingTask = pdfjs.getDocument({ data: uint8 });
     const pdfDoc = await loadingTask.promise;
+    pages = pdfDoc.numPages;
 
     let fullText = "";
     for (let i = 1; i <= pdfDoc.numPages; i++) {
@@ -104,27 +127,12 @@ export async function POST(req: NextRequest) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       fullText += content.items.map((item: any) => item.str ?? "").join(" ") + "\n";
     }
-
     console.log("[parse-pdf] text length:", fullText.length);
-    const fields = extractFields(fullText);
-
-    // Upload original PDF to storage so it can be served back for imported proposals
-    let pdf_storage_path: string | null = null;
-    try {
-      const admin = createAdminClient();
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`;
-      const storagePath = `${profile.company_id}/${fileName}`;
-      const { error: upErr } = await admin.storage
-        .from("proposal-pdfs")
-        .upload(storagePath, Buffer.from(uint8), { contentType: "application/pdf" });
-      if (!upErr) pdf_storage_path = storagePath;
-    } catch (upErr) {
-      console.warn("[parse-pdf] storage upload failed (non-fatal):", upErr);
-    }
-
-    return Response.json({ fields, pages: pdfDoc.numPages, pdf_storage_path });
+    if (fullText.trim()) fields = extractFields(fullText);
   } catch (err) {
-    console.error("[parse-pdf]", err);
-    return Response.json({ error: "Could not parse PDF" }, { status: 500 });
+    // Log but don't fail — the original PDF is stored; user can fill fields manually
+    console.error("[parse-pdf] text extraction error:", err);
   }
+
+  return Response.json({ fields, pages, pdf_storage_path });
 }
