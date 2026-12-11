@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Trash2 } from "lucide-react";
+import { Search, Plus, Trash2, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,8 @@ import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import { deleteProposal } from "@/app/actions/proposals";
 import type { ProposalWithClient } from "@/app/actions/proposals";
+import { ImportProposalDialog } from "./import-proposal-dialog";
+import type { Client } from "@/types";
 
 function resolveOne<T>(val: T[] | T | null | undefined): T | null {
   if (!val) return null;
@@ -37,14 +39,16 @@ interface ProposalListProps {
   proposals: ProposalWithClient[];
   canCreate: boolean;
   isOwner?: boolean;
+  clients?: Client[];
 }
 
-export function ProposalList({ proposals, canCreate, isOwner = false }: ProposalListProps) {
+export function ProposalList({ proposals, canCreate, isOwner = false, clients = [] }: ProposalListProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [importOpen, setImportOpen] = useState(false);
 
   function handleDelete(id: string) {
     setDeletingId(id);
@@ -99,10 +103,16 @@ export function ProposalList({ proposals, canCreate, isOwner = false }: Proposal
             <option value="cancelled">Cancelled</option>
           </select>
           {canCreate && (
-            <Button size="sm" render={<Link href="/proposals/new" />}>
-              <Plus className="mr-1 h-4 w-4" />
-              New Proposal
-            </Button>
+            <>
+              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                <Upload className="mr-1 h-4 w-4" />
+                Import
+              </Button>
+              <Button size="sm" render={<Link href="/proposals/new" />}>
+                <Plus className="mr-1 h-4 w-4" />
+                New Proposal
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -183,6 +193,12 @@ export function ProposalList({ proposals, canCreate, isOwner = false }: Proposal
       <p className="text-xs text-muted-foreground">
         {filtered.length} proposal{filtered.length !== 1 ? "s" : ""}
       </p>
+
+      <ImportProposalDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        clients={clients}
+      />
     </div>
   );
 }

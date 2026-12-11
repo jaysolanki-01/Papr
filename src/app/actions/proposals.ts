@@ -1163,3 +1163,103 @@ export async function permanentlyDeleteProposal(
   updateTag(`dashboard:${profile.company_id}`);
   return {};
 }
+
+// ─── Import historical proposal ───────────────────────────────────────────────
+
+export async function importProposal(input: {
+  client_id: string | null;
+  client_name: string;
+  project_title: string;
+  proposal_date: string;
+  total_rupees: number;
+  status: string;
+  proposal_number: string;
+  notes: string;
+}): Promise<{ error?: string; id?: string }> {
+  const profile = await requirePermission("proposals:create");
+  const admin = createAdminClient();
+
+  if (!input.project_title?.trim()) return { error: "Project title is required." };
+  if (!input.proposal_date) return { error: "Proposal date is required." };
+
+  let clientId = input.client_id;
+
+  // Find or create client by name if no ID given
+  if (!clientId && input.client_name?.trim()) {
+    const { data: existing } = await admin
+      .from("clients")
+      .select("id")
+      .eq("company_id", profile.company_id)
+      .ilike("client_name", input.client_name.trim())
+      .is("deleted_at", null)
+      .limit(1)
+      .single();
+
+    if (existing) {
+      clientId = existing.id;
+    } else {
+      const { data: newClient, error: ce } = await admin
+        .from("clients")
+        .insert({ company_id: profile.company_id, client_name: input.client_name.trim() })
+        .select("id")
+        .single();
+      if (ce) return { error: "Failed to create client: " + ce.message };
+      clientId = newClient.id;
+    }
+  }
+
+  if (!clientId) return { error: "Client is required." };
+
+  const totalPaise = Math.round((input.total_rupees || 0) * 100);
+  const proposalNumber = input.proposal_number?.trim() || null;
+
+  const { data: proposal, error } = await admin
+    .from("proposals")
+    .insert({
+      company_id: profile.company_id,
+      client_id: clientId,
+      project_title: input.project_title.trim(),
+      proposal_date: input.proposal_date,
+      status: input.status || "accepted",
+      proposal_number: proposalNumber,
+      additional_notes: input.notes?.trim() || null,
+      subtotal_paise: totalPaise,
+      tax_amount_paise: 0,
+      discount_amount_paise: 0,
+      total_paise: totalPaise,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { error: error.message };
+
+  // If a proposal number was provided, sync the sequence counter
+  if (proposalNumber) {
+    const match = proposalNumber.match(/\/(\d{2}-\d{2})\/(\d+)$/);
+    if (match) {
+      const fy = match[1];
+      const num = parseInt(match[2], 10);
+      // Best-effort: update sequence if this number is ahead of the current counter
+      const { data: seq } = await admin
+        .from("document_sequences")
+        .select("last_number")
+        .eq("company_id", profile.company_id)
+        .eq("document_type", "proposal")
+        .eq("financial_year", fy)
+        .single();
+      if (!seq || seq.last_number < num) {
+        await admin.rpc("set_document_sequence", {
+          p_company_id: profile.company_id,
+          p_document_type: "proposal",
+          p_financial_year: fy,
+          p_last_number: num,
+        });
+      }
+    }
+  }
+
+  revalidatePath("/proposals");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return { id: proposal.id };
+}
