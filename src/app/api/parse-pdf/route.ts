@@ -77,14 +77,14 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: "No file provided" }, { status: 400 });
     }
 
-    const buf = Buffer.from(await file.arrayBuffer());
-    // serverExternalPackages: ["pdf-parse"] in next.config.ts prevents bundling issues
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const pdfParse: any = ((await import("pdf-parse")) as any).default;
-    const data = await pdfParse(buf);
-    const fields = extractFields(data.text);
+    const uint8 = new Uint8Array(await file.arrayBuffer());
+    // pdf-parse v2 uses a class-based API — PDFParse is a named export
+    const { PDFParse } = await import("pdf-parse");
+    const parser = new PDFParse({ data: uint8 });
+    const textResult = await parser.getText();
+    const fields = extractFields(textResult.text);
 
-    return Response.json({ fields, pages: data.numpages });
+    return Response.json({ fields, pages: textResult.pages?.length ?? 1 });
   } catch (err) {
     console.error("[parse-pdf]", err);
     return Response.json({ error: "Could not parse PDF" }, { status: 500 });
