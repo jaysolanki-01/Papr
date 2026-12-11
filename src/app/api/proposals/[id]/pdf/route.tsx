@@ -1,5 +1,6 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
 import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
@@ -50,6 +51,17 @@ export async function GET(
 
     if (!proposalRes.data || !companyRes.data || !settingsRes.data) {
       return new Response("Not found", { status: 404 });
+    }
+
+    // If the proposal was imported from a PDF, serve the original file
+    if (proposalRes.data.source_pdf_path) {
+      const admin = createAdminClient();
+      const { data: signed } = await admin.storage
+        .from("proposal-pdfs")
+        .createSignedUrl(proposalRes.data.source_pdf_path, 300); // 5-min URL
+      if (signed?.signedUrl) {
+        return Response.redirect(signed.signedUrl, 302);
+      }
     }
 
     const company = companyRes.data as Company;

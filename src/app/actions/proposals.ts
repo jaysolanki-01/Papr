@@ -1175,6 +1175,7 @@ export async function importProposal(input: {
   status: string;
   proposal_number: string;
   notes: string;
+  source_pdf_path?: string;
 }): Promise<{ error?: string; id?: string }> {
   const profile = await requirePermission("proposals:create");
   const admin = createAdminClient();
@@ -1240,6 +1241,7 @@ export async function importProposal(input: {
       tax_amount_paise: 0,
       discount_amount_paise: 0,
       total_paise: totalPaise,
+      source_pdf_path: input.source_pdf_path ?? null,
     })
     .select("id")
     .single();

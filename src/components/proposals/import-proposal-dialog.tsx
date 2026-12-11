@@ -117,6 +117,7 @@ export function ImportProposalDialog({ open, onOpenChange, clients }: ImportProp
   const [fileMode, setFileMode] = useState<"spreadsheet" | "pdf" | null>(null);
   const [pdfRows, setPdfRows] = useState<MappedRow[]>([]);
   const [pdfProcessing, setPdfProcessing] = useState(false);
+  const [pdfStoragePath, setPdfStoragePath] = useState<string | null>(null);
 
   function reset() {
     setStage("upload");
@@ -131,6 +132,7 @@ export function ImportProposalDialog({ open, onOpenChange, clients }: ImportProp
     setFileMode(null);
     setPdfRows([]);
     setPdfProcessing(false);
+    setPdfStoragePath(null);
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -153,7 +155,8 @@ export function ImportProposalDialog({ open, onOpenChange, clients }: ImportProp
         fd.append("file", file);
         const res = await fetch("/api/parse-pdf", { method: "POST", body: fd });
         if (!res.ok) { setParseError("Server could not parse the PDF."); return; }
-        const { fields } = await res.json();
+        const { fields, pdf_storage_path } = await res.json();
+        if (pdf_storage_path) setPdfStoragePath(pdf_storage_path);
         setPdfRows([{
           client_name:    fields.client_name    || "",
           project_title:  fields.project_title  || "",
@@ -234,6 +237,7 @@ export function ImportProposalDialog({ open, onOpenChange, clients }: ImportProp
           status: row.status,
           proposal_number: row.proposal_number,
           notes: row.notes,
+          source_pdf_path: fileMode === "pdf" ? (pdfStoragePath ?? undefined) : undefined,
         });
         res.push({
           number: row.proposal_number || `Row ${i + 1}`,
