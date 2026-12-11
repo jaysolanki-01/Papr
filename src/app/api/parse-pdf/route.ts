@@ -8,12 +8,11 @@ function extractFields(text: string) {
   const numMatch = text.match(/\b([A-Z]{2,}\/[A-Z]{2,}\/\d{2}-\d{2}\/\d{2,})\b/);
   const proposal_number = numMatch?.[1] ?? "";
 
-  // Date — DD/MM/YYYY or DD-MM-YYYY
-  const dateMatch = text.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})\b/);
+  // Date — DD/MM/YYYY only (require 4-digit year to avoid matching proposal number parts like 25-26/047)
+  const dateMatch = text.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})\b/);
   let proposal_date = "";
   if (dateMatch) {
-    const yr = dateMatch[3].length === 2 ? "20" + dateMatch[3] : dateMatch[3];
-    proposal_date = `${yr}-${dateMatch[2].padStart(2, "0")}-${dateMatch[1].padStart(2, "0")}`;
+    proposal_date = `${dateMatch[3]}-${dateMatch[2].padStart(2, "0")}-${dateMatch[1].padStart(2, "0")}`;
   }
 
   // Total amount — look for the last/largest ₹ figure or "Total" followed by a number
