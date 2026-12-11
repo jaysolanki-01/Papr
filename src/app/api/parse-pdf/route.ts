@@ -77,13 +77,25 @@ export async function POST(req: NextRequest) {
     }
 
     const uint8 = new Uint8Array(await file.arrayBuffer());
-    // pdf-parse v2 uses a class-based API — PDFParse is a named export
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: uint8 });
-    const textResult = await parser.getText();
-    const fields = extractFields(textResult.text);
 
-    return Response.json({ fields, pages: textResult.pages?.length ?? 1 });
+    // Use pdfjs-dist legacy build directly in Node.js
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pdfjsLib: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    // Resolve the worker to an absolute file URL so pdfjs can import it without a browser
+    pdfjsLib.GlobalWorkerOptions.workerSrc = import.meta.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
+
+    const loadingTask = pdfjsLib.getDocument({ data: uint8 });
+    const pdfDoc = await loadingTask.promise;
+    let fullText = "";
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      const page = await pdfDoc.getPage(i);
+      const content = await page.getTextContent();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      fullText += content.items.map((item: any) => item.str ?? "").join(" ") + "\n";
+    }
+
+    const fields = extractFields(fullText);
+    return Response.json({ fields, pages: pdfDoc.numPages });
   } catch (err) {
     console.error("[parse-pdf]", err);
     return Response.json({ error: "Could not parse PDF" }, { status: 500 });
