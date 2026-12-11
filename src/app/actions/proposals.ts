@@ -1225,6 +1225,7 @@ export async function importProposal(input: {
     if (dup) return { error: `Proposal number ${proposalNumber} already exists.` };
   }
 
+
   const { data: proposal, error } = await admin
     .from("proposals")
     .insert({
