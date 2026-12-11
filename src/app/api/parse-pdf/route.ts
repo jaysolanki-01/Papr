@@ -1,62 +1,21 @@
 import { type NextRequest } from "next/server";
-import { inflateRawSync, inflateSync } from "zlib";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 
-// Minimal pure-Node.js PDF text extractor — no external deps, works in any serverless env.
-// Handles FlateDecode-compressed content streams (what @react-pdf/renderer produces).
-function extractPdfText(buf: Buffer): string {
-  const binary = buf.toString("binary");
-  const parts: string[] = [];
+// pdfjs checks globalThis.pdfjsWorker?.WorkerMessageHandler before spawning a browser Worker.
+// Setting it here makes pdfjs run inline in Node.js (fake-worker mode) without needing a URL.
+// Module-level singleton so the import happens once per serverless container.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let pdfjsLib: any = null;
 
-  // Find stream...endstream blocks
-  const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  let m: RegExpExecArray | null;
-
-  while ((m = streamRe.exec(binary)) !== null) {
-    const raw = Buffer.from(m[1], "binary");
-    let content = "";
-
-    // Try FlateDecode (zlib), then raw inflate, then treat as plain text
-    try { content = inflateSync(raw).toString("latin1"); } catch {
-      try { content = inflateRawSync(raw).toString("latin1"); } catch {
-        content = m[1];
-      }
-    }
-
-    // Extract text from BT ... ET blocks
-    const btEtRe = /BT([\s\S]*?)ET/g;
-    let bt: RegExpExecArray | null;
-    while ((bt = btEtRe.exec(content)) !== null) {
-      const block = bt[1];
-
-      // (string) Tj  or  (string) '  or  (string) "
-      const tjRe = /\(([^)]*)\)\s*(?:Tj|'|")/g;
-      let tj: RegExpExecArray | null;
-      while ((tj = tjRe.exec(block)) !== null) parts.push(decodePdfString(tj[1]));
-
-      // [(string -kern string ...)] TJ
-      const tjArrRe = /\[([^\]]*)\]\s*TJ/g;
-      let tjArr: RegExpExecArray | null;
-      while ((tjArr = tjArrRe.exec(block)) !== null) {
-        const strRe = /\(([^)]*)\)/g;
-        let s: RegExpExecArray | null;
-        while ((s = strRe.exec(tjArr[1])) !== null) parts.push(decodePdfString(s[1]));
-      }
-    }
-  }
-
-  return parts.join(" ");
-}
-
-// Decode PDF string escape sequences and common ligatures
-function decodePdfString(s: string): string {
-  return s
-    .replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "\t")
-    .replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)))
-    .replace(/\\\\/g, "\\").replace(/\\([()\\])/g, "$1")
-    // common ligatures produced by PDF fonts
-    .replace(/ﬀ/g, "ff").replace(/ﬁ/g, "fi").replace(/ﬂ/g, "fl")
-    .replace(/ﬃ/g, "ffi").replace(/ﬄ/g, "ffl");
+async function getPdfjs() {
+  if (pdfjsLib) return pdfjsLib;
+  // Worker must be imported (and global set) BEFORE pdf.mjs is imported,
+  // because pdfjs caches the worker-setup promise on first use.
+  const workerModule = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).pdfjsWorker = workerModule;
+  pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  return pdfjsLib;
 }
 
 function extractFields(text: string) {
@@ -128,11 +87,23 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: "No file provided" }, { status: 400 });
     }
 
-    const buf = Buffer.from(await file.arrayBuffer());
-    const text = extractPdfText(buf);
-    const fields = extractFields(text);
+    const uint8 = new Uint8Array(await file.arrayBuffer());
+    const pdfjs = await getPdfjs();
 
-    return Response.json({ fields, pages: 1 });
+    const loadingTask = pdfjs.getDocument({ data: uint8 });
+    const pdfDoc = await loadingTask.promise;
+
+    let fullText = "";
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      const page = await pdfDoc.getPage(i);
+      const content = await page.getTextContent();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      fullText += content.items.map((item: any) => item.str ?? "").join(" ") + "\n";
+    }
+
+    console.log("[parse-pdf] text length:", fullText.length);
+    const fields = extractFields(fullText);
+    return Response.json({ fields, pages: pdfDoc.numPages });
   } catch (err) {
     console.error("[parse-pdf]", err);
     return Response.json({ error: "Could not parse PDF" }, { status: 500 });
