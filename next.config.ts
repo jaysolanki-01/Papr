@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
     "/api/proposals/[id]/pdf": ["./public/*.png", "./public/*.jpg", "./public/fonts/*.ttf"],
     "/api/invoices/[id]/pdf": ["./public/*.png", "./public/*.jpg", "./public/fonts/*.ttf"],
   },
+  serverExternalPackages: ["pdf-parse"],
   experimental: {
     staleTimes: {
       dynamic: 300,
