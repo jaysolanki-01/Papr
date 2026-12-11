@@ -83,10 +83,15 @@ export async function GET(
       ? `${invoice.invoice_number.replace(/\//g, "-")}.pdf`
       : `Invoice-Draft-${id.slice(0, 8)}.pdf`;
 
+    const url = new URL(_request.url);
+    const disposition = url.searchParams.get("download") === "1"
+      ? `attachment; filename="${filename}"`
+      : `inline; filename="${filename}"`;
+
     return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Disposition": disposition,
         "Cache-Control": "private, no-store",
       },
     });

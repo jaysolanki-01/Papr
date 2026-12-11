@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Download, Pencil, Mail, MessageCircle, CheckCircle2 } from "lucide-react";
+import { Download, Pencil, Mail, MessageCircle, CheckCircle2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -163,11 +163,21 @@ export function ProposalHeaderActions({
 
       <a
         href={`/api/proposals/${proposalId}/pdf`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={pillBtn}
+      >
+        <Eye className="h-4 w-4" />
+        View PDF
+      </a>
+
+      <a
+        href={`/api/proposals/${proposalId}/pdf?download=1`}
         download
         className={pillBtn}
       >
         <Download className="h-4 w-4" />
-        PDF
+        Download
       </a>
 
       {canEdit && (

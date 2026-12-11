@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Pencil, Download, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Download, Trash2, Eye } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -93,10 +93,18 @@ export default async function InvoiceDetailsPage({
           <Button
             variant="outline"
             size="sm"
-            render={<a href={`/api/invoices/${id}/pdf`} download />}
+            render={<a href={`/api/invoices/${id}/pdf`} target="_blank" rel="noopener noreferrer" />}
+          >
+            <Eye className="mr-1 h-4 w-4" />
+            View PDF
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<a href={`/api/invoices/${id}/pdf?download=1`} download />}
           >
             <Download className="mr-1 h-4 w-4" />
-            PDF
+            Download
           </Button>
           {canEdit && (
             <Button
