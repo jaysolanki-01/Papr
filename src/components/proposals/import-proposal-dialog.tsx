@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
+import { Upload, FileSpreadsheet, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,227 +17,374 @@ import {
 import { importProposal } from "@/app/actions/proposals";
 import type { Client } from "@/types";
 
-const STATUSES = [
-  { value: "accepted",  label: "Accepted" },
-  { value: "sent",      label: "Sent" },
-  { value: "approved",  label: "Approved" },
-  { value: "rejected",  label: "Rejected" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "expired",   label: "Expired" },
-  { value: "draft",     label: "Draft" },
-];
-
 interface ImportProposalDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   clients: Client[];
 }
 
-export function ImportProposalDialog({
-  open,
-  onOpenChange,
-  clients,
-}: ImportProposalDialogProps) {
+type MappedRow = {
+  client_name: string;
+  project_title: string;
+  proposal_date: string;
+  total_rupees: number;
+  status: string;
+  proposal_number: string;
+  notes: string;
+};
+
+type ImportResult = {
+  number: string;
+  title: string;
+  ok: boolean;
+  error?: string;
+};
+
+type ColMap = {
+  client: string;
+  title: string;
+  date: string;
+  amount: string;
+  status: string;
+  number: string;
+  notes: string;
+};
+
+const STATUSES = ["accepted","sent","approved","rejected","cancelled","expired","draft"];
+
+function detectCol(headers: string[], patterns: string[]): string {
+  return headers.find(h => patterns.some(p => h.toLowerCase().includes(p))) ?? "";
+}
+
+function parseDate(val: string): string {
+  if (!val?.trim()) return new Date().toISOString().split("T")[0];
+  const v = val.trim();
+  // Excel serial number (e.g. 45678)
+  if (/^\d{4,5}$/.test(v)) {
+    const d = new Date(Date.UTC(1900, 0, parseInt(v) - 1));
+    return d.toISOString().split("T")[0];
+  }
+  // DD/MM/YYYY or DD-MM-YYYY
+  const dmy = v.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+  if (dmy) {
+    const yr = dmy[3].length === 2 ? "20" + dmy[3] : dmy[3];
+    return `${yr}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  }
+  const d = new Date(v);
+  if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+  return new Date().toISOString().split("T")[0];
+}
+
+function normaliseStatus(val: string): string {
+  const v = (val ?? "").toLowerCase().trim();
+  if (v.includes("accept")) return "accepted";
+  if (v.includes("sent") || v.includes("send")) return "sent";
+  if (v.includes("approv")) return "approved";
+  if (v.includes("reject")) return "rejected";
+  if (v.includes("cancel")) return "cancelled";
+  if (v.includes("expir")) return "expired";
+  if (v.includes("draft")) return "draft";
+  return "accepted";
+}
+
+function mapRows(rows: Record<string, string>[], col: ColMap): MappedRow[] {
+  return rows.map(r => ({
+    client_name:   col.client ? (r[col.client] ?? "").trim() : "",
+    project_title: col.title  ? (r[col.title]  ?? "").trim() : "",
+    proposal_date: col.date   ? parseDate(r[col.date] ?? "") : new Date().toISOString().split("T")[0],
+    total_rupees:  col.amount ? parseFloat((r[col.amount] ?? "0").replace(/[₹,\s]/g, "")) || 0 : 0,
+    status:        col.status ? normaliseStatus(r[col.status] ?? "") : "accepted",
+    proposal_number: col.number ? (r[col.number] ?? "").trim() : "",
+    notes:         col.notes  ? (r[col.notes]  ?? "").trim() : "",
+  }));
+}
+
+export function ImportProposalDialog({ open, onOpenChange, clients }: ImportProposalDialogProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const [clientMode, setClientMode] = useState<"existing" | "new">("existing");
-  const [clientId, setClientId] = useState("");
-  const [clientName, setClientName] = useState("");
-  const [projectTitle, setProjectTitle] = useState("");
-  const [proposalDate, setProposalDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
-  const [totalRupees, setTotalRupees] = useState("");
-  const [status, setStatus] = useState("accepted");
-  const [proposalNumber, setProposalNumber] = useState("");
-  const [notes, setNotes] = useState("");
+  // "upload" | "preview" | "done"
+  const [stage, setStage] = useState<"upload" | "preview" | "done">("upload");
+  const [dragging, setDragging] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rawRows, setRawRows] = useState<Record<string, string>[]>([]);
+  const [col, setCol] = useState<ColMap>({ client:"", title:"", date:"", amount:"", status:"", number:"", notes:"" });
+  const [results, setResults] = useState<ImportResult[]>([]);
+  const [parseError, setParseError] = useState("");
+  const [progress, setProgress] = useState(0);
 
   function reset() {
-    setError("");
-    setClientMode("existing");
-    setClientId("");
-    setClientName("");
-    setProjectTitle("");
-    setProposalDate(new Date().toISOString().split("T")[0]);
-    setTotalRupees("");
-    setStatus("accepted");
-    setProposalNumber("");
-    setNotes("");
+    setStage("upload");
+    setDragging(false);
+    setFileName("");
+    setHeaders([]);
+    setRawRows([]);
+    setCol({ client:"", title:"", date:"", amount:"", status:"", number:"", notes:"" });
+    setResults([]);
+    setParseError("");
+    setProgress(0);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
-  function handleClose() {
-    reset();
-    onOpenChange(false);
-  }
+  function handleClose() { reset(); onOpenChange(false); }
 
-  function handleSubmit() {
-    setError("");
-    if (!projectTitle.trim()) { setError("Project title is required."); return; }
-    if (clientMode === "existing" && !clientId) { setError("Select a client."); return; }
-    if (clientMode === "new" && !clientName.trim()) { setError("Enter a client name."); return; }
+  async function parseFile(file: File) {
+    setParseError("");
+    try {
+      const XLSX = (await import("xlsx")).default;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array", cellDates: false });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json: Record<string, string>[] = XLSX.utils.sheet_to_json(ws, { defval: "", raw: false });
+      if (!json.length) { setParseError("File is empty or unreadable."); return; }
 
-    startTransition(async () => {
-      const result = await importProposal({
-        client_id: clientMode === "existing" ? clientId : null,
-        client_name: clientMode === "new" ? clientName : "",
-        project_title: projectTitle,
-        proposal_date: proposalDate,
-        total_rupees: parseFloat(totalRupees) || 0,
-        status,
-        proposal_number: proposalNumber,
-        notes,
+      const hdrs = Object.keys(json[0]);
+      setHeaders(hdrs);
+      setRawRows(json);
+      setFileName(file.name);
+
+      setCol({
+        client:  detectCol(hdrs, ["client","company","customer","party"]),
+        title:   detectCol(hdrs, ["title","project","description","subject","work"]),
+        date:    detectCol(hdrs, ["date","proposal date","dt"]),
+        amount:  detectCol(hdrs, ["amount","total","value","price","rupee","₹"]),
+        status:  detectCol(hdrs, ["status","stage"]),
+        number:  detectCol(hdrs, ["number","no","sr","#","proposal no","prop no"]),
+        notes:   detectCol(hdrs, ["note","remark","comment","description"]),
       });
-      if (result.error) {
-        setError(result.error);
-      } else {
-        handleClose();
-        router.refresh();
+      setStage("preview");
+    } catch {
+      setParseError("Could not read file. Please use .xlsx, .xls, or .csv.");
+    }
+  }
+
+  function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) parseFile(file);
+  }
+
+  const onDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) parseFile(file);
+  }, []);
+
+  const mapped = mapRows(rawRows, col);
+  const valid = mapped.filter(r => r.project_title || r.client_name || r.proposal_number);
+
+  function handleImport() {
+    setResults([]);
+    setProgress(0);
+    startTransition(async () => {
+      const res: ImportResult[] = [];
+      for (let i = 0; i < valid.length; i++) {
+        const row = valid[i];
+        const result = await importProposal({
+          client_id: null,
+          client_name: row.client_name,
+          project_title: row.project_title || row.client_name || `Imported #${i + 1}`,
+          proposal_date: row.proposal_date,
+          total_rupees: row.total_rupees,
+          status: row.status,
+          proposal_number: row.proposal_number,
+          notes: row.notes,
+        });
+        res.push({
+          number: row.proposal_number || `Row ${i + 1}`,
+          title: row.project_title || row.client_name || `Row ${i + 1}`,
+          ok: !result.error,
+          error: result.error,
+        });
+        setProgress(i + 1);
       }
+      setResults(res);
+      setStage("done");
+      router.refresh();
     });
   }
 
+  const ok  = results.filter(r => r.ok).length;
+  const bad = results.filter(r => !r.ok).length;
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>Import Existing Proposal</DialogTitle>
+          <DialogTitle>Import Proposals from File</DialogTitle>
           <DialogDescription>
-            Record a proposal created before using this app. The number series will be updated automatically.
+            Upload an Excel or CSV file exported from your existing records.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-1">
-          {/* Client */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Client</Label>
-              <button
-                type="button"
-                onClick={() => { setClientMode(m => m === "existing" ? "new" : "existing"); setClientId(""); setClientName(""); }}
-                className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+        <div className="flex-1 overflow-y-auto space-y-4 py-1 pr-1">
+
+          {/* ── STAGE: upload ── */}
+          {stage === "upload" && (
+            <div className="space-y-4">
+              <div
+                onDragOver={e => { e.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                onClick={() => fileRef.current?.click()}
+                className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-10 cursor-pointer transition-colors
+                  ${dragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/30"}`}
               >
-                {clientMode === "existing" ? "+ New client" : "Select existing"}
-              </button>
-            </div>
-            {clientMode === "existing" ? (
-              <select
-                value={clientId}
-                onChange={e => setClientId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
-              >
-                <option value="">Select a client…</option>
-                {clients.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.company_name ? `${c.company_name} (${c.client_name})` : c.client_name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <Input
-                placeholder="Client / company name"
-                value={clientName}
-                onChange={e => setClientName(e.target.value)}
-              />
-            )}
-          </div>
+                <FileSpreadsheet className="h-10 w-10 text-muted-foreground" />
+                <div className="text-center">
+                  <p className="text-sm font-medium">Drop your file here or click to browse</p>
+                  <p className="text-xs text-muted-foreground mt-1">Supports .xlsx, .xls, .csv</p>
+                </div>
+                <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFileChange} />
+              </div>
 
-          {/* Project title */}
-          <div className="space-y-1.5">
-            <Label htmlFor="imp-title">Project Title *</Label>
-            <Input
-              id="imp-title"
-              placeholder="e.g. Website Redesign"
-              value={projectTitle}
-              onChange={e => setProjectTitle(e.target.value)}
-            />
-          </div>
+              {parseError && (
+                <p className="text-sm text-destructive flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4 shrink-0" />{parseError}
+                </p>
+              )}
 
-          {/* Date + Status */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="imp-date">Proposal Date *</Label>
-              <Input
-                id="imp-date"
-                type="date"
-                value={proposalDate}
-                onChange={e => setProposalDate(e.target.value)}
-              />
+              <div className="rounded-lg bg-muted/40 p-4 space-y-1.5 text-xs text-muted-foreground">
+                <p className="font-medium text-foreground text-sm">Expected columns (any order, any name that includes these words):</p>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                  <span><span className="font-mono text-foreground">Client / Company</span> — client name</span>
+                  <span><span className="font-mono text-foreground">Title / Project</span> — project title</span>
+                  <span><span className="font-mono text-foreground">Date</span> — proposal date</span>
+                  <span><span className="font-mono text-foreground">Amount / Total</span> — total in ₹</span>
+                  <span><span className="font-mono text-foreground">Number / Sr / No</span> — proposal number</span>
+                  <span><span className="font-mono text-foreground">Status</span> — accepted/sent/etc.</span>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="imp-status">Status</Label>
-              <select
-                id="imp-status"
-                value={status}
-                onChange={e => setStatus(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
-              >
-                {STATUSES.map(s => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Amount + Number */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="imp-amount">Total Amount (₹)</Label>
-              <Input
-                id="imp-amount"
-                type="number"
-                min={0}
-                step="0.01"
-                placeholder="95000"
-                value={totalRupees}
-                onChange={e => setTotalRupees(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="imp-number">Proposal Number</Label>
-              <Input
-                id="imp-number"
-                placeholder="SAR/PROP/25-26/047"
-                value={proposalNumber}
-                onChange={e => setProposalNumber(e.target.value)}
-                className="font-mono text-xs"
-              />
-            </div>
-          </div>
-
-          {proposalNumber.match(/\/(\d{2}-\d{2})\/(\d+)$/) && (
-            <p className="text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
-              Series <span className="font-mono font-medium text-foreground">
-                {proposalNumber.match(/\/(\d{2}-\d{2})\/(\d+)$/)![1]}
-              </span> will be updated — next proposal will be{" "}
-              <span className="font-semibold font-mono text-foreground">
-                #{String(parseInt(proposalNumber.match(/\/(\d{2}-\d{2})\/(\d+)$/)![2]) + 1).padStart(3, "0")}
-              </span>
-            </p>
           )}
 
-          {/* Notes */}
-          <div className="space-y-1.5">
-            <Label htmlFor="imp-notes">Notes <span className="text-muted-foreground font-normal">(optional)</span></Label>
-            <Input
-              id="imp-notes"
-              placeholder="e.g. Imported from manual records"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-            />
-          </div>
+          {/* ── STAGE: preview ── */}
+          {stage === "preview" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-sm">
+                <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+                <span className="font-medium">{fileName}</span>
+                <span className="text-muted-foreground">— {rawRows.length} rows detected</span>
+                <button onClick={reset} className="ml-auto text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+              {/* Column mapping */}
+              <div>
+                <p className="text-sm font-medium mb-2">Column mapping <span className="text-muted-foreground font-normal">(auto-detected — adjust if needed)</span></p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["client","title","date","amount","status","number","notes"] as (keyof ColMap)[]).map(key => (
+                    <div key={key} className="space-y-1">
+                      <Label className="text-xs capitalize">{key === "number" ? "Proposal No." : key}</Label>
+                      <select
+                        value={col[key]}
+                        onChange={e => setCol(c => ({ ...c, [key]: e.target.value }))}
+                        className="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+                      >
+                        <option value="">(skip)</option>
+                        {headers.map(h => <option key={h} value={h}>{h}</option>)}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Preview table */}
+              <div>
+                <p className="text-sm font-medium mb-2">Preview — first 5 rows</p>
+                <div className="overflow-x-auto rounded-lg border text-xs">
+                  <table className="w-full">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        <th className="px-2 py-1.5 text-left font-medium">Client</th>
+                        <th className="px-2 py-1.5 text-left font-medium">Title</th>
+                        <th className="px-2 py-1.5 text-left font-medium">Date</th>
+                        <th className="px-2 py-1.5 text-left font-medium">Amount</th>
+                        <th className="px-2 py-1.5 text-left font-medium">Number</th>
+                        <th className="px-2 py-1.5 text-left font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {mapped.slice(0, 5).map((r, i) => (
+                        <tr key={i} className="hover:bg-muted/30">
+                          <td className="px-2 py-1.5 max-w-[120px] truncate">{r.client_name || <span className="text-muted-foreground">—</span>}</td>
+                          <td className="px-2 py-1.5 max-w-[160px] truncate">{r.project_title || <span className="text-muted-foreground">—</span>}</td>
+                          <td className="px-2 py-1.5 whitespace-nowrap">{r.proposal_date}</td>
+                          <td className="px-2 py-1.5 whitespace-nowrap">{r.total_rupees > 0 ? `₹${r.total_rupees.toLocaleString()}` : "—"}</td>
+                          <td className="px-2 py-1.5 font-mono whitespace-nowrap">{r.proposal_number || "—"}</td>
+                          <td className="px-2 py-1.5 capitalize">{r.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {rawRows.length > 5 && (
+                  <p className="text-xs text-muted-foreground mt-1.5">…and {rawRows.length - 5} more rows</p>
+                )}
+              </div>
+
+              {/* Progress bar during import */}
+              {pending && (
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Importing…</span>
+                    <span>{progress} / {valid.length}</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="h-full bg-primary transition-all duration-300"
+                      style={{ width: `${valid.length ? (progress / valid.length) * 100 : 0}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── STAGE: done ── */}
+          {stage === "done" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 rounded-lg bg-muted/40 p-4">
+                <CheckCircle2 className="h-6 w-6 text-green-500 shrink-0" />
+                <div>
+                  <p className="font-medium text-sm">{ok} proposal{ok !== 1 ? "s" : ""} imported successfully</p>
+                  {bad > 0 && <p className="text-xs text-destructive">{bad} failed — see details below</p>}
+                </div>
+              </div>
+
+              {bad > 0 && (
+                <div className="space-y-1 text-xs max-h-48 overflow-y-auto">
+                  {results.filter(r => !r.ok).map((r, i) => (
+                    <div key={i} className="flex items-start gap-2 text-destructive bg-destructive/5 rounded px-2 py-1.5">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span><span className="font-mono">{r.number}</span> — {r.error}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={pending}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit} disabled={pending}>
-            {pending ? "Importing…" : "Import Proposal"}
-          </Button>
+        <DialogFooter className="pt-2 border-t">
+          {stage === "done" ? (
+            <Button onClick={handleClose}>Done</Button>
+          ) : stage === "preview" ? (
+            <>
+              <Button variant="outline" onClick={reset} disabled={pending}>Back</Button>
+              <Button onClick={handleImport} disabled={pending || valid.length === 0}>
+                {pending
+                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Importing…</>
+                  : `Import ${valid.length} Proposal${valid.length !== 1 ? "s" : ""}`}
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" onClick={handleClose}>Cancel</Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
