@@ -1213,6 +1213,18 @@ export async function importProposal(input: {
   const totalPaise = Math.round((input.total_rupees || 0) * 100);
   const proposalNumber = input.proposal_number?.trim() || null;
 
+  // Check for duplicate proposal number before inserting
+  if (proposalNumber) {
+    const { data: dup } = await admin
+      .from("proposals")
+      .select("id")
+      .eq("company_id", profile.company_id)
+      .eq("proposal_number", proposalNumber)
+      .limit(1)
+      .single();
+    if (dup) return { error: `Proposal number ${proposalNumber} already exists.` };
+  }
+
   const { data: proposal, error } = await admin
     .from("proposals")
     .insert({
