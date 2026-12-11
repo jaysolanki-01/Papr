@@ -1,9 +1,6 @@
 import { type NextRequest } from "next/server";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 
-// Force Node.js runtime — pdf-parse needs fs and Buffer
-export const runtime = "nodejs";
-
 function extractFields(text: string) {
   const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean);
 
@@ -81,9 +78,9 @@ export async function POST(req: NextRequest) {
     }
 
     const buf = Buffer.from(await file.arrayBuffer());
-    // Import the internal module directly to avoid pdf-parse loading test fixtures on import
+    // serverExternalPackages: ["pdf-parse"] in next.config.ts prevents bundling issues
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const pdfParse: any = (await import("pdf-parse/lib/pdf-parse.js" as any)).default;
+    const pdfParse: any = ((await import("pdf-parse")) as any).default;
     const data = await pdfParse(buf);
     const fields = extractFields(data.text);
 
