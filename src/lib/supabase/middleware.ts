@@ -44,7 +44,8 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/approve/") ||
     request.nextUrl.pathname.startsWith("/api/cron/") ||
     // Token-based PDF access for clients (token param verified inside the route)
-    (request.nextUrl.pathname.startsWith("/api/proposals/") &&
+    ((request.nextUrl.pathname.startsWith("/api/proposals/") ||
+      request.nextUrl.pathname.startsWith("/api/invoices/")) &&
       request.nextUrl.pathname.endsWith("/pdf") &&
       request.nextUrl.searchParams.has("token"));
 

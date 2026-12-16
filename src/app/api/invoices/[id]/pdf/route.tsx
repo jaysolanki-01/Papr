@@ -22,6 +22,57 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const url = new URL(_request.url);
+    const tokenParam = url.searchParams.get("token");
+    const admin = createAdminClient();
+
+    // Token-based access for unauthenticated clients (e.g. WhatsApp links)
+    if (tokenParam) {
+      const [invoiceRes, itemsRes] = await Promise.all([
+        admin.from("invoices").select("*").eq("id", id).eq("access_token", tokenParam).single(),
+        admin.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order"),
+      ]);
+      if (!invoiceRes.data) return new Response("Not found", { status: 404 });
+      const invoice = invoiceRes.data as Invoice;
+      const [companyRes, settingsRes, clientRes] = await Promise.all([
+        admin.from("companies").select("*").eq("id", invoice.company_id).single(),
+        admin.from("company_settings").select("*").eq("company_id", invoice.company_id).single(),
+        admin.from("clients").select("phone, email").eq("id", invoice.client_id).single(),
+      ]);
+      if (!companyRes.data || !settingsRes.data) return new Response("Not found", { status: 404 });
+      const company = companyRes.data as Company;
+      const [logoSrc, signatureSrc] = await Promise.all([
+        fetchLogoAsBase64(company.logo_url),
+        fetchLogoAsBase64(company.signature_url),
+      ]);
+      const buffer = await renderToBuffer(
+        <InvoicePdf
+          invoice={invoice}
+          items={(itemsRes.data ?? []) as InvoiceItem[]}
+          company={company}
+          settings={settingsRes.data as CompanySettings}
+          logoSrc={logoSrc}
+          signatureSrc={signatureSrc || undefined}
+          clientPhone={clientRes.data?.phone ?? null}
+          clientEmail={clientRes.data?.email ?? null}
+        />
+      );
+      const filename = invoice.invoice_number
+        ? `${invoice.invoice_number.replace(/\//g, "-")}.pdf`
+        : `Invoice-${id.slice(0, 8)}.pdf`;
+      const disposition = url.searchParams.get("download") === "1"
+        ? `attachment; filename="${filename}"`
+        : `inline; filename="${filename}"`;
+      return new Response(new Uint8Array(buffer), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": disposition,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
+    // Session-based access for authenticated internal users
     const profile = await getAuthenticatedProfile();
     const supabase = await createClient();
 
@@ -84,7 +135,6 @@ export async function GET(
       ? `${invoice.invoice_number.replace(/\//g, "-")}.pdf`
       : `Invoice-Draft-${id.slice(0, 8)}.pdf`;
 
-    const url = new URL(_request.url);
     const disposition = url.searchParams.get("download") === "1"
       ? `attachment; filename="${filename}"`
       : `inline; filename="${filename}"`;
