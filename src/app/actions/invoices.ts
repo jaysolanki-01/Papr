@@ -720,7 +720,9 @@ export async function sendInvoiceByEmail(
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
-  const pdfUrl = `${appUrl}/api/invoices/${invoiceId}/pdf`;
+  const pdfUrl = data.accessToken
+    ? `${appUrl}/api/invoices/${invoiceId}/pdf?token=${data.accessToken}`
+    : `${appUrl}/api/invoices/${invoiceId}/pdf`;
 
   const html = buildInvoiceEmailHtml({
     invoiceNumber: data.invoiceNumber,
