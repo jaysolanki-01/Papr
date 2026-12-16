@@ -178,7 +178,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const { data: invoices } = await admin
     .from("invoices")
     .select(
-      "id,company_id,invoice_number,due_date,grand_total_paise,outstanding_paise,last_reminder_at,client_name_snapshot,client:clients(email)"
+      "id,company_id,invoice_number,due_date,grand_total_paise,outstanding_paise,last_reminder_at,access_token,client_name_snapshot,client:clients(email)"
     )
     .lt("due_date", today)
     .not("status", "in", '("paid","cancelled","void")')
@@ -207,7 +207,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         grandTotal: fmt(inv.grand_total_paise),
         outstanding: fmt(inv.outstanding_paise),
         daysOverdue,
-        pdfUrl: `${APP_URL}/api/invoices/${inv.id}/pdf`,
+        pdfUrl: (inv as { access_token?: string | null }).access_token
+          ? `${APP_URL}/api/invoices/${inv.id}/pdf?token=${(inv as { access_token?: string | null }).access_token}`
+          : `${APP_URL}/api/invoices/${inv.id}/pdf`,
         upiId: cfg.upiId,
       });
 

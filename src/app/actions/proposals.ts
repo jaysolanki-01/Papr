@@ -1024,7 +1024,9 @@ export async function sendProposalByEmail(
   const { formatDate } = await import("@/lib/utils/dates");
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
-  const pdfUrl = `${appUrl}/api/proposals/${proposalId}/pdf`;
+  const pdfUrl = approvalToken
+    ? `${appUrl}/api/proposals/${proposalId}/pdf?token=${approvalToken}`
+    : `${appUrl}/api/proposals/${proposalId}/pdf`;
   const approvalUrl = approvalToken ? `${appUrl}/approve/${approvalToken}` : pdfUrl;
 
   const html = buildProposalEmailHtml({
