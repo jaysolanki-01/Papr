@@ -22,6 +22,69 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const url = new URL(_request.url);
+    const tokenParam = url.searchParams.get("token");
+
+    const admin = createAdminClient();
+
+    // Token-based access (unauthenticated clients from emails / approve page)
+    if (tokenParam) {
+      const { data: proposal } = await admin
+        .from("proposals")
+        .select("*")
+        .eq("id", id)
+        .eq("approval_token", tokenParam)
+        .single();
+      if (!proposal) return new Response("Not found", { status: 404 });
+
+      const [itemsRes, companyRes, settingsRes, clientRes] = await Promise.all([
+        admin.from("proposal_items").select("*").eq("proposal_id", id).order("sort_order"),
+        admin.from("companies").select("*").eq("id", proposal.company_id).single(),
+        admin.from("company_settings").select("*").eq("company_id", proposal.company_id).single(),
+        admin.from("clients").select("client_name, company_name, email, phone, gstin, billing_address, city, state, pincode").eq("id", proposal.client_id).single(),
+      ]);
+
+      if (!companyRes.data || !settingsRes.data) return new Response("Not found", { status: 404 });
+
+      if (proposal.source_pdf_path) {
+        const { data: signed } = await admin.storage
+          .from("proposal-pdfs")
+          .createSignedUrl(proposal.source_pdf_path, 300);
+        if (signed?.signedUrl) return Response.redirect(signed.signedUrl, 302);
+      }
+
+      const company = companyRes.data as Company;
+      const [logoSrc, signatureSrc] = await Promise.all([
+        fetchLogoAsBase64(company.logo_url),
+        fetchLogoAsBase64(company.signature_url),
+      ]);
+      const c = clientRes.data;
+      const clientName = c?.company_name || c?.client_name || "Unknown Client";
+      const clientAddress = c ? [c.billing_address, c.city, c.state, c.pincode].filter(Boolean).join(", ") : null;
+
+      const buffer = await renderToBuffer(
+        <ProposalPdf
+          proposal={{ ...proposal, client_name: clientName, client_email: c?.email ?? null, client_phone: c?.phone ?? null, client_gstin: c?.gstin ?? null, client_address: clientAddress }}
+          items={(itemsRes.data ?? []) as ProposalItem[]}
+          company={company}
+          settings={settingsRes.data as CompanySettings}
+          logoSrc={logoSrc}
+          signatureSrc={signatureSrc || undefined}
+        />
+      );
+      const companySlug = company.name.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-]/g, "");
+      const filename = proposal.proposal_number
+        ? `${companySlug}-${proposal.proposal_number.replace(/\//g, "-")}.pdf`
+        : `${companySlug}-Proposal.pdf`;
+      const disposition = url.searchParams.get("download") === "1"
+        ? `attachment; filename="${filename}"`
+        : `inline; filename="${filename}"`;
+      return new Response(new Uint8Array(buffer), {
+        headers: { "Content-Type": "application/pdf", "Content-Disposition": disposition, "Cache-Control": "private, no-store" },
+      });
+    }
+
+    // Session-based access (authenticated internal users)
     const profile = await getAuthenticatedProfile();
     const supabase = await createClient();
 
@@ -55,7 +118,6 @@ export async function GET(
 
     // If the proposal was imported from a PDF, serve the original file
     if (proposalRes.data.source_pdf_path) {
-      const admin = createAdminClient();
       const { data: signed } = await admin.storage
         .from("proposal-pdfs")
         .createSignedUrl(proposalRes.data.source_pdf_path, 300); // 5-min URL
@@ -113,7 +175,6 @@ export async function GET(
       ? `${companySlug}-${proposal.proposal_number.replace(/\//g, "-")}.pdf`
       : `${companySlug}-Proposal-${proposal.project_title.replace(/\s+/g, "-")}.pdf`;
 
-    const url = new URL(_request.url);
     const disposition = url.searchParams.get("download") === "1"
       ? `attachment; filename="${filename}"`
       : `inline; filename="${filename}"`;

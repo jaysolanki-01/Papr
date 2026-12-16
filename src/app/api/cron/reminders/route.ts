@@ -118,7 +118,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const { data: proposals } = await admin
     .from("proposals")
     .select(
-      "id,company_id,proposal_number,project_title,expiry_date,total_paise,last_reminder_at,client:clients(client_name,email)"
+      "id,company_id,proposal_number,project_title,expiry_date,total_paise,last_reminder_at,approval_token,client:clients(client_name,email)"
     )
     .eq("status", "sent")
     .lte("expiry_date", expiryWindow)
@@ -147,7 +147,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         projectTitle: p.project_title,
         expiryDate: p.expiry_date ? fmtDate(p.expiry_date) : null,
         totalAmount: fmt(p.total_paise),
-        pdfUrl: `${APP_URL}/api/proposals/${p.id}/pdf`,
+        pdfUrl: p.approval_token
+          ? `${APP_URL}/api/proposals/${p.id}/pdf?token=${p.approval_token}`
+          : `${APP_URL}/api/proposals/${p.id}/pdf`,
         daysUntilExpiry,
       });
 

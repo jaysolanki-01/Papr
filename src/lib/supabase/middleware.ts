@@ -39,7 +39,16 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/setup") ||
     request.nextUrl.pathname.startsWith("/auth/callback");
 
-  if (!user && !isAuthPage && request.nextUrl.pathname !== "/") {
+  // Public pages that don't require a session
+  const isPublicPage =
+    request.nextUrl.pathname.startsWith("/approve/") ||
+    request.nextUrl.pathname.startsWith("/api/cron/") ||
+    // Token-based PDF access for clients (token param verified inside the route)
+    (request.nextUrl.pathname.startsWith("/api/proposals/") &&
+      request.nextUrl.pathname.endsWith("/pdf") &&
+      request.nextUrl.searchParams.has("token"));
+
+  if (!user && !isAuthPage && !isPublicPage && request.nextUrl.pathname !== "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
