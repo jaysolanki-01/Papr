@@ -19,7 +19,9 @@ export function InvoiceSendButtons({ invoiceId, sendData }: InvoiceSendButtonsPr
 
   function handleWhatsApp() {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
-    const pdfUrl = `${appUrl}/api/invoices/${invoiceId}/pdf`;
+    const pdfUrl = sendData.accessToken
+      ? `${appUrl}/api/invoices/${invoiceId}/pdf?token=${sendData.accessToken}`
+      : `${appUrl}/api/invoices/${invoiceId}/pdf`;
 
     const text = buildInvoiceWhatsAppText({
       invoiceNumber: sendData.invoiceNumber,

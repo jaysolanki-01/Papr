@@ -622,6 +622,7 @@ export async function cancelInvoice(
 
 export interface InvoiceSendData {
   invoiceId: string;
+  accessToken: string | null;
   invoiceNumber: string;
   clientName: string;
   clientEmail: string | null;
@@ -650,7 +651,7 @@ async function fetchInvoiceSendData(
   const [{ data: invoice }, { data: settings }, { data: company }] = await Promise.all([
     admin
       .from("invoices")
-      .select("*, client:clients(client_name, company_name, email, phone)")
+      .select("*, access_token, client:clients(client_name, company_name, email, phone)")
       .eq("id", invoiceId)
       .eq("company_id", companyId)
       .single(),
@@ -673,6 +674,7 @@ async function fetchInvoiceSendData(
 
   return {
     invoiceId,
+    accessToken: (invoice as { access_token?: string | null }).access_token ?? null,
     invoiceNumber: invoice.invoice_number ?? "Draft",
     clientName: client?.client_name ?? invoice.client_name_snapshot ?? "Client",
     clientEmail: (client as { email?: string | null })?.email ?? null,

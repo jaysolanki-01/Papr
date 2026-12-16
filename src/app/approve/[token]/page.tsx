@@ -116,7 +116,7 @@ export default async function ApprovePage({
   };
 
   const sc = statusConfig[proposal.status] ?? { label: proposal.status, color: "text-gray-600 bg-gray-50 border-gray-200", icon: <Clock className="h-4 w-4" /> };
-  const pdfUrl = `/api/proposals/${proposal.id}/pdf`;
+  const pdfUrl = `/api/proposals/${proposal.id}/pdf?token=${token}`;
 
   const acceptAction = handleAccept.bind(null, token);
 
