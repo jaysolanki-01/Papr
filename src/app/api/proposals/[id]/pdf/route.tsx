@@ -187,7 +187,9 @@ export async function GET(
       },
     });
   } catch (err) {
-    console.error("[PDF route error]", err);
-    return new Response("Failed to generate PDF", { status: 500 });
+    const msg = err instanceof Error ? err.message : String(err);
+    const name = err instanceof Error ? err.constructor.name : typeof err;
+    console.error("[PDF route error]", { name, msg, stack: err instanceof Error ? err.stack : undefined });
+    return new Response(`Failed to generate PDF\n[${name}] ${msg}`, { status: 500 });
   }
 }
