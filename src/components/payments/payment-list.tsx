@@ -65,7 +65,7 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
             className="pl-9"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={methodFilter}
             onChange={(e) => setMethodFilter(e.target.value)}
@@ -143,7 +143,7 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-medium">
+                  <p className="min-w-0 truncate text-sm font-medium">
                     {resolveOne(payment.client)?.client_name ?? resolveOne(payment.invoice)?.client_name_snapshot ?? "Unknown Client"}
                   </p>
                   <Badge variant="outline" className="shrink-0">

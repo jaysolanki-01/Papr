@@ -61,7 +61,7 @@ export default async function InvoiceDetailsPage({
           <span> to make it active again.</span>
         </div>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Link
             href={invoice.is_deleted ? "/trash" : "/invoices"}

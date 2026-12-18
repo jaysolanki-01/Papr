@@ -72,7 +72,7 @@ export function ProposalHeaderActions({
     "inline-flex items-center gap-1.5 rounded-md border border-[#25D366]/30 bg-[#141414] px-3 py-[6px] text-sm font-medium text-[#25D366] transition-colors hover:bg-[#25D366]/10 cursor-pointer select-none whitespace-nowrap";
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {/* Accept Proposal button */}
       {canAccept && (
         <Dialog onOpenChange={() => setAcceptStatus("idle")}>
