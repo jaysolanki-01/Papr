@@ -86,7 +86,7 @@ export function ProposalList({ proposals, canCreate, isOwner = false, clients = 
             className="pl-9"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -151,7 +151,7 @@ export function ProposalList({ proposals, canCreate, isOwner = false, clients = 
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium">
+                    <p className="min-w-0 truncate text-sm font-medium">
                       {proposal.project_title}
                     </p>
                     <Badge

@@ -153,7 +153,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
@@ -269,7 +269,7 @@ export default async function DashboardPage() {
                         {formatDate(proposal.created_at)}
                       </p>
                     </div>
-                    <div className="ml-3 flex items-center gap-2">
+                    <div className="ml-3 flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                       <span className="text-sm font-medium">
                         {formatCurrency(proposal.total_paise)}
                       </span>
@@ -323,7 +323,7 @@ export default async function DashboardPage() {
                         {formatDate(invoice.invoice_date)}
                       </p>
                     </div>
-                    <div className="ml-3 flex items-center gap-2">
+                    <div className="ml-3 flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                       <span className="text-sm font-medium">
                         {formatCurrency(invoice.grand_total_paise)}
                       </span>
