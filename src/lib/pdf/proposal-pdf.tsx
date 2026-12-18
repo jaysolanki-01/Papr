@@ -47,12 +47,14 @@ function loadLogoSrc(): string {
 }
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
-const BG    = "#fafaf8";
-const BLACK = "#111111";
-const TEXT  = "#2e2e2e";
-const MUTED = "#888888";
+const BG     = "#fafaf8";
+const BLACK  = "#111111";
+const TEXT   = "#2e2e2e";
+const MUTED  = "#888888";
 const BORDER = "#ddddd8";
-const GHOST = "#eeeeea";
+const GHOST  = "#eeeeea";
+// Brand red derived from Sarvopaya logo (oklch 0.57 0.22 25 → #db1a2b)
+const ACCENT_DEFAULT = "#db1a2b";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function up(str: string) { return str.toUpperCase(); }
@@ -204,7 +206,7 @@ const s = StyleSheet.create({
   breadcrumbWrap: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     paddingHorizontal: HP, paddingTop: 10, paddingBottom: 8,
-    borderTopWidth: 0.5, borderTopColor: BLACK,
+    borderTopWidth: 2, borderTopColor: ACCENT_DEFAULT,
   },
   breadcrumbText: { fontSize: 7, color: MUTED, letterSpacing: 1 },
   breadcrumbDivider: { height: 0.5, backgroundColor: BORDER },
@@ -217,7 +219,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: HP, paddingTop: 20 },
   sectionLabel: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
   h1: { fontSize: 22, fontFamily: "DejaVuSans-Bold", color: BLACK, marginBottom: 6 },
-  accentBar: { width: 24, height: 1, backgroundColor: BLACK, marginBottom: 18 },
+  accentBar: { width: 32, height: 2.5, backgroundColor: ACCENT_DEFAULT, marginBottom: 18, borderRadius: 1 },
   bodyText: { fontSize: 10, lineHeight: 1.65, color: TEXT, marginBottom: 10 },
 
   // ── Two-column bullets ──
@@ -235,7 +237,7 @@ const s = StyleSheet.create({
   calloutText: { fontSize: 9.5, color: TEXT, lineHeight: 1.5 },
 
   // ── Note box ──
-  noteBox: { borderLeftWidth: 2, borderLeftColor: BORDER, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
+  noteBox: { borderLeftWidth: 2, borderLeftColor: ACCENT_DEFAULT, paddingLeft: 10, paddingVertical: 6, marginVertical: 10 },
   noteLabel: { fontFamily: "DejaVuSans-Bold", fontSize: 9, color: BLACK, marginBottom: 2 },
   noteText: { fontSize: 9, color: MUTED, lineHeight: 1.5 },
 
@@ -277,7 +279,7 @@ const s = StyleSheet.create({
   ptSubtotalLabel: { fontSize: 9, color: MUTED },
   ptSubtotalVal: { fontSize: 9, color: BLACK, fontFamily: "DejaVuSans-Bold" },
 
-  ptGrandRow: { flexDirection: "row", backgroundColor: BLACK, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
+  ptGrandRow: { flexDirection: "row", backgroundColor: ACCENT_DEFAULT, borderRadius: 2, padding: 14, marginTop: 2, justifyContent: "space-between", alignItems: "center" },
   ptGrandLabel: { color: "#ffffff", fontFamily: "DejaVuSans-Bold", fontSize: 11 },
   ptGrandVal: { color: "#ffffff", fontFamily: "DejaVuSans-Bold", fontSize: 15 },
 
@@ -291,7 +293,7 @@ const s = StyleSheet.create({
 
   // ── T&C ──
   clauseWrap: { paddingBottom: 10, marginBottom: 10, borderBottomWidth: 0.5, borderBottomColor: BORDER },
-  clauseNum: { fontSize: 7.5, color: MUTED, fontFamily: "DejaVuSans-Bold" },
+  clauseNum: { fontSize: 7.5, color: ACCENT_DEFAULT, fontFamily: "DejaVuSans-Bold" },
   clauseHeading: { fontSize: 9.5, fontFamily: "DejaVuSans-Bold", color: BLACK, marginBottom: 4 },
   clauseBody: { fontSize: 9, color: TEXT, lineHeight: 1.65 },
 
@@ -372,7 +374,7 @@ function CoverPage({ proposal, company, settings, logoSrc }: {
     : "30 Days";
 
   const preparedBy = settings.authorized_signatory_name ?? company.name;
-  const accent = settings.pdf_accent_color || "#1a1a1a";
+  const accent = settings.pdf_accent_color || ACCENT_DEFAULT;
   const layout = settings.proposal_pdf_layout || "classic";
   const isBold = layout === "bold";
   const isModern = layout === "modern" || isBold;
@@ -739,7 +741,7 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
 }) {
   const required = items.filter(i => !i.is_optional);
   const optional = items.filter(i => i.is_optional);
-  const accent = settings?.pdf_accent_color || "#1a1a1a";
+  const accent = settings?.pdf_accent_color || ACCENT_DEFAULT;
   const layout = settings?.proposal_pdf_layout || "classic";
   const isModern = layout === "modern" || layout === "bold";
   const thBg = isModern ? accent : GHOST;
@@ -775,7 +777,7 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
           </View>
 
           {required.map((item, i) => (
-            <View key={item.id} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
+            <View key={item.id} wrap={false} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{String(i + 1).padStart(2, "0")}</Text>
               <View style={{ width: 130 }}>
                 <Text style={{ fontSize: 8, color: BLACK, fontFamily: "DejaVuSans-Bold" }}>{item.service_name}</Text>
@@ -785,20 +787,30 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
                   </View>
                 ) : null}
               </View>
-              <Text style={s.ptCol3}>{item.description || (item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`)}</Text>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                {(item.description || (item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`))
+                  .split("\n")
+                  .map((line, li) => (
+                    <Text key={li} style={[s.ptCol3, { flex: 0, paddingRight: 0 }]}>{line}</Text>
+                  ))}
+              </View>
               <Text style={s.ptCol4}>{fmtCurrency(item.total_paise)}</Text>
             </View>
           ))}
 
           {/* Optional items */}
           {optional.length > 0 ? optional.map((item, i) => (
-            <View key={item.id} style={(required.length + i) % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
+            <View key={item.id} wrap={false} style={(required.length + i) % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{"—"}</Text>
               <View style={{ width: 130 }}>
                 <Text style={{ fontSize: 8, color: MUTED }}>{item.service_name}</Text>
                 <Text style={{ fontSize: 6.5, color: MUTED }}>Optional</Text>
               </View>
-              <Text style={s.ptCol3}>{item.description || ""}</Text>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                {(item.description || "").split("\n").map((line, li) => (
+                  <Text key={li} style={[s.ptCol3, { flex: 0, paddingRight: 0 }]}>{line}</Text>
+                ))}
+              </View>
               <Text style={[s.ptCol4, { color: MUTED }]}>{fmtCurrency(item.total_paise)}</Text>
             </View>
           )) : null}
@@ -878,7 +890,7 @@ function TandCPage({ proposal, totalPages, company }: {
         <View style={s.accentBar} />
 
         {clauses.map((clause, i) => (
-          <View key={i} style={s.clauseWrap}>
+          <View key={i} wrap={false} style={s.clauseWrap}>
             {(clause.num || clause.heading) ? (
               <View style={{ flexDirection: "row", marginBottom: 4, alignItems: "baseline" }}>
                 {clause.num ? <Text style={[s.clauseNum, { marginRight: 6, minWidth: 20 }]}>{clause.num}.</Text> : null}
