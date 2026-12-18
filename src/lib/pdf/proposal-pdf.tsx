@@ -50,26 +50,40 @@ function splitHalf<T>(arr: T[]): [T[], T[]] {
   return [arr.slice(0, mid), arr.slice(mid)];
 }
 
-function parseTermsClauses(text: string): Array<{ num: string; sectionLabel: string; title: string; body: string }> {
+function parseTermsClauses(text: string): Array<{ num: string; heading: string; body: string }> {
   const lines = text.split("\n").map(l => l.trim()).filter(l => l);
-  const clauses: Array<{ num: string; sectionLabel: string; title: string; body: string }> = [];
+  const clauses: Array<{ num: string; heading: string; body: string }> = [];
   let i = 0;
   while (i < lines.length) {
     const numMatch = lines[i].match(/^(\d+)\s*[·.]\s*(.+)/);
-    if (numMatch && i + 1 < lines.length) {
+    if (numMatch) {
       const num = String(numMatch[1]).padStart(2, "0");
-      const sectionLabel = up(numMatch[2].trim());
+      const rest = numMatch[2].trim();
+      // If colon appears within first 80 chars, split heading : body on first colon
+      const colonIdx = rest.indexOf(":");
+      let heading: string;
+      let inlineBody: string;
+      if (colonIdx > 0 && colonIdx < 80) {
+        heading = rest.substring(0, colonIdx).trim();
+        inlineBody = rest.substring(colonIdx + 1).trim();
+      } else {
+        heading = rest;
+        inlineBody = "";
+      }
       i++;
-      const title = lines[i] ?? sectionLabel;
-      i++;
-      const bodyLines: string[] = [];
+      const bodyLines: string[] = inlineBody ? [inlineBody] : [];
       while (i < lines.length && !lines[i].match(/^\d+\s*[·.]/)) {
         bodyLines.push(lines[i]);
         i++;
       }
-      clauses.push({ num, sectionLabel, title, body: bodyLines.join(" ") });
+      clauses.push({ num, heading, body: bodyLines.join(" ").trim() });
     } else {
-      clauses.push({ num: "", sectionLabel: "", title: "", body: lines[i] });
+      if (clauses.length > 0) {
+        const last = clauses[clauses.length - 1];
+        last.body += (last.body ? " " : "") + lines[i];
+      } else {
+        clauses.push({ num: "", heading: "", body: lines[i] });
+      }
       i++;
     }
   }
@@ -127,52 +141,54 @@ function computeStructure(
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
+const HP = 48; // horizontal page margin (≈17 mm — professional A4 gutter)
+
 const s = StyleSheet.create({
-  page: { backgroundColor: BG, fontSize: 10, fontFamily: "Helvetica", paddingBottom: 50 },
+  page: { backgroundColor: BG, fontSize: 10, fontFamily: "Helvetica", paddingBottom: 56, paddingTop: 14 },
 
   // ── Cover ──
   coverDecor: {
     position: "absolute", fontSize: 280, fontFamily: "Helvetica-Bold",
     color: GHOST, bottom: 56, right: -8, opacity: 0.9,
   },
-  coverHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 36, paddingTop: 28, paddingBottom: 10 },
+  coverHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: HP, paddingTop: 28, paddingBottom: 10 },
   coverLogo: { width: 140, height: 28 },
   coverLogoText: { fontSize: 20, fontFamily: "Helvetica-Bold", color: BLACK, letterSpacing: 2 },
   coverDocWrap: { alignItems: "flex-end" },
   coverDocLabel: { fontSize: 7, color: MUTED, letterSpacing: 2 },
   coverDocDate: { fontSize: 9, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 3 },
 
-  coverRule: { height: 0.5, backgroundColor: BLACK, marginHorizontal: 36, marginTop: 80 },
-  coverMain: { paddingHorizontal: 36, paddingTop: 20 },
+  coverRule: { height: 0.5, backgroundColor: BLACK, marginHorizontal: HP, marginTop: 80 },
+  coverMain: { paddingHorizontal: HP, paddingTop: 20 },
   coverPreparedFor: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
   coverClientName: { fontSize: 34, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
   coverProjectType: { fontSize: 15, fontFamily: "Helvetica", color: MUTED, marginBottom: 10 },
   coverTagline: { fontSize: 9, color: MUTED, maxWidth: 320, lineHeight: 1.5 },
 
-  coverRule2: { height: 0.5, backgroundColor: BORDER, marginHorizontal: 36, marginTop: 24 },
-  coverMeta: { flexDirection: "row", paddingHorizontal: 36, paddingTop: 16 },
+  coverRule2: { height: 0.5, backgroundColor: BORDER, marginHorizontal: HP, marginTop: 24 },
+  coverMeta: { flexDirection: "row", paddingHorizontal: HP, paddingTop: 16 },
   coverMetaItem: { marginRight: 56 },
   coverMetaLabel: { fontSize: 7, color: MUTED, letterSpacing: 1.5 },
   coverMetaValue: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: BLACK, marginTop: 4 },
 
-  coverFooter: { position: "absolute", bottom: 20, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
+  coverFooter: { position: "absolute", bottom: 20, left: HP, right: HP, flexDirection: "row", justifyContent: "space-between" },
   coverFooterText: { fontSize: 7, color: MUTED },
 
   // ── Inner page chrome ──
   breadcrumbWrap: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 36, paddingTop: 10, paddingBottom: 8,
+    paddingHorizontal: HP, paddingTop: 10, paddingBottom: 8,
     borderTopWidth: 0.5, borderTopColor: BLACK,
   },
   breadcrumbText: { fontSize: 7, color: MUTED, letterSpacing: 1 },
   breadcrumbDivider: { height: 0.5, backgroundColor: BORDER },
 
-  pageFooter: { position: "absolute", bottom: 18, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between" },
+  pageFooter: { position: "absolute", bottom: 18, left: HP, right: HP, flexDirection: "row", justifyContent: "space-between" },
   pageFooterLeft: { fontSize: 7, color: MUTED },
   pageFooterRight: { fontSize: 7, color: MUTED },
 
   // ── Content ──
-  content: { paddingHorizontal: 36, paddingTop: 20 },
+  content: { paddingHorizontal: HP, paddingTop: 20 },
   sectionLabel: { fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 },
   h1: { fontSize: 22, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 6 },
   accentBar: { width: 24, height: 1, backgroundColor: BLACK, marginBottom: 18 },
@@ -248,10 +264,10 @@ const s = StyleSheet.create({
   wordsRow: { marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, backgroundColor: GHOST, borderRadius: 2 },
 
   // ── T&C ──
-  clauseWrap: { paddingBottom: 12, marginBottom: 12, borderBottomWidth: 0.5, borderBottomColor: BORDER },
-  clauseNum: { fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 3 },
-  clauseTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: BLACK, marginBottom: 5 },
-  clauseBody: { fontSize: 9.5, color: TEXT, lineHeight: 1.6 },
+  clauseWrap: { paddingBottom: 10, marginBottom: 10, borderBottomWidth: 0.5, borderBottomColor: BORDER },
+  clauseNum: { fontSize: 7.5, color: MUTED, fontFamily: "Helvetica-Bold" },
+  clauseHeading: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: BLACK, marginBottom: 4 },
+  clauseBody: { fontSize: 9, color: TEXT, lineHeight: 1.65 },
 
   // ── Acceptance ──
   nextStepsBox: { backgroundColor: GHOST, borderRadius: 2, padding: 14, marginTop: 10 },
@@ -743,7 +759,7 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
                   </View>
                 ) : null}
               </View>
-              <Text style={s.ptCol3}>{item.description ? item.description.split("\n")[0] : item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`}</Text>
+              <Text style={s.ptCol3}>{item.description || (item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`)}</Text>
               <Text style={s.ptCol4}>{fmtCurrency(item.total_paise)}</Text>
             </View>
           ))}
@@ -837,8 +853,12 @@ function TandCPage({ proposal, totalPages, company }: {
 
         {clauses.map((clause, i) => (
           <View key={i} style={s.clauseWrap}>
-            {clause.num ? <Text style={s.clauseNum}>{clause.num} · {clause.sectionLabel}</Text> : null}
-            {clause.title ? <Text style={s.clauseTitle}>{clause.title}</Text> : null}
+            {(clause.num || clause.heading) ? (
+              <View style={{ flexDirection: "row", marginBottom: 4, alignItems: "baseline" }}>
+                {clause.num ? <Text style={[s.clauseNum, { marginRight: 6, minWidth: 20 }]}>{clause.num}.</Text> : null}
+                {clause.heading ? <Text style={[s.clauseHeading, { flex: 1, marginBottom: 0 }]}>{clause.heading}</Text> : null}
+              </View>
+            ) : null}
             {clause.body ? <Text style={s.clauseBody}>{clause.body}</Text> : null}
           </View>
         ))}
