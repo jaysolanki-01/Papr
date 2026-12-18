@@ -8,11 +8,18 @@ import {
   Svg,
   Path,
   Circle,
+  Font,
 } from "@react-pdf/renderer";
 import fs from "fs";
 import path from "path";
 import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
+
+// ─── Font registration ────────────────────────────────────────────────────────
+const FONT_DIR = path.join(process.cwd(), "public", "fonts");
+Font.register({ family: "DejaVuSans",      src: path.join(FONT_DIR, "DejaVuSans.ttf") });
+Font.register({ family: "DejaVuSans-Bold", src: path.join(FONT_DIR, "DejaVuSans-Bold.ttf") });
+Font.registerHyphenationCallback(w => [w]);
 
 function loadAsset(filename: string, mime: string): string {
   try {
@@ -94,19 +101,19 @@ function IconDeclaration() {
 }
 
 const s = StyleSheet.create({
-  page: { paddingBottom: 52, fontSize: 9, fontFamily: "Helvetica", color: BLACK, backgroundColor: "white" },
+  page: { paddingBottom: 52, fontSize: 9, fontFamily: "DejaVuSans", color: BLACK, backgroundColor: "white" },
   bar: { height: 5, backgroundColor: RED },
 
   /* header */
   header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 18, paddingBottom: 14 },
   logo: { width: 148, height: 30 },
   tagline: { fontSize: 7.5, color: MUTED, letterSpacing: 0.5, marginTop: 4 },
-  companyName: { fontSize: 9, fontFamily: "Helvetica-Bold", marginTop: 8 },
+  companyName: { fontSize: 9, fontFamily: "DejaVuSans-Bold", marginTop: 8 },
   iconRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   companyLine: { fontSize: 7.5, color: "#475569" },
   titleWrap: { alignItems: "flex-end" },
-  title: { fontSize: 20, fontFamily: "Helvetica-Bold", color: RED },
-  invoiceNo: { fontSize: 10.5, fontFamily: "Helvetica-Bold", marginTop: 5 },
+  title: { fontSize: 20, fontFamily: "DejaVuSans-Bold", color: RED },
+  invoiceNo: { fontSize: 10.5, fontFamily: "DejaVuSans-Bold", marginTop: 5 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
   metaLabel: { fontSize: 7.5, color: MUTED, width: 72 },
   metaVal: { fontSize: 7.5, color: BLACK },
@@ -118,8 +125,8 @@ const s = StyleSheet.create({
   cols: { flexDirection: "row", paddingHorizontal: 30, paddingVertical: 10, gap: 14 },
   box: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
   secLabelRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 7 },
-  secLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: RED, textTransform: "uppercase", letterSpacing: 0.8 },
-  bold: { fontFamily: "Helvetica-Bold" },
+  secLabel: { fontSize: 7.5, fontFamily: "DejaVuSans-Bold", color: RED, textTransform: "uppercase", letterSpacing: 0.8 },
+  bold: { fontFamily: "DejaVuSans-Bold" },
   fieldLabel: { fontSize: 7.5, color: MUTED, marginTop: 4 },
   fieldVal: { fontSize: 8.5, marginTop: 1 },
 
@@ -131,7 +138,7 @@ const s = StyleSheet.create({
   right: { textAlign: "right" },
   hc: { paddingVertical: 6, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: "rgba(255,255,255,0.3)" },
   hcEnd: { paddingVertical: 6, paddingHorizontal: 5 },
-  hText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 7.5 },
+  hText: { color: "white", fontFamily: "DejaVuSans-Bold", fontSize: 7.5 },
   dc: { paddingVertical: 5, paddingHorizontal: 5, borderRightWidth: 0.5, borderRightColor: BORDER },
   dcEnd: { paddingVertical: 5, paddingHorizontal: 5 },
   cSr: { width: 24 },
@@ -147,9 +154,9 @@ const s = StyleSheet.create({
   totBox: { width: 230, borderWidth: 0.5, borderColor: BORDER, borderRadius: 3, overflow: "hidden" },
   totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3, paddingHorizontal: 10 },
   totLabel: { color: MUTED, fontSize: 8.5 },
-  totVal: { fontFamily: "Helvetica-Bold", fontSize: 8.5 },
+  totVal: { fontFamily: "DejaVuSans-Bold", fontSize: 8.5 },
   grandRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 7, paddingHorizontal: 10, backgroundColor: RED, marginTop: 2 },
-  grandText: { color: "white", fontFamily: "Helvetica-Bold", fontSize: 11 },
+  grandText: { color: "white", fontFamily: "DejaVuSans-Bold", fontSize: 11 },
 
   /* words */
   wordsRow: { marginHorizontal: 30, marginTop: 8, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: LIGHT, borderRadius: 3, borderWidth: 0.5, borderColor: BORDER },
@@ -159,7 +166,7 @@ const s = StyleSheet.create({
   bankBox: { flex: 1.5, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
   bankRow: { flexDirection: "row", paddingVertical: 2, alignItems: "flex-start", flexWrap: "nowrap" },
   bankLbl: { width: 58, color: MUTED, fontSize: 6, flexShrink: 0 },
-  bankVal: { flex: 1, fontSize: 6, fontFamily: "Helvetica-Bold", flexShrink: 1 },
+  bankVal: { flex: 1, fontSize: 6, fontFamily: "DejaVuSans-Bold", flexShrink: 1 },
   declBox: { flex: 1, borderWidth: 0.5, borderColor: BORDER, borderRadius: 4, padding: 10, backgroundColor: LIGHT },
 
   /* footer */
@@ -207,7 +214,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
           <View style={{ maxWidth: 290 }}>
             {LOGO_SRC
               ? <Image src={LOGO_SRC} style={s.logo} />
-              : <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold" }}>{company.name.toUpperCase()}</Text>}
+              : <Text style={{ fontSize: 20, fontFamily: "DejaVuSans-Bold" }}>{company.name.toUpperCase()}</Text>}
             <Text style={s.tagline}>Innovate  •  Automate  •  Grow</Text>
             <Text style={s.companyName}>{company.name}</Text>
             {fullAddr ? (
@@ -231,8 +238,8 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
               </View>
             ) : null}
             <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
-              {company.gstin ? <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold" }]}>GSTIN: {company.gstin}</Text> : null}
-              {company.pan ? <Text style={[s.companyLine, { fontFamily: "Helvetica-Bold" }]}>PAN: {company.pan}</Text> : null}
+              {company.gstin ? <Text style={[s.companyLine, { fontFamily: "DejaVuSans-Bold" }]}>GSTIN: {company.gstin}</Text> : null}
+              {company.pan ? <Text style={[s.companyLine, { fontFamily: "DejaVuSans-Bold" }]}>PAN: {company.pan}</Text> : null}
               {company.cin ? <Text style={s.companyLine}>CIN: {company.cin}</Text> : null}
             </View>
           </View>
@@ -240,7 +247,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
           <View style={s.titleWrap}>
             <Text style={s.title}>INVOICE</Text>
             {isDraft
-              ? <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
+              ? <Text style={{ fontSize: 10, fontFamily: "DejaVuSans-Bold", color: MUTED, marginTop: 4 }}>DRAFT</Text>
               : <Text style={s.invoiceNo}>Invoice No. : {invoice.invoice_number}</Text>}
             <View style={{ marginTop: 6, gap: 1 }}>
               <View style={s.metaRow}>
@@ -313,7 +320,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
                   <View key={item.id} style={[s.tdRow, { backgroundColor: "#f1f5f9" }]}>
                     <View style={[s.dc, s.cSr]}><Text style={{ fontSize: 8.5 }}> </Text></View>
                     <View style={[s.dc, { flex: 1, paddingRight: 4 }]}>
-                      <Text style={{ fontSize: 9, fontFamily: "Helvetica-Bold" }}>{item.description}</Text>
+                      <Text style={{ fontSize: 9, fontFamily: "DejaVuSans-Bold" }}>{item.description}</Text>
                     </View>
                     <View style={[s.dcEnd, s.cAmt]}><Text style={{ fontSize: 8.5 }}> </Text></View>
                   </View>
@@ -346,7 +353,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
                   <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 8.5 }, s.right]}>{fmtCurrency(item.rate_paise)}</Text></View>
                   <View style={[s.dc, s.cTax]}><Text style={[{ fontSize: 8.5 }, s.right]}>{taxStr}</Text></View>
                   <View style={[s.dcEnd, s.cAmt]}>
-                    <Text style={[{ fontSize: 8.5, fontFamily: "Helvetica-Bold" }, s.right]}>
+                    <Text style={[{ fontSize: 8.5, fontFamily: "DejaVuSans-Bold" }, s.right]}>
                       {fmtCurrency(item.total_paise)}
                     </Text>
                   </View>
@@ -441,7 +448,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
               {settings.bank_branch ? (
                 <View style={s.bankRow}>
                   <Text style={s.bankLbl}>Branch</Text>
-                  <Text style={[s.bankVal, { fontFamily: "Helvetica" }]}>{settings.bank_branch}</Text>
+                  <Text style={[s.bankVal, { fontFamily: "DejaVuSans" }]}>{settings.bank_branch}</Text>
                 </View>
               ) : null}
               {settings.bank_upi_id ? (
