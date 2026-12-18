@@ -146,7 +146,10 @@ export async function GET(
         "Cache-Control": "private, no-store",
       },
     });
-  } catch {
-    return new Response("Failed to generate PDF", { status: 500 });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const name = err instanceof Error ? err.constructor.name : typeof err;
+    console.error("[Invoice PDF error]", { name, msg });
+    return new Response(`Failed to generate PDF\n[${name}] ${msg}`, { status: 500 });
   }
 }
