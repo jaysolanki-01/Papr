@@ -458,12 +458,12 @@ export function InvoiceForm({
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 grid-cols-2">
                   <div
                     className={
                       item.is_heading
                         ? "space-y-1.5"
-                        : "space-y-1.5 sm:col-span-2"
+                        : "space-y-1.5 col-span-2"
                     }
                   >
                     <Label>
@@ -589,7 +589,7 @@ export function InvoiceForm({
                         </select>
                       </div>
 
-                      <p className="text-right text-sm font-medium sm:col-span-2">
+                      <p className="text-right text-sm font-medium col-span-2">
                         Item Total: {formatCurrency(calcItemTotal(item))}
                       </p>
                     </>

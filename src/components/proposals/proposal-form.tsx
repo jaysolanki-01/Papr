@@ -395,7 +395,7 @@ export function ProposalForm({
                   )}
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Service</Label>
                   <select
@@ -507,8 +507,8 @@ export function ProposalForm({
                   </select>
                 </div>
               </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-1 flex-1 mr-3">
+              <div className="space-y-2">
+                <div className="space-y-1">
                   <Label className="text-xs">Description</Label>
                   <Textarea
                     value={item.description}
@@ -520,11 +520,13 @@ export function ProposalForm({
                     rows={2}
                   />
                 </div>
-                <div className="text-right">
-                  <span className="text-xs text-muted-foreground">Total</span>
-                  <p className="text-sm font-medium">
-                    {formatCurrency(calcItemTotal(item))}
-                  </p>
+                <div className="flex justify-end">
+                  <div className="text-right">
+                    <span className="text-xs text-muted-foreground">Total</span>
+                    <p className="text-sm font-medium">
+                      {formatCurrency(calcItemTotal(item))}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
