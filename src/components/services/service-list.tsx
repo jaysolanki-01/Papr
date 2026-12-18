@@ -141,6 +141,7 @@ export function ServiceList({ services, canManage }: ServiceListProps) {
         </Card>
       ) : (
         <Card>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -254,6 +255,7 @@ export function ServiceList({ services, canManage }: ServiceListProps) {
               ))}
             </TableBody>
           </Table>
+          </div>
         </Card>
       )}
 
