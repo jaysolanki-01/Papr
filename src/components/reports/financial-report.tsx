@@ -225,26 +225,31 @@ export function FinancialReportView() {
           <CardTitle className="text-base">Date Range</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="from_date">From</Label>
-              <Input
-                id="from_date"
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
+          <div className="flex flex-col gap-3">
+            <div className="flex items-end gap-2">
+              <div className="flex-1 space-y-1.5">
+                <Label htmlFor="from_date">From</Label>
+                <Input
+                  id="from_date"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="w-full"
+                />
+              </div>
+              <span className="pb-2.5 text-sm text-muted-foreground">to</span>
+              <div className="flex-1 space-y-1.5">
+                <Label htmlFor="to_date">To</Label>
+                <Input
+                  id="to_date"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="w-full"
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="to_date">To</Label>
-              <Input
-                id="to_date"
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-              />
-            </div>
-            <Button onClick={handleGenerate} disabled={pending}>
+            <Button onClick={handleGenerate} disabled={pending} className="w-full sm:w-auto">
               {pending ? "Generating..." : "Generate Report"}
             </Button>
           </div>
