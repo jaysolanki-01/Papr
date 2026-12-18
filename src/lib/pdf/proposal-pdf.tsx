@@ -140,7 +140,9 @@ function computeStructure(
   proposal: ProposalPdfProps["proposal"],
   items: ProposalItem[]
 ): { tocEntries: TocEntry[]; totalPages: number; serviceItems: ProposalItem[] } {
-  const serviceItems = items.filter(i => !i.is_optional && !!i.description);
+  // Only create a dedicated service page when the description has enough content
+  // to fill it meaningfully — prevents near-blank pages for items with tiny descriptions.
+  const serviceItems = items.filter(i => !i.is_optional && (i.description ?? "").trim().length > 30);
   const tocEntries: TocEntry[] = [];
   let p = 3; // cover=1, toc=2
 
