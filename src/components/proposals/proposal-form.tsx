@@ -510,13 +510,14 @@ export function ProposalForm({
               <div className="flex items-center justify-between">
                 <div className="space-y-1 flex-1 mr-3">
                   <Label className="text-xs">Description</Label>
-                  <Input
+                  <Textarea
                     value={item.description}
                     onChange={(e) =>
                       updateItem(idx, "description", e.target.value)
                     }
-                    placeholder="Optional description"
-                    className="h-8"
+                    placeholder="Optional description (each line prints as a separate line in the PDF)"
+                    className="min-h-[60px] resize-y text-sm"
+                    rows={2}
                   />
                 </div>
                 <div className="text-right">
