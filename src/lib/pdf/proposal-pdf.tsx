@@ -14,10 +14,13 @@ import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
 // ─── Font registration ────────────────────────────────────────────────────────
 // DejaVu Sans: full Unicode coverage (₹, ©, ™, —, curly quotes, bullets, …)
-const FONT_DIR = path.join(process.cwd(), "public", "fonts");
-Font.register({ family: "DejaVuSans",      src: path.join(FONT_DIR, "DejaVuSans.ttf") });
-Font.register({ family: "DejaVuSans-Bold", src: path.join(FONT_DIR, "DejaVuSans-Bold.ttf") });
-// Silence the hyphenation callback so long words wrap cleanly
+// Read fonts as base64 data URIs so the path always resolves on Vercel SSR.
+function fontDataUri(filename: string): string {
+  const buf = fs.readFileSync(path.join(process.cwd(), "public", "fonts", filename));
+  return `data:font/truetype;base64,${buf.toString("base64")}`;
+}
+Font.register({ family: "DejaVuSans",      src: fontDataUri("DejaVuSans.ttf") });
+Font.register({ family: "DejaVuSans-Bold", src: fontDataUri("DejaVuSans-Bold.ttf") });
 Font.registerHyphenationCallback(w => [w]);
 
 
