@@ -133,20 +133,20 @@ export function InvoiceList({ invoices, canCreate, isOwner = false }: InvoiceLis
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Date:</span>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="shrink-0 text-muted-foreground">Date:</span>
         <input
           type="date"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
-          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+          className="min-w-0 flex-1 h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
         />
-        <span className="text-muted-foreground">to</span>
+        <span className="shrink-0 text-muted-foreground">to</span>
         <input
           type="date"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
-          className="flex h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
+          className="min-w-0 flex-1 h-8 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus-visible:border-ring focus-visible:outline-none dark:bg-input/30"
         />
         {(dateFrom || dateTo) && (
           <button
