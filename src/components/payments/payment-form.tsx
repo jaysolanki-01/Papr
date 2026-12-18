@@ -118,7 +118,7 @@ export function PaymentForm({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="amount">Amount (INR) *</Label>
               <Input
@@ -164,7 +164,7 @@ export function PaymentForm({
           <CardTitle className="text-base">Payment Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="payment_method">Payment Method *</Label>
               <select

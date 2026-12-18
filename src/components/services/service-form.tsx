@@ -49,7 +49,7 @@ export function ServiceForm({ service, action }: ServiceFormProps) {
         <CardHeader>
           <CardTitle className="text-base">Service Details</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-4 grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="name">
               Service Name <span className="text-destructive">*</span>
@@ -79,7 +79,7 @@ export function ServiceForm({ service, action }: ServiceFormProps) {
               ))}
             </select>
           </div>
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2 col-span-2">
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
@@ -96,7 +96,7 @@ export function ServiceForm({ service, action }: ServiceFormProps) {
         <CardHeader>
           <CardTitle className="text-base">Pricing</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-4 grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="billing_unit">
               Billing Unit <span className="text-destructive">*</span>
