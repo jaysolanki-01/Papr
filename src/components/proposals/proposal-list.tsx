@@ -143,43 +143,40 @@ export function ProposalList({ proposals, canCreate, isOwner = false, clients = 
           {filtered.map((proposal) => (
             <div
               key={proposal.id}
-              className="flex items-center rounded-md border border-border transition-colors hover:bg-muted/50"
+              className="flex items-stretch rounded-md border border-border transition-colors hover:bg-muted/50 overflow-hidden"
             >
               <Link
                 href={`/proposals/${proposal.id}`}
-                className="flex flex-1 items-center justify-between p-4"
+                className="flex flex-1 flex-col gap-1 p-4 min-w-0"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="min-w-0 truncate text-sm font-medium">
-                      {proposal.project_title}
-                    </p>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-medium leading-snug">
+                    {proposal.project_title}
+                  </p>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
                     <Badge
                       variant={statusColors[proposal.status] ?? "secondary"}
-                      className="shrink-0"
                     >
                       {proposal.status.replace(/_/g, " ")}
                     </Badge>
+                    <p className="text-sm font-medium whitespace-nowrap">
+                      {formatCurrency(proposal.total_paise)}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {resolveOne(proposal.client)?.client_name ?? "No client"}
-                    {proposal.proposal_number &&
-                      ` · ${proposal.proposal_number}`}
-                    {" · "}
-                    {formatDate(proposal.proposal_date)}
-                  </p>
                 </div>
-                <div className="ml-4 text-right">
-                  <p className="text-sm font-medium">
-                    {formatCurrency(proposal.total_paise)}
-                  </p>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  {resolveOne(proposal.client)?.client_name ?? "No client"}
+                  {proposal.proposal_number &&
+                    ` · ${proposal.proposal_number}`}
+                  {" · "}
+                  {formatDate(proposal.proposal_date)}
+                </p>
               </Link>
               {isOwner && (
                 <button
                   onClick={() => handleDelete(proposal.id)}
                   disabled={pending && deletingId === proposal.id}
-                  className="mr-2 shrink-0 rounded p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                  className="flex items-center border-l border-border px-3 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                   title="Move to Trash"
                 >
                   <Trash2 className="h-4 w-4" />
