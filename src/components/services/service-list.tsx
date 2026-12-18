@@ -141,19 +141,18 @@ export function ServiceList({ services, canManage }: ServiceListProps) {
         </Card>
       ) : (
         <Card>
-          <div className="overflow-x-auto">
-          <Table>
+          <Table className="table-fixed w-full">
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="hidden sm:table-cell">
+                <TableHead className="w-full">Name</TableHead>
+                <TableHead className="hidden sm:table-cell w-28">
                   Category
                 </TableHead>
-                <TableHead className="hidden md:table-cell">
+                <TableHead className="hidden md:table-cell w-24">
                   Billing
                 </TableHead>
-                <TableHead className="text-right">Default Rate</TableHead>
-                <TableHead className="hidden lg:table-cell text-right">
+                <TableHead className="text-right w-28">Default Rate</TableHead>
+                <TableHead className="hidden lg:table-cell text-right w-16">
                   Tax
                 </TableHead>
                 {canManage && (
@@ -255,7 +254,6 @@ export function ServiceList({ services, canManage }: ServiceListProps) {
               ))}
             </TableBody>
           </Table>
-          </div>
         </Card>
       )}
 
