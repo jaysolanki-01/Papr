@@ -509,7 +509,7 @@ function TocPage({ tocEntries, totalPages, proposal, items, company }: {
 
         {/* Collaboration model callout */}
         {proposal.additional_notes ? (
-          <View style={s.callout}>
+          <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>About This Proposal</Text>
             <Text style={s.calloutText}>{proposal.additional_notes}</Text>
           </View>
@@ -591,7 +591,7 @@ function ScopePage({ proposal, totalPages, company }: {
         )}
 
         {proposal.timeline ? (
-          <View style={s.callout}>
+          <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>Timeline</Text>
             <Text style={s.calloutText}>{proposal.timeline}</Text>
           </View>
@@ -641,7 +641,7 @@ function ServicePage({ item, index, total, totalPages, company }: {
         ) : null}
 
         {/* Pricing callout */}
-        <View style={s.pricingBox}>
+        <View wrap={false} style={s.pricingBox}>
           <Text style={s.pricingBoxTitle}>
             {item.quantity !== 1 ? `${item.quantity} × ${rateLabel}` : rateLabel}
             {" — "}
@@ -673,7 +673,7 @@ function ProposedSolutionPage({ proposal, totalPages, company }: {
         <View style={s.accentBar} />
         <Text style={s.bodyText}>{proposal.proposed_solution}</Text>
         {proposal.pricing_scope_info ? (
-          <View style={s.callout}>
+          <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>Pricing & Scope</Text>
             <Text style={s.calloutText}>{proposal.pricing_scope_info}</Text>
           </View>
@@ -704,7 +704,7 @@ function AssumptionsSchedulePage({ proposal, totalPages, company }: {
         ) : null}
 
         {proposal.proposed_schedule ? (
-          <View style={s.callout}>
+          <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>Proposed Schedule</Text>
             <Text style={s.calloutText}>{proposal.proposed_schedule}</Text>
           </View>
