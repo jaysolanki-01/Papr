@@ -19,8 +19,22 @@ import { DEJAVU_SANS_B64, DEJAVU_SANS_BOLD_B64 } from "./font-data";
 // ─── Font registration ────────────────────────────────────────────────────────
 // Fonts are embedded as base64 constants (font-data.ts) — no filesystem or
 // network dependencies at runtime; always bundled with the serverless function.
-Font.register({ family: "DejaVuSans",      src: `data:font/truetype;base64,${DEJAVU_SANS_B64}` });
-Font.register({ family: "DejaVuSans-Bold", src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}` });
+Font.register({
+  family: "DejaVuSans",
+  fonts: [
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_B64}` },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_B64}`, fontStyle: "italic" },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}`, fontWeight: "bold" },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}`, fontWeight: "bold", fontStyle: "italic" },
+  ],
+});
+Font.register({
+  family: "DejaVuSans-Bold",
+  fonts: [
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}` },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}`, fontStyle: "italic" },
+  ],
+});
 Font.registerHyphenationCallback(w => [w]);
 
 function loadAsset(filename: string, mime: string): string {

@@ -17,8 +17,24 @@ import { DEJAVU_SANS_B64, DEJAVU_SANS_BOLD_B64 } from "./font-data";
 // Fonts are embedded as base64 constants (font-data.ts) so they are always
 // available as part of the JS bundle — no filesystem access or network
 // requests needed at runtime, works in every Vercel/edge environment.
-Font.register({ family: "DejaVuSans",      src: `data:font/truetype;base64,${DEJAVU_SANS_B64}` });
-Font.register({ family: "DejaVuSans-Bold", src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}` });
+// Register all 4 variants so react-pdf can resolve any fontStyle/fontWeight combo.
+// We don't have true oblique files so italic maps to the upright face — good enough for PDFs.
+Font.register({
+  family: "DejaVuSans",
+  fonts: [
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_B64}` },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_B64}`, fontStyle: "italic" },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}`, fontWeight: "bold" },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}`, fontWeight: "bold", fontStyle: "italic" },
+  ],
+});
+Font.register({
+  family: "DejaVuSans-Bold",
+  fonts: [
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}` },
+    { src: `data:font/truetype;base64,${DEJAVU_SANS_BOLD_B64}`, fontStyle: "italic" },
+  ],
+});
 Font.registerHyphenationCallback(w => [w]);
 
 
