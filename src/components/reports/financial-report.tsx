@@ -227,25 +227,25 @@ export function FinancialReportView() {
         <CardContent>
           <div className="flex flex-col gap-3">
             <div className="flex items-end gap-2">
-              <div className="flex-1 space-y-1.5">
-                <Label htmlFor="from_date">From</Label>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Label htmlFor="from_date" className="text-xs">From</Label>
                 <Input
                   id="from_date"
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="w-full"
+                  className="w-full min-w-0 text-sm"
                 />
               </div>
-              <span className="pb-2.5 text-sm text-muted-foreground">to</span>
-              <div className="flex-1 space-y-1.5">
-                <Label htmlFor="to_date">To</Label>
+              <span className="shrink-0 pb-2.5 text-sm text-muted-foreground">to</span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Label htmlFor="to_date" className="text-xs">To</Label>
                 <Input
                   id="to_date"
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="w-full"
+                  className="w-full min-w-0 text-sm"
                 />
               </div>
             </div>
