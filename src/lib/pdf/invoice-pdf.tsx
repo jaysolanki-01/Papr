@@ -16,12 +16,17 @@ import { fmtCurrency, fmtDate, numberToWords } from "./helpers";
 import type { Invoice, InvoiceItem, Company, CompanySettings } from "@/types";
 
 // ─── Font registration ────────────────────────────────────────────────────────
-function fontDataUri(filename: string): string {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "fonts", filename));
-  return `data:font/truetype;base64,${buf.toString("base64")}`;
+function fontSrc(filename: string): string {
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), "public", "fonts", filename));
+    return `data:font/truetype;base64,${buf.toString("base64")}`;
+  } catch {
+    const base = process.env.NEXT_PUBLIC_APP_URL || "https://papr.sarvopaya.com";
+    return `${base}/fonts/${filename}`;
+  }
 }
-Font.register({ family: "DejaVuSans",      src: fontDataUri("DejaVuSans.ttf") });
-Font.register({ family: "DejaVuSans-Bold", src: fontDataUri("DejaVuSans-Bold.ttf") });
+Font.register({ family: "DejaVuSans",      src: fontSrc("DejaVuSans.ttf") });
+Font.register({ family: "DejaVuSans-Bold", src: fontSrc("DejaVuSans-Bold.ttf") });
 Font.registerHyphenationCallback(w => [w]);
 
 function loadAsset(filename: string, mime: string): string {
