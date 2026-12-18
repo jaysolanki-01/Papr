@@ -118,6 +118,12 @@ function parseTermsClauses(text: string): Array<{ num: string; heading: string; 
   return clauses;
 }
 
+// Returns true only when the string has actual non-whitespace content.
+// Prevents blank sections (e.g. scope_of_work = " ") from generating empty pages.
+function hasContent(s: string | null | undefined): boolean {
+  return !!(s?.trim());
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 export interface ProposalPdfProps {
   proposal: Proposal & {
@@ -146,23 +152,23 @@ function computeStructure(
   const tocEntries: TocEntry[] = [];
   let p = 3; // cover=1, toc=2
 
-  if (proposal.proposed_solution) {
+  if (hasContent(proposal.proposed_solution)) {
     tocEntries.push({ label: "Proposed Solution", pageNum: p++ });
   }
-  if (proposal.scope_of_work || proposal.deliverables) {
+  if (hasContent(proposal.scope_of_work) || hasContent(proposal.deliverables)) {
     tocEntries.push({ label: "Project Scope", pageNum: p++ });
   }
-  if (proposal.assumptions || proposal.proposed_schedule) {
+  if (hasContent(proposal.assumptions) || hasContent(proposal.proposed_schedule)) {
     tocEntries.push({ label: "Assumptions & Schedule", pageNum: p++ });
   }
   for (const item of serviceItems) {
     tocEntries.push({ label: item.service_name, pageNum: p++ });
   }
   tocEntries.push({ label: "Investment & Pricing", pageNum: p++ });
-  if (proposal.terms_and_conditions) {
+  if (hasContent(proposal.terms_and_conditions)) {
     tocEntries.push({ label: "Terms & Conditions", pageNum: p++ });
   }
-  if (proposal.conclusion) {
+  if (hasContent(proposal.conclusion)) {
     tocEntries.push({ label: "Conclusion", pageNum: p++ });
   }
   tocEntries.push({ label: "Acceptance", pageNum: p });
@@ -213,7 +219,7 @@ const s = StyleSheet.create({
   breadcrumbText: { fontSize: 7, color: MUTED, letterSpacing: 1 },
   breadcrumbDivider: { height: 0.5, backgroundColor: BORDER },
 
-  pageFooter: { position: "absolute", bottom: 18, left: HP, right: HP, flexDirection: "row", justifyContent: "space-between" },
+  pageFooter: { position: "absolute", bottom: 18, left: HP, right: HP, flexDirection: "row", justifyContent: "space-between", fontSize: 7 },
   pageFooterLeft: { fontSize: 7, color: MUTED },
   pageFooterRight: { fontSize: 7, color: MUTED },
 
@@ -336,7 +342,7 @@ function InnerChrome({ section, totalPages, companyName, cin, website }: {
         <Text style={s.breadcrumbText} render={({ pageNumber }) => `${pageNumber} / ${totalPages}`} />
       </View>
       <View style={s.breadcrumbDivider} />
-      <View style={s.pageFooter}>
+      <View fixed style={s.pageFooter}>
         <Text style={s.pageFooterLeft}>
           {companyName}{cin ? ` · CIN: ${cin}` : ""}
         </Text>
@@ -510,7 +516,7 @@ function TocPage({ tocEntries, totalPages, proposal, items, company }: {
         </View>
 
         {/* Collaboration model callout */}
-        {proposal.additional_notes ? (
+        {hasContent(proposal.additional_notes) ? (
           <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>About This Proposal</Text>
             <Text style={s.calloutText}>{proposal.additional_notes}</Text>
@@ -592,7 +598,7 @@ function ScopePage({ proposal, totalPages, company }: {
           </View>
         )}
 
-        {proposal.timeline ? (
+        {hasContent(proposal.timeline) ? (
           <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>Timeline</Text>
             <Text style={s.calloutText}>{proposal.timeline}</Text>
@@ -674,7 +680,7 @@ function ProposedSolutionPage({ proposal, totalPages, company }: {
         <Text style={s.h1}>Proposed Solution</Text>
         <View style={s.accentBar} />
         <Text style={s.bodyText}>{proposal.proposed_solution}</Text>
-        {proposal.pricing_scope_info ? (
+        {hasContent(proposal.pricing_scope_info) ? (
           <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>Pricing & Scope</Text>
             <Text style={s.calloutText}>{proposal.pricing_scope_info}</Text>
@@ -698,14 +704,14 @@ function AssumptionsSchedulePage({ proposal, totalPages, company }: {
         <Text style={s.h1}>Assumptions & Schedule</Text>
         <View style={s.accentBar} />
 
-        {proposal.assumptions ? (
+        {hasContent(proposal.assumptions) ? (
           <>
             <Text style={[s.sectionLabel, { marginTop: 10 }]}>ASSUMPTIONS</Text>
             <Text style={s.bodyText}>{proposal.assumptions}</Text>
           </>
         ) : null}
 
-        {proposal.proposed_schedule ? (
+        {hasContent(proposal.proposed_schedule) ? (
           <View wrap={false} style={s.callout}>
             <Text style={s.calloutTitle}>Proposed Schedule</Text>
             <Text style={s.calloutText}>{proposal.proposed_schedule}</Text>
@@ -1023,9 +1029,9 @@ function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc 
 export function ProposalPdf({ proposal, items, company, settings, logoSrc, signatureSrc }: ProposalPdfProps) {
   const { tocEntries, totalPages, serviceItems } = computeStructure(proposal, items);
 
-  const hasScope = !!(proposal.scope_of_work || proposal.deliverables);
-  const hasTandC = !!proposal.terms_and_conditions;
-  const hasAssumptionsOrSchedule = !!(proposal.assumptions || proposal.proposed_schedule);
+  const hasScope = hasContent(proposal.scope_of_work) || hasContent(proposal.deliverables);
+  const hasTandC = hasContent(proposal.terms_and_conditions);
+  const hasAssumptionsOrSchedule = hasContent(proposal.assumptions) || hasContent(proposal.proposed_schedule);
 
   return (
     <Document title={`${company.name} — Proposal for ${proposal.client_name}`} author={company.name}>
@@ -1036,7 +1042,7 @@ export function ProposalPdf({ proposal, items, company, settings, logoSrc, signa
       <TocPage tocEntries={tocEntries} totalPages={totalPages} proposal={proposal} items={items} company={company} />
 
       {/* Proposed Solution (conditional) */}
-      {proposal.proposed_solution ? (
+      {hasContent(proposal.proposed_solution) ? (
         <ProposedSolutionPage proposal={proposal} totalPages={totalPages} company={company} />
       ) : null}
 
@@ -1064,7 +1070,7 @@ export function ProposalPdf({ proposal, items, company, settings, logoSrc, signa
       ) : null}
 
       {/* Conclusion (conditional) */}
-      {proposal.conclusion ? (
+      {hasContent(proposal.conclusion) ? (
         <ConclusionPage proposal={proposal} totalPages={totalPages} company={company} />
       ) : null}
 
