@@ -47,12 +47,12 @@ function loadLogoSrc(): string {
 }
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
-const BG     = "#fafaf8";
+const BG     = "#ffffff";
 const BLACK  = "#111111";
-const TEXT   = "#2e2e2e";
+const TEXT   = "#1a1a1a";
 const MUTED  = "#888888";
-const BORDER = "#ddddd8";
-const GHOST  = "#eeeeea";
+const BORDER = "#e0e0e0";
+const GHOST  = "#f5f5f5";
 // Brand red derived from Sarvopaya logo (oklch 0.57 0.22 25 → #db1a2b)
 const ACCENT_DEFAULT = "#db1a2b";
 
@@ -272,13 +272,13 @@ const s = StyleSheet.create({
 
   // ── Full pricing table ──
   ptable: { marginTop: 10, borderWidth: 0.5, borderColor: BORDER, borderRadius: 2 },
-  ptableTH: { flexDirection: "row", backgroundColor: GHOST, paddingVertical: 9, paddingHorizontal: 12 },
-  ptableTHText: { color: MUTED, fontFamily: "DejaVuSans-Bold", fontSize: 7, letterSpacing: 0.5 },
-  ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 12 },
-  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: "#f7f7f4" },
+  ptableTH: { flexDirection: "row", backgroundColor: ACCENT_DEFAULT, paddingVertical: 9, paddingHorizontal: 12 },
+  ptableTHText: { color: "#ffffff", fontFamily: "DejaVuSans-Bold", fontSize: 7, letterSpacing: 0.5 },
+  ptableTR: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: "#ffffff" },
+  ptableTRAlt: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: BORDER, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: "#fff5f5" },
   ptCol1: { width: 24, fontSize: 8.5, color: MUTED },
   ptCol2: { width: 130, fontSize: 9, color: BLACK },
-  ptCol3: { flex: 1, fontSize: 8.5, color: TEXT, lineHeight: 1.5, paddingRight: 8 },
+  ptCol3: { fontSize: 8.5, color: TEXT, lineHeight: 1.6 },
   ptCol4: { width: 88, fontSize: 9, color: BLACK, textAlign: "right", fontFamily: "DejaVuSans-Bold" },
   ptColBadge: { borderWidth: 0.5, borderColor: BORDER, borderRadius: 2, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3, alignSelf: "flex-start" },
   ptColBadgeText: { fontSize: 6.5, color: MUTED, fontFamily: "DejaVuSans-Bold" },
@@ -750,10 +750,8 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
   const required = items.filter(i => !i.is_optional);
   const optional = items.filter(i => i.is_optional);
   const accent = settings?.pdf_accent_color || ACCENT_DEFAULT;
-  const layout = settings?.proposal_pdf_layout || "classic";
-  const isModern = layout === "modern" || layout === "bold";
-  const thBg = isModern ? accent : GHOST;
-  const thTextColor = isModern ? "#ffffff" : MUTED;
+  const thBg = accent;
+  const thTextColor = "#ffffff";
 
   const paymentTermsText = proposal.payment_terms ?? "Payment due as per terms agreed.";
   const lines = paymentTermsText.split("\n").filter(l => l.trim());
@@ -787,8 +785,8 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
           {required.map((item, i) => (
             <View key={item.id} wrap={false} style={i % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{String(i + 1).padStart(2, "0")}</Text>
-              <View style={{ width: 130 }}>
-                <Text style={{ fontSize: 8, color: BLACK, fontFamily: "DejaVuSans-Bold" }}>{item.service_name}</Text>
+              <View style={{ width: 130, paddingRight: 6 }}>
+                <Text style={{ fontSize: 8.5, color: BLACK, fontFamily: "DejaVuSans-Bold", lineHeight: 1.4 }}>{item.service_name}</Text>
                 {item.tax_percent > 0 ? (
                   <View style={s.ptColBadge}>
                     <Text style={s.ptColBadgeText}>{item.tax_percent}% GST</Text>
@@ -796,11 +794,9 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
                 ) : null}
               </View>
               <View style={{ flex: 1, paddingRight: 8 }}>
-                {(item.description || (item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`))
-                  .split("\n")
-                  .map((line, li) => (
-                    <Text key={li} style={[s.ptCol3, { flex: 0, paddingRight: 0 }]}>{line}</Text>
-                  ))}
+                <Text style={s.ptCol3}>
+                  {item.description || (item.unit !== "unit" ? `${item.quantity} ${item.unit}` : `Qty: ${item.quantity}`)}
+                </Text>
               </View>
               <Text style={s.ptCol4}>{fmtCurrency(item.total_paise)}</Text>
             </View>
@@ -810,14 +806,12 @@ function PricingPage({ proposal, items, totalPages, company, settings }: {
           {optional.length > 0 ? optional.map((item, i) => (
             <View key={item.id} wrap={false} style={(required.length + i) % 2 === 0 ? s.ptableTR : s.ptableTRAlt}>
               <Text style={s.ptCol1}>{"—"}</Text>
-              <View style={{ width: 130 }}>
-                <Text style={{ fontSize: 8, color: MUTED }}>{item.service_name}</Text>
+              <View style={{ width: 130, paddingRight: 6 }}>
+                <Text style={{ fontSize: 8.5, color: MUTED, lineHeight: 1.4 }}>{item.service_name}</Text>
                 <Text style={{ fontSize: 6.5, color: MUTED }}>Optional</Text>
               </View>
               <View style={{ flex: 1, paddingRight: 8 }}>
-                {(item.description || "").split("\n").map((line, li) => (
-                  <Text key={li} style={[s.ptCol3, { flex: 0, paddingRight: 0 }]}>{line}</Text>
-                ))}
+                <Text style={[s.ptCol3, { color: MUTED }]}>{item.description || ""}</Text>
               </View>
               <Text style={[s.ptCol4, { color: MUTED }]}>{fmtCurrency(item.total_paise)}</Text>
             </View>
