@@ -167,7 +167,7 @@ export function ServiceList({ services, canManage }: ServiceListProps) {
                 <TableRow key={service.id}>
                   <TableCell>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
+                      <p className="text-sm font-medium leading-snug">
                         {service.name}
                       </p>
                       {service.description && (
