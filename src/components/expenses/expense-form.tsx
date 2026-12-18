@@ -46,8 +46,8 @@ export function ExpenseForm({ expense }: ExpenseFormProps) {
           <CardTitle className="text-base">Expense Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
+          <div className="grid gap-4 grid-cols-2">
+            <div className="space-y-1.5 col-span-2">
               <Label htmlFor="expense_name">Expense Name *</Label>
               <Input
                 id="expense_name"
@@ -84,7 +84,7 @@ export function ExpenseForm({ expense }: ExpenseFormProps) {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="expense_date">Date *</Label>
               <Input
@@ -124,7 +124,7 @@ export function ExpenseForm({ expense }: ExpenseFormProps) {
           <CardTitle className="text-base">Amount</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="amount">Amount (INR) *</Label>
               <Input

@@ -44,7 +44,7 @@ export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
         <CardHeader>
           <CardTitle className="text-base">Basic Information</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-4 grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="client_name">
               Client Name <span className="text-destructive">*</span>
@@ -97,7 +97,7 @@ export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
         <CardHeader>
           <CardTitle className="text-base">Contact Details</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-4 grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -145,8 +145,8 @@ export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
         <CardHeader>
           <CardTitle className="text-base">Address</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2 sm:col-span-2">
+        <CardContent className="grid gap-4 grid-cols-2">
+          <div className="space-y-2 col-span-2">
             <Label htmlFor="billing_address">Billing Address</Label>
             <Textarea
               id="billing_address"
@@ -156,7 +156,7 @@ export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
               placeholder="Street address, building, floor"
             />
           </div>
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2 col-span-2">
             <Label htmlFor="shipping_address">Shipping Address</Label>
             <Textarea
               id="shipping_address"

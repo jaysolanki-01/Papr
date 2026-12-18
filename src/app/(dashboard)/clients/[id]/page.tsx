@@ -62,7 +62,7 @@ export default async function ClientDetailsPage({
           <span> to make it active again.</span>
         </div>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Link
             href={client.is_deleted ? "/trash" : "/clients"}
@@ -98,7 +98,7 @@ export default async function ClientDetailsPage({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground">
