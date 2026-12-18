@@ -14,13 +14,20 @@ import type { Proposal, ProposalItem, Company, CompanySettings } from "@/types";
 
 // ─── Font registration ────────────────────────────────────────────────────────
 // DejaVu Sans: full Unicode coverage (₹, ©, ™, —, curly quotes, bullets, …)
-// Read fonts as base64 data URIs so the path always resolves on Vercel SSR.
-function fontDataUri(filename: string): string {
-  const buf = fs.readFileSync(path.join(process.cwd(), "public", "fonts", filename));
-  return `data:font/truetype;base64,${buf.toString("base64")}`;
+// Try local filesystem first (dev + Vercel with outputFileTracingIncludes).
+// Fall back to the public CDN URL so Vercel deployments never fail even if
+// the file tracer didn't bundle the TTF into the serverless function.
+function fontSrc(filename: string): string {
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), "public", "fonts", filename));
+    return `data:font/truetype;base64,${buf.toString("base64")}`;
+  } catch {
+    const base = process.env.NEXT_PUBLIC_APP_URL || "https://papr.sarvopaya.com";
+    return `${base}/fonts/${filename}`;
+  }
 }
-Font.register({ family: "DejaVuSans",      src: fontDataUri("DejaVuSans.ttf") });
-Font.register({ family: "DejaVuSans-Bold", src: fontDataUri("DejaVuSans-Bold.ttf") });
+Font.register({ family: "DejaVuSans",      src: fontSrc("DejaVuSans.ttf") });
+Font.register({ family: "DejaVuSans-Bold", src: fontSrc("DejaVuSans-Bold.ttf") });
 Font.registerHyphenationCallback(w => [w]);
 
 
