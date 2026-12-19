@@ -25,6 +25,14 @@ interface ProposalFormProps {
   existingItems?: ProposalItem[];
 }
 
+function CharCount({ value, max }: { value: string; max: number }) {
+  return (
+    <p className="text-xs text-right text-muted-foreground mt-1">
+      {value.length}/{max}
+    </p>
+  );
+}
+
 function emptyItem(): LineItemInput {
   return {
     service_id: null,
@@ -313,7 +321,9 @@ export function ProposalForm({
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
               placeholder="e.g. Website Redesign"
+              maxLength={150}
             />
+            <CharCount value={projectTitle} max={150} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="proposal_date">Proposal Date</Label>
@@ -341,7 +351,9 @@ export function ProposalForm({
               onChange={(e) => setProjectDescription(e.target.value)}
               rows={2}
               placeholder="Brief overview of the project"
+              maxLength={500}
             />
+            <CharCount value={projectDescription} max={500} />
           </div>
         </CardContent>
       </Card>
@@ -518,7 +530,9 @@ export function ProposalForm({
                     placeholder="Optional description (each line prints as a separate line in the PDF)"
                     className="min-h-[60px] resize-y text-sm"
                     rows={2}
+                    maxLength={500}
                   />
+                  <CharCount value={item.description} max={500} />
                 </div>
                 <div className="flex justify-end">
                   <div className="text-right">
@@ -604,7 +618,9 @@ export function ProposalForm({
               onChange={(e) => setProposedSolution(e.target.value)}
               rows={4}
               placeholder="Describe the solution you are proposing for the client's needs"
+              maxLength={3000}
             />
+            <CharCount value={proposedSolution} max={3000} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>
@@ -615,7 +631,9 @@ export function ProposalForm({
               onChange={(e) => setAssumptions(e.target.value)}
               rows={3}
               placeholder="List the assumptions this proposal is based on"
+              maxLength={2000}
             />
+            <CharCount value={assumptions} max={2000} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>
@@ -626,7 +644,9 @@ export function ProposalForm({
               onChange={(e) => setProposedSchedule(e.target.value)}
               rows={3}
               placeholder="Outline the project schedule and key milestones"
+              maxLength={1500}
             />
+            <CharCount value={proposedSchedule} max={1500} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>
@@ -637,7 +657,9 @@ export function ProposalForm({
               onChange={(e) => setConclusion(e.target.value)}
               rows={3}
               placeholder="Summarise the proposal and next steps"
+              maxLength={1500}
             />
+            <CharCount value={conclusion} max={1500} />
           </div>
           <div className="space-y-2">
             <Label>Scope of Work</Label>
@@ -646,7 +668,9 @@ export function ProposalForm({
               onChange={(e) => setScopeOfWork(e.target.value)}
               rows={3}
               placeholder="Detailed scope description"
+              maxLength={2000}
             />
+            <CharCount value={scopeOfWork} max={2000} />
           </div>
           <div className="space-y-2">
             <Label>Deliverables</Label>
@@ -655,7 +679,9 @@ export function ProposalForm({
               onChange={(e) => setDeliverables(e.target.value)}
               rows={3}
               placeholder="List of deliverables"
+              maxLength={2000}
             />
+            <CharCount value={deliverables} max={2000} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>Timeline</Label>
@@ -664,7 +690,9 @@ export function ProposalForm({
               onChange={(e) => setTimeline(e.target.value)}
               rows={2}
               placeholder="Project timeline / milestones"
+              maxLength={500}
             />
+            <CharCount value={timeline} max={500} />
           </div>
         </CardContent>
       </Card>
@@ -683,7 +711,9 @@ export function ProposalForm({
               onChange={(e) => setPricingScopeInfo(e.target.value)}
               rows={3}
               placeholder="Explain the pricing structure and what is included in the scope"
+              maxLength={1500}
             />
+            <CharCount value={pricingScopeInfo} max={1500} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>
@@ -694,7 +724,9 @@ export function ProposalForm({
               onChange={(e) => setPaymentTerms(e.target.value)}
               rows={2}
               placeholder="e.g. 50% advance, 50% on delivery"
+              maxLength={500}
             />
+            <CharCount value={paymentTerms} max={500} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>
@@ -705,7 +737,9 @@ export function ProposalForm({
               onChange={(e) => setTermsAndConditions(e.target.value)}
               rows={4}
               placeholder="Standard terms and conditions"
+              maxLength={5000}
             />
+            <CharCount value={termsAndConditions} max={5000} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>Additional Notes</Label>
@@ -714,7 +748,9 @@ export function ProposalForm({
               onChange={(e) => setAdditionalNotes(e.target.value)}
               rows={2}
               placeholder="Internal or client-facing notes"
+              maxLength={1000}
             />
+            <CharCount value={additionalNotes} max={1000} />
           </div>
         </CardContent>
       </Card>
