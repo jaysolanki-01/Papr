@@ -23,6 +23,13 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.6.0"
   },
+  "files": [
+    "dist/",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=18"
   }
