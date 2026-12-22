@@ -1,5 +1,5 @@
 {
-  "name": "@papr/mcp",
+  "name": "papr-mcp",
   "version": "1.0.0",
   "description": "MCP server for Papr — invoices, proposals, clients, expenses and payments in Claude",
   "main": "dist/index.js",
@@ -27,9 +27,6 @@
     "dist/",
     "README.md"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "engines": {
     "node": ">=18"
   }
