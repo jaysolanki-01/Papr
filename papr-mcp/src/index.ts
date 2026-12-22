@@ -75,7 +75,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   } catch (err) {
     const message =
       err instanceof ZodError
-        ? `Invalid input: ${err.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ")}`
+        ? `Invalid input: ${err.issues.map((e: { path: (string|number)[]; message: string }) => `${e.path.join(".")}: ${e.message}`).join(", ")}`
         : err instanceof Error
         ? err.message
         : String(err);
@@ -91,8 +91,8 @@ function getZodType(schema: z.ZodTypeAny): string {
   if (schema instanceof z.ZodString) return "string";
   if (schema instanceof z.ZodNumber) return "number";
   if (schema instanceof z.ZodBoolean) return "boolean";
-  if (schema instanceof z.ZodOptional) return getZodType(schema.unwrap());
-  if (schema instanceof z.ZodDefault) return getZodType(schema._def.innerType);
+  if (schema instanceof z.ZodOptional) return getZodType(schema.unwrap() as z.ZodTypeAny);
+  if (schema instanceof z.ZodDefault) return getZodType(schema._def.innerType as z.ZodTypeAny);
   if (schema instanceof z.ZodEnum) return "string";
   return "string";
 }

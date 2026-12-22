@@ -22,13 +22,13 @@ Connect your [Papr](https://papr.sarvopaya.com) account to Claude — query invo
 ### 1. Install (once published)
 
 ```bash
-npm install -g @papr/mcp
+npm install -g papr-mcp
 ```
 
 Or run directly with npx (no install needed):
 
 ```bash
-npx @papr/mcp
+npx papr-mcp
 ```
 
 ### 2. Configure Claude Desktop
@@ -43,7 +43,7 @@ Add this to your `claude_desktop_config.json`:
   "mcpServers": {
     "papr": {
       "command": "npx",
-      "args": ["@papr/mcp"],
+      "args": ["papr-mcp"],
       "env": {
         "PAPR_SUPABASE_URL": "https://your-project.supabase.co",
         "PAPR_SUPABASE_ANON_KEY": "your-anon-key",
@@ -63,7 +63,7 @@ claude mcp add papr \
   -e PAPR_SUPABASE_ANON_KEY=your-anon-key \
   -e PAPR_EMAIL=your@email.com \
   -e PAPR_PASSWORD=your-password \
-  -- npx @papr/mcp
+  -- npx papr-mcp
 ```
 
 ### Environment Variables
