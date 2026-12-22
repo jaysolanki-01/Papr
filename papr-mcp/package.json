@@ -1,0 +1,29 @@
+{
+  "name": "@papr/mcp",
+  "version": "1.0.0",
+  "description": "MCP server for Papr — invoices, proposals, clients, expenses and payments in Claude",
+  "main": "dist/index.js",
+  "bin": {
+    "papr-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "keywords": ["mcp", "papr", "invoices", "proposals", "claude"],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@supabase/supabase-js": "^2.47.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
