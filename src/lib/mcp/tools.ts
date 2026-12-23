@@ -28,13 +28,13 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
       },
       {
         name: "list_invoices",
-        description: "List invoices with optional status filter",
+        description: "List invoices with optional status filter. Statuses: draft, issued, partially_paid, paid, overdue, cancelled",
         inputSchema: {
           type: "object",
           properties: {
             status: {
               type: "string",
-              enum: ["draft", "sent", "paid", "overdue", "cancelled"],
+              enum: ["draft", "issued", "partially_paid", "paid", "overdue", "cancelled"],
               description: "Filter by status",
             },
           },
@@ -54,7 +54,7 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
           properties: {
             status: {
               type: "string",
-              enum: ["draft", "sent", "accepted", "rejected"],
+              enum: ["draft", "sent", "accepted", "rejected", "expired", "cancelled"],
               description: "Filter by status",
             },
           },
@@ -99,9 +99,10 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
       if (name === "list_clients") {
         const { data, error } = await supabase
           .from("clients")
-          .select("id, name, email, phone, created_at")
+          .select("id, client_name, email, phone, city, created_at")
           .eq("company_id", companyId)
-          .order("name");
+          .eq("is_archived", false)
+          .order("client_name");
         if (error) throw error;
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
       }
@@ -109,16 +110,22 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
       if (name === "list_invoices") {
         let query = supabase
           .from("invoices")
-          .select("id, invoice_number, client:clients(name), status, total_amount, due_date, issued_date")
+          .select("id, invoice_number, client_name_snapshot, status, grand_total_paise, outstanding_paise, due_date, invoice_date")
           .eq("company_id", companyId)
-          .order("issued_date", { ascending: false })
+          .order("invoice_date", { ascending: false })
           .limit(50);
         if (a.status) query = query.eq("status", a.status);
         const { data, error } = await query;
         if (error) throw error;
         const rows = (data as any[]).map((inv) => ({
-          ...inv,
-          total_amount: formatINR(inv.total_amount),
+          id: inv.id,
+          invoice_number: inv.invoice_number,
+          client: inv.client_name_snapshot,
+          status: inv.status,
+          total: formatINR(inv.grand_total_paise),
+          outstanding: formatINR(inv.outstanding_paise),
+          due_date: inv.due_date,
+          invoice_date: inv.invoice_date,
         }));
         return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
       }
@@ -126,24 +133,25 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
       if (name === "get_invoice_summary") {
         const { data, error } = await supabase
           .from("invoices")
-          .select("status, total_amount")
-          .eq("company_id", companyId);
+          .select("status, grand_total_paise, outstanding_paise, amount_paid_paise")
+          .eq("company_id", companyId)
+          .neq("status", "cancelled");
         if (error) throw error;
-        const summary = { total_revenue: 0, outstanding: 0, overdue: 0, draft: 0 };
+        const summary = { total_billed: 0, collected: 0, outstanding: 0, overdue: 0 };
         for (const inv of data as any[]) {
-          if (inv.status === "paid") summary.total_revenue += inv.total_amount;
-          else if (inv.status === "sent") summary.outstanding += inv.total_amount;
-          else if (inv.status === "overdue") summary.overdue += inv.total_amount;
-          else if (inv.status === "draft") summary.draft += inv.total_amount;
+          summary.total_billed += inv.grand_total_paise;
+          summary.collected += inv.amount_paid_paise;
+          summary.outstanding += inv.outstanding_paise;
+          if (inv.status === "overdue") summary.overdue += inv.outstanding_paise;
         }
         return {
           content: [{
             type: "text",
             text: JSON.stringify({
-              total_revenue: formatINR(summary.total_revenue),
+              total_billed: formatINR(summary.total_billed),
+              collected: formatINR(summary.collected),
               outstanding: formatINR(summary.outstanding),
               overdue: formatINR(summary.overdue),
-              draft: formatINR(summary.draft),
             }, null, 2),
           }],
         };
@@ -152,16 +160,32 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
       if (name === "list_proposals") {
         let query = supabase
           .from("proposals")
-          .select("id, proposal_number, client:clients(name), status, total_amount, created_at")
+          .select("id, proposal_number, project_title, status, total_paise, proposal_date, expiry_date, client_id")
           .eq("company_id", companyId)
-          .order("created_at", { ascending: false })
+          .order("proposal_date", { ascending: false })
           .limit(50);
         if (a.status) query = query.eq("status", a.status);
         const { data, error } = await query;
         if (error) throw error;
+        // Fetch client names separately to avoid join aliasing issues
+        const clientIds = [...new Set((data as any[]).map((p) => p.client_id))];
+        let clientMap: Record<string, string> = {};
+        if (clientIds.length > 0) {
+          const { data: clients } = await supabase
+            .from("clients")
+            .select("id, client_name")
+            .in("id", clientIds);
+          clientMap = Object.fromEntries((clients ?? []).map((c: any) => [c.id, c.client_name]));
+        }
         const rows = (data as any[]).map((p) => ({
-          ...p,
-          total_amount: formatINR(p.total_amount),
+          id: p.id,
+          proposal_number: p.proposal_number,
+          project_title: p.project_title,
+          client: clientMap[p.client_id] ?? "Unknown",
+          status: p.status,
+          total: formatINR(p.total_paise),
+          proposal_date: p.proposal_date,
+          expiry_date: p.expiry_date,
         }));
         return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
       }
@@ -170,26 +194,38 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
         const limit = a.limit ?? 20;
         const { data, error } = await supabase
           .from("expenses")
-          .select("id, description, category, amount, date, vendor")
+          .select("id, expense_name, category, vendor, amount_paise, gst_amount_paise, expense_date, payment_method")
           .eq("company_id", companyId)
-          .order("date", { ascending: false })
+          .eq("is_archived", false)
+          .order("expense_date", { ascending: false })
           .limit(limit);
         if (error) throw error;
-        const rows = (data as any[]).map((e) => ({ ...e, amount: formatINR(e.amount) }));
+        const rows = (data as any[]).map((e) => ({
+          id: e.id,
+          name: e.expense_name,
+          category: e.category,
+          vendor: e.vendor,
+          amount: formatINR(e.amount_paise),
+          gst: formatINR(e.gst_amount_paise),
+          date: e.expense_date,
+          payment_method: e.payment_method,
+        }));
         return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
       }
 
       if (name === "get_expense_summary") {
         const { data, error } = await supabase
           .from("expenses")
-          .select("category, amount")
-          .eq("company_id", companyId);
+          .select("category, amount_paise")
+          .eq("company_id", companyId)
+          .eq("is_archived", false);
         if (error) throw error;
         const byCategory: Record<string, number> = {};
         let total = 0;
         for (const e of data as any[]) {
-          byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amount;
-          total += e.amount;
+          const cat = e.category ?? "Uncategorized";
+          byCategory[cat] = (byCategory[cat] ?? 0) + e.amount_paise;
+          total += e.amount_paise;
         }
         const formatted: Record<string, string> = {};
         for (const [k, v] of Object.entries(byCategory)) formatted[k] = formatINR(v);
@@ -203,14 +239,39 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
 
       if (name === "list_payments") {
         const limit = a.limit ?? 20;
+        // Fetch payments; join invoice for invoice_number, then client via client_id
         const { data, error } = await supabase
           .from("payments")
-          .select("id, amount, payment_date, payment_method, invoice:invoices(invoice_number, client:clients(name))")
+          .select("id, amount_paise, payment_date, payment_method, transaction_id, invoice_id, client_id")
           .eq("company_id", companyId)
           .order("payment_date", { ascending: false })
           .limit(limit);
         if (error) throw error;
-        const rows = (data as any[]).map((p) => ({ ...p, amount: formatINR(p.amount) }));
+
+        const invoiceIds = [...new Set((data as any[]).map((p) => p.invoice_id))];
+        const clientIds = [...new Set((data as any[]).map((p) => p.client_id))];
+
+        let invoiceMap: Record<string, string> = {};
+        let clientMap: Record<string, string> = {};
+
+        if (invoiceIds.length > 0) {
+          const { data: invs } = await supabase.from("invoices").select("id, invoice_number").in("id", invoiceIds);
+          invoiceMap = Object.fromEntries((invs ?? []).map((i: any) => [i.id, i.invoice_number]));
+        }
+        if (clientIds.length > 0) {
+          const { data: clients } = await supabase.from("clients").select("id, client_name").in("id", clientIds);
+          clientMap = Object.fromEntries((clients ?? []).map((c: any) => [c.id, c.client_name]));
+        }
+
+        const rows = (data as any[]).map((p) => ({
+          id: p.id,
+          amount: formatINR(p.amount_paise),
+          date: p.payment_date,
+          method: p.payment_method,
+          transaction_id: p.transaction_id,
+          invoice: invoiceMap[p.invoice_id] ?? p.invoice_id,
+          client: clientMap[p.client_id] ?? "Unknown",
+        }));
         return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
       }
 
