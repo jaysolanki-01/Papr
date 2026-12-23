@@ -15,7 +15,7 @@ export async function OPTIONS() {
 
 export async function GET() {
   return NextResponse.json(
-    { name: "papr", version: "1.0.0", protocol: "mcp" },
+    { name: "papr", version: "1.0.3", protocol: "mcp", schema: "fixed" },
     { headers: CORS }
   );
 }
