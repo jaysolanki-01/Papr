@@ -3,7 +3,7 @@ import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { Building2, Users, FileText, Shield, User, Plug } from "lucide-react";
+import { Building2, Users, FileText, Shield, User, Plug, Bot } from "lucide-react";
 const settingsLinks = [
   {
     title: "Company",
@@ -46,6 +46,13 @@ const settingsLinks = [
     href: "/settings/security",
     icon: Shield,
     permission: "settings:company" as const,
+  },
+  {
+    title: "Claude AI",
+    description: "Connect Papr to Claude with your personal MCP access token",
+    href: "/settings/claude",
+    icon: Bot,
+    permission: null,
   },
 ];
 
