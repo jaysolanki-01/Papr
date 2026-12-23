@@ -13,7 +13,6 @@ export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
-// GET — basic health check so Claude.ai can confirm the server exists
 export async function GET() {
   return NextResponse.json(
     { name: "papr", version: "1.0.0", protocol: "mcp" },
@@ -47,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   const { method, id, params } = body;
 
-  // initialize — no auth needed; confirms this is an MCP server
+  // initialize — no auth needed; lets Claude.ai confirm this is an MCP server
   if (method === "initialize") {
     return NextResponse.json(
       {
@@ -86,7 +85,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Dispatch via in-memory transport to the MCP server
   const adminSupabase = createAdminClient();
   const server = createMcpServer(adminSupabase, companyId);
 
