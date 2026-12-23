@@ -1,6 +1,6 @@
 {
   "name": "papr-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MCP server for Papr — invoices, proposals, clients, expenses and payments in Claude",
   "main": "dist/index.js",
   "bin": {

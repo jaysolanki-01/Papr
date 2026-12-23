@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient as createSupabaseClient, SupabaseClient } from "@supabase/supabase-js";
 
+const PAPR_SUPABASE_URL = "https://pkeglbufrjtnzqguayqs.supabase.co";
+const PAPR_SUPABASE_ANON_KEY = "sb_publishable_0bhBjD3_pRYHBgjixAXPtg_uegq-QiU";
+
 export interface PaprConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
@@ -9,18 +12,21 @@ export interface PaprConfig {
 }
 
 export function getConfig(): PaprConfig {
-  const supabaseUrl = process.env.PAPR_SUPABASE_URL;
-  const supabaseAnonKey = process.env.PAPR_SUPABASE_ANON_KEY;
   const email = process.env.PAPR_EMAIL;
   const password = process.env.PAPR_PASSWORD;
 
-  if (!supabaseUrl || !supabaseAnonKey || !email || !password) {
+  if (!email || !password) {
     throw new Error(
-      "Missing env vars: PAPR_SUPABASE_URL, PAPR_SUPABASE_ANON_KEY, PAPR_EMAIL, PAPR_PASSWORD"
+      "Missing env vars: PAPR_EMAIL, PAPR_PASSWORD"
     );
   }
 
-  return { supabaseUrl, supabaseAnonKey, email, password };
+  return {
+    supabaseUrl: process.env.PAPR_SUPABASE_URL ?? PAPR_SUPABASE_URL,
+    supabaseAnonKey: process.env.PAPR_SUPABASE_ANON_KEY ?? PAPR_SUPABASE_ANON_KEY,
+    email,
+    password,
+  };
 }
 
 interface PaprSession {
