@@ -261,6 +261,10 @@ export interface Invoice {
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
+  recurring_invoice_id: string | null;
+  razorpay_payment_link_id: string | null;
+  razorpay_payment_link_url: string | null;
+  razorpay_payment_link_status: string | null;
   client?: Client;
 }
 

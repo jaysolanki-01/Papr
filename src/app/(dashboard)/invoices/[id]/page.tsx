@@ -17,6 +17,7 @@ import { hasPermission } from "@/lib/permissions/roles";
 import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/invoices";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
+import { PaymentLinkButton } from "@/components/invoices/payment-link-button";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, InvoiceStatus } from "@/types";
@@ -89,6 +90,9 @@ export default async function InvoiceDetailsPage({
         <div className="flex flex-wrap items-center gap-2">
           {!invoice.is_deleted && hasPermission(role, "invoices:view") && (
             <InvoiceSendButtons invoiceId={id} sendData={sendData} />
+          )}
+          {!invoice.is_deleted && invoice.status !== "draft" && invoice.status !== "cancelled" && invoice.status !== "paid" && (
+            <PaymentLinkButton invoiceId={id} existingUrl={invoice.razorpay_payment_link_url} />
           )}
           <Button
             variant="outline"
