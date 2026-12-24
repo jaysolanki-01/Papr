@@ -9,6 +9,7 @@ import {
   BarChart3,
   Settings,
   Trash2,
+  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 
@@ -49,6 +50,12 @@ export const mainNavItems: NavItem[] = [
     title: "Invoices",
     href: "/invoices",
     icon: Receipt,
+    roles: ["super_admin", "owner", "admin", "accountant"],
+  },
+  {
+    title: "Recurring",
+    href: "/recurring",
+    icon: RefreshCw,
     roles: ["super_admin", "owner", "admin", "accountant"],
   },
   {
