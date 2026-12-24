@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Save, Eye, EyeOff, CheckCircle, AlertCircle, Wifi, Bell } from "lucide-react";
+import { Save, Eye, EyeOff, CheckCircle, AlertCircle, Wifi, Bell, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,9 +22,13 @@ interface IntegrationsFormProps {
     daysBefore: number;
     overdueDays: number[];
   };
+  razorpay: {
+    keyId: string;
+    configured: boolean;
+  };
 }
 
-export function IntegrationsForm({ smtp, whatsappNumber, reminders }: IntegrationsFormProps) {
+export function IntegrationsForm({ smtp, whatsappNumber, reminders, razorpay }: IntegrationsFormProps) {
   const [showPass, setShowPass] = useState(false);
   const [remindersEnabled, setRemindersEnabled] = useState(reminders.enabled);
   const OVERDUE_OPTIONS = [1, 3, 7, 14, 21, 30];
@@ -267,6 +271,59 @@ export function IntegrationsForm({ smtp, whatsappNumber, reminders }: Integratio
       </section>
 
       {/* Actions */}
+      {/* Razorpay */}
+      <div className="rounded-xl border p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <CreditCard className="h-4 w-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold">Online Payments (Razorpay)</h2>
+          {razorpay.configured && (
+            <span className="ml-auto text-xs text-green-400 flex items-center gap-1">
+              <CheckCircle className="h-3 w-3" /> Connected
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Add your Razorpay API keys to generate one-click payment links on invoices. Get them from{" "}
+          <span className="text-foreground">razorpay.com → Settings → API Keys</span>.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="razorpay_key_id">Key ID</Label>
+            <Input
+              id="razorpay_key_id"
+              name="razorpay_key_id"
+              placeholder="rzp_live_xxxxxxxxxxxx"
+              defaultValue={razorpay.keyId}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="razorpay_key_secret">Key Secret</Label>
+            <Input
+              id="razorpay_key_secret"
+              name="razorpay_key_secret"
+              type="password"
+              placeholder={razorpay.configured ? "••••••••••••••••" : "Enter secret…"}
+              autoComplete="new-password"
+            />
+            {razorpay.configured && (
+              <p className="text-xs text-muted-foreground">Leave blank to keep the existing secret.</p>
+            )}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="razorpay_webhook_secret">Webhook Secret (optional)</Label>
+          <Input
+            id="razorpay_webhook_secret"
+            name="razorpay_webhook_secret"
+            type="password"
+            placeholder="Set in Razorpay → Webhooks → Secret"
+          />
+          <p className="text-xs text-muted-foreground">
+            Webhook URL to paste in Razorpay: <span className="font-mono text-foreground">https://papr.sarvopaya.com/api/webhooks/razorpay</span> — enables automatic paid status on payment.
+          </p>
+        </div>
+      </div>
+
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending}>
           {isPending ? (

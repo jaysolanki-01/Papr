@@ -261,13 +261,14 @@ export async function getIntegrationSettings(): Promise<{
   smtp: Partial<SmtpConfig> & { configured: boolean };
   whatsappNumber: string | null;
   reminders: { enabled: boolean; daysBefore: number; overdueDays: number[] };
+  razorpay: { keyId: string; configured: boolean };
 }> {
   const profile = await requirePermission("settings:company");
   const supabase = await createClient();
 
   const { data } = await supabase
     .from("company_settings")
-    .select("smtp_host,smtp_port,smtp_user,smtp_from_name,smtp_from_email,whatsapp_number,reminders_enabled,reminder_days_before,reminder_overdue_days")
+    .select("smtp_host,smtp_port,smtp_user,smtp_from_name,smtp_from_email,whatsapp_number,reminders_enabled,reminder_days_before,reminder_overdue_days,razorpay_key_id")
     .eq("company_id", profile.company_id)
     .single();
 
@@ -286,6 +287,10 @@ export async function getIntegrationSettings(): Promise<{
       daysBefore: data?.reminder_days_before ?? 3,
       overdueDays: data?.reminder_overdue_days ?? [1, 7, 14],
     },
+    razorpay: {
+      keyId: data?.razorpay_key_id ?? "",
+      configured: !!(data?.razorpay_key_id),
+    },
   };
 }
 
@@ -302,6 +307,9 @@ export async function updateIntegrationSettings(
     ? overdueDaysRaw.split(",").map(Number).filter(n => !isNaN(n) && n > 0)
     : [1, 7, 14];
 
+  const rzKeyId = formData.get("razorpay_key_id") as string | null;
+  const rzSecret = formData.get("razorpay_key_secret") as string | null;
+
   const updates: Record<string, unknown> = {
     smtp_host: (formData.get("smtp_host") as string) || null,
     smtp_port: parseInt(formData.get("smtp_port") as string) || 465,
@@ -316,6 +324,13 @@ export async function updateIntegrationSettings(
 
   if (smtpPass && smtpPass.trim() !== "") {
     updates.smtp_pass = smtpPass;
+  }
+
+  if (rzKeyId !== null) {
+    updates.razorpay_key_id = rzKeyId || null;
+  }
+  if (rzSecret && rzSecret.trim() !== "") {
+    updates.razorpay_key_secret = rzSecret;
   }
 
   const { error } = await admin
