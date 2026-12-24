@@ -6,7 +6,7 @@ import { IntegrationsForm } from "./integrations-form";
 export const metadata = { title: "Integrations" };
 
 export default async function IntegrationsPage() {
-  const { smtp, whatsappNumber } = await getIntegrationSettings();
+  const { smtp, whatsappNumber, reminders } = await getIntegrationSettings();
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -25,7 +25,7 @@ export default async function IntegrationsPage() {
         </div>
       </div>
 
-      <IntegrationsForm smtp={smtp} whatsappNumber={whatsappNumber} />
+      <IntegrationsForm smtp={smtp} whatsappNumber={whatsappNumber} reminders={reminders} />
     </div>
   );
 }

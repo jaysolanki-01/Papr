@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Save, Eye, EyeOff, CheckCircle, AlertCircle, Wifi } from "lucide-react";
+import { Save, Eye, EyeOff, CheckCircle, AlertCircle, Wifi, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,10 +17,18 @@ interface IntegrationsFormProps {
     configured: boolean;
   };
   whatsappNumber: string | null;
+  reminders: {
+    enabled: boolean;
+    daysBefore: number;
+    overdueDays: number[];
+  };
 }
 
-export function IntegrationsForm({ smtp, whatsappNumber }: IntegrationsFormProps) {
+export function IntegrationsForm({ smtp, whatsappNumber, reminders }: IntegrationsFormProps) {
   const [showPass, setShowPass] = useState(false);
+  const [remindersEnabled, setRemindersEnabled] = useState(reminders.enabled);
+  const OVERDUE_OPTIONS = [1, 3, 7, 14, 21, 30];
+  const [selectedOverdueDays, setSelectedOverdueDays] = useState<number[]>(reminders.overdueDays);
   const [state, setState] = useState<"idle" | "saved" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -170,6 +178,91 @@ export function IntegrationsForm({ smtp, whatsappNumber }: IntegrationsFormProps
               Include country code, e.g. +919876543210. Clients will be directed to this number when replying.
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Automated Reminders */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
+            <Bell className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div>
+            <h3 className="font-medium">Automated Reminders</h3>
+            <p className="text-xs text-muted-foreground">
+              Automatically email clients for unpaid invoices and pending proposals.
+            </p>
+          </div>
+          <span className={`ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${remindersEnabled ? "bg-green-950/40 text-green-400" : "bg-muted text-muted-foreground"}`}>
+            {remindersEnabled ? <><CheckCircle className="h-3 w-3" /> Active</> : "Off"}
+          </span>
+        </div>
+
+        <div className="rounded-lg border border-border p-4 space-y-5">
+          {/* Enable toggle */}
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Enable automatic reminders</p>
+              <p className="text-xs text-muted-foreground">Runs daily at 9 AM. Requires SMTP to be configured.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={remindersEnabled}
+              onClick={() => setRemindersEnabled(v => !v)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${remindersEnabled ? "bg-green-600" : "bg-muted"}`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${remindersEnabled ? "translate-x-6" : "translate-x-1"}`} />
+            </button>
+            <input type="hidden" name="reminders_enabled" value={remindersEnabled ? "1" : "0"} />
+          </div>
+
+          {remindersEnabled && (
+            <>
+              {/* Days before due */}
+              <div className="space-y-1.5">
+                <Label htmlFor="reminder_days_before">Send first reminder</Label>
+                <select
+                  id="reminder_days_before"
+                  name="reminder_days_before"
+                  defaultValue={reminders.daysBefore}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="1">1 day before due date</option>
+                  <option value="2">2 days before due date</option>
+                  <option value="3">3 days before due date</option>
+                  <option value="5">5 days before due date</option>
+                  <option value="7">7 days before due date</option>
+                </select>
+                <p className="text-xs text-muted-foreground">Also sends a reminder on the due date.</p>
+              </div>
+
+              {/* Overdue follow-ups */}
+              <div className="space-y-2">
+                <Label>Follow up when overdue by</Label>
+                <div className="flex flex-wrap gap-2">
+                  {OVERDUE_OPTIONS.map(day => (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => setSelectedOverdueDays(prev =>
+                        prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort((a, b) => a - b)
+                      )}
+                      className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
+                        selectedOverdueDays.includes(day)
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background text-muted-foreground border-border hover:border-foreground"
+                      }`}
+                    >
+                      {day} day{day > 1 ? "s" : ""}
+                    </button>
+                  ))}
+                </div>
+                <input type="hidden" name="reminder_overdue_days" value={selectedOverdueDays.join(",")} />
+                <p className="text-xs text-muted-foreground">Reminders are spaced at least 20 hours apart to avoid spam.</p>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
