@@ -104,6 +104,61 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
           required: [],
         },
       },
+      {
+        name: "create_invoice",
+        description: "Create a draft invoice for a client. Use list_clients first to get client_id. Items are line items with description, quantity, and rate in rupees. The invoice is created as a draft and the owner is notified on the platform.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            client_id: { type: "string", description: "Client UUID from list_clients" },
+            items: {
+              type: "array",
+              description: "Line items",
+              items: {
+                type: "object",
+                properties: {
+                  description: { type: "string" },
+                  quantity: { type: "number", description: "Default 1" },
+                  rate: { type: "number", description: "Rate in rupees (₹)" },
+                  tax_percent: { type: "number", description: "GST % e.g. 18. Default 0." },
+                },
+                required: ["description", "rate"],
+              },
+            },
+            notes: { type: "string", description: "Optional notes on the invoice" },
+            due_days: { type: "number", description: "Days until due date from today. Default 15." },
+          },
+          required: ["client_id", "items"],
+        },
+      },
+      {
+        name: "create_proposal",
+        description: "Create a draft proposal for a client. Use list_clients first to get client_id. Items are deliverables/services with description, quantity, and rate in rupees. Owner is notified on the platform.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            client_id: { type: "string", description: "Client UUID from list_clients" },
+            project_title: { type: "string", description: "Title of the project or engagement" },
+            items: {
+              type: "array",
+              description: "Deliverables / service line items",
+              items: {
+                type: "object",
+                properties: {
+                  description: { type: "string" },
+                  quantity: { type: "number", description: "Default 1" },
+                  rate: { type: "number", description: "Rate in rupees (₹)" },
+                  tax_percent: { type: "number", description: "GST % e.g. 18. Default 0." },
+                },
+                required: ["description", "rate"],
+              },
+            },
+            notes: { type: "string", description: "Optional notes or scope of work" },
+            valid_days: { type: "number", description: "Days until proposal expires. Default 30." },
+          },
+          required: ["client_id", "project_title", "items"],
+        },
+      },
     ],
   }));
 
@@ -364,6 +419,225 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
         }
 
         return { content: [{ type: "text", text: lines.join("\n") }] };
+      }
+
+      // ── CREATE INVOICE ────────────────────────────────────────────────────
+      if (name === "create_invoice") {
+        const clientId: string = a.client_id;
+        const items: any[] = a.items ?? [];
+        const dueDays: number = a.due_days ?? 15;
+
+        const { data: client, error: clientErr } = await supabase
+          .from("clients")
+          .select("client_name, company_name, billing_address, city, state, pincode")
+          .eq("id", clientId)
+          .eq("company_id", companyId)
+          .single();
+
+        if (clientErr || !client) {
+          return { content: [{ type: "text", text: "Client not found. Use list_clients to get valid client IDs." }], isError: true };
+        }
+
+        const today = new Date();
+        const dueDate = new Date(today);
+        dueDate.setDate(dueDate.getDate() + dueDays);
+        const isoToday = today.toISOString().slice(0, 10);
+        const isoDue = dueDate.toISOString().slice(0, 10);
+
+        const clientAddress = [client.billing_address, client.city, client.state, client.pincode].filter(Boolean).join(", ");
+
+        // Calculate totals
+        let subtotalPaise = 0;
+        let totalTaxPaise = 0;
+        const lineItems = items.map((it, idx) => {
+          const qty = it.quantity ?? 1;
+          const rate = it.rate ?? 0;
+          const taxPct = it.tax_percent ?? 0;
+          const lineTotalPaise = Math.round(qty * rate * 100);
+          const taxPaise = Math.round(lineTotalPaise * taxPct / 100);
+          subtotalPaise += lineTotalPaise;
+          totalTaxPaise += taxPaise;
+          return {
+            sort_order: idx,
+            description: it.description,
+            hsn_sac: "",
+            quantity: qty,
+            unit: "pcs",
+            rate_paise: Math.round(rate * 100),
+            discount_percent: 0,
+            discount_amount_paise: 0,
+            taxable_amount_paise: lineTotalPaise,
+            tax_percent: taxPct,
+            cgst_percent: 0,
+            sgst_percent: 0,
+            igst_percent: 0,
+            cgst_amount_paise: 0,
+            sgst_amount_paise: 0,
+            igst_amount_paise: taxPaise,
+            total_paise: lineTotalPaise + taxPaise,
+            is_heading: false,
+            parent_line_item_id: null,
+          };
+        });
+
+        const grandTotalPaise = subtotalPaise + totalTaxPaise;
+
+        const { data: invoice, error: invErr } = await supabase
+          .from("invoices")
+          .insert({
+            company_id: companyId,
+            client_id: clientId,
+            invoice_date: isoToday,
+            due_date: isoDue,
+            invoice_type: "standard",
+            is_gst_invoice: false,
+            is_interstate: false,
+            client_name_snapshot: client.company_name ?? client.client_name,
+            client_address_snapshot: clientAddress || null,
+            subtotal_paise: subtotalPaise,
+            discount_amount_paise: 0,
+            taxable_amount_paise: subtotalPaise,
+            cgst_amount_paise: 0,
+            sgst_amount_paise: 0,
+            igst_amount_paise: totalTaxPaise,
+            total_tax_paise: totalTaxPaise,
+            grand_total_paise: grandTotalPaise,
+            amount_paid_paise: 0,
+            outstanding_paise: grandTotalPaise,
+            notes: a.notes ?? null,
+            status: "draft",
+          })
+          .select("id")
+          .single();
+
+        if (invErr || !invoice) {
+          return { content: [{ type: "text", text: `Failed to create invoice: ${invErr?.message}` }], isError: true };
+        }
+
+        // Insert line items
+        if (lineItems.length > 0) {
+          await supabase.from("invoice_line_items").insert(
+            lineItems.map((li) => ({ ...li, invoice_id: invoice.id }))
+          );
+        }
+
+        // Fire platform notification
+        await supabase.from("notifications").insert({
+          company_id: companyId,
+          type: "invoice_created",
+          title: `Invoice draft created via Claude AI`,
+          body: `For ${client.company_name ?? client.client_name} — ${formatINR(grandTotalPaise)}`,
+          link: `/invoices/${invoice.id}`,
+          source: "claude_ai",
+        });
+
+        return {
+          content: [{
+            type: "text",
+            text: `✅ Invoice draft created successfully!\n\n` +
+              `**Client:** ${client.company_name ?? client.client_name}\n` +
+              `**Total:** ${formatINR(grandTotalPaise)}\n` +
+              `**Due:** ${isoDue}\n` +
+              `**Status:** Draft (open it in Papr to review and issue)\n` +
+              `**Link:** https://papr.sarvopaya.com/invoices/${invoice.id}`,
+          }],
+        };
+      }
+
+      // ── CREATE PROPOSAL ───────────────────────────────────────────────────
+      if (name === "create_proposal") {
+        const clientId: string = a.client_id;
+        const items: any[] = a.items ?? [];
+        const validDays: number = a.valid_days ?? 30;
+
+        const { data: client, error: clientErr } = await supabase
+          .from("clients")
+          .select("client_name, company_name")
+          .eq("id", clientId)
+          .eq("company_id", companyId)
+          .single();
+
+        if (clientErr || !client) {
+          return { content: [{ type: "text", text: "Client not found. Use list_clients to get valid client IDs." }], isError: true };
+        }
+
+        const today = new Date();
+        const expiryDate = new Date(today);
+        expiryDate.setDate(expiryDate.getDate() + validDays);
+
+        let subtotalPaise = 0;
+        let totalTaxPaise = 0;
+        const lineItems = items.map((it, idx) => {
+          const qty = it.quantity ?? 1;
+          const rate = it.rate ?? 0;
+          const taxPct = it.tax_percent ?? 0;
+          const lineTotalPaise = Math.round(qty * rate * 100);
+          const taxPaise = Math.round(lineTotalPaise * taxPct / 100);
+          subtotalPaise += lineTotalPaise;
+          totalTaxPaise += taxPaise;
+          return {
+            sort_order: idx,
+            description: it.description,
+            quantity: qty,
+            unit: "pcs",
+            rate_paise: Math.round(rate * 100),
+            tax_percent: taxPct,
+            total_paise: lineTotalPaise + taxPaise,
+            is_heading: false,
+          };
+        });
+
+        const totalPaise = subtotalPaise + totalTaxPaise;
+
+        const { data: proposal, error: propErr } = await supabase
+          .from("proposals")
+          .insert({
+            company_id: companyId,
+            client_id: clientId,
+            project_title: a.project_title,
+            status: "draft",
+            subtotal_paise: subtotalPaise,
+            tax_paise: totalTaxPaise,
+            total_paise: totalPaise,
+            notes: a.notes ?? null,
+            valid_until: expiryDate.toISOString().slice(0, 10),
+          })
+          .select("id")
+          .single();
+
+        if (propErr || !proposal) {
+          return { content: [{ type: "text", text: `Failed to create proposal: ${propErr?.message}` }], isError: true };
+        }
+
+        // Insert line items if the table exists
+        if (lineItems.length > 0) {
+          await supabase.from("proposal_line_items").insert(
+            lineItems.map((li) => ({ ...li, proposal_id: proposal.id }))
+          );
+        }
+
+        // Fire platform notification
+        await supabase.from("notifications").insert({
+          company_id: companyId,
+          type: "proposal_submitted",
+          title: `Proposal created via Claude AI`,
+          body: `"${a.project_title}" for ${client.company_name ?? client.client_name} — ${formatINR(totalPaise)}`,
+          link: `/proposals/${proposal.id}`,
+          source: "claude_ai",
+        });
+
+        return {
+          content: [{
+            type: "text",
+            text: `✅ Proposal draft created successfully!\n\n` +
+              `**Project:** ${a.project_title}\n` +
+              `**Client:** ${client.company_name ?? client.client_name}\n` +
+              `**Total:** ${formatINR(totalPaise)}\n` +
+              `**Valid until:** ${expiryDate.toISOString().slice(0, 10)}\n` +
+              `**Status:** Draft (open it in Papr to review and send)\n` +
+              `**Link:** https://papr.sarvopaya.com/proposals/${proposal.id}`,
+          }],
+        };
       }
 
       return { content: [{ type: "text", text: `Unknown tool: ${name}` }], isError: true };
