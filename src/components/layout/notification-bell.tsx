@@ -169,7 +169,14 @@ function NotificationRow({ n }: { n: Notification }) {
         {n.body && (
           <p className="mt-0.5 text-xs text-muted-foreground truncate">{n.body}</p>
         )}
-        <p className="mt-1 text-[11px] text-muted-foreground/60">{timeAgo(n.created_at)}</p>
+        <div className="mt-1 flex items-center gap-1.5">
+          <p className="text-[11px] text-muted-foreground/60">{timeAgo(n.created_at)}</p>
+          {n.source === "claude_ai" && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-950/40 px-1.5 py-0.5 text-[10px] font-medium text-violet-400">
+              ✦ Claude AI
+            </span>
+          )}
+        </div>
       </div>
       {!n.read_at && (
         <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary" />

@@ -25,6 +25,7 @@ export interface Notification {
   title: string;
   body: string | null;
   link: string | null;
+  source: string | null;
   read_at: string | null;
   created_at: string;
 }
@@ -35,12 +36,14 @@ export async function createNotification({
   title,
   body,
   link,
+  source,
 }: {
   company_id: string;
   type: NotificationType;
   title: string;
   body?: string;
   link?: string;
+  source?: string;
 }): Promise<void> {
   const supabase = createAdminClient();
   await supabase.from("notifications").insert({
@@ -49,6 +52,7 @@ export async function createNotification({
     title,
     body: body ?? null,
     link: link ?? null,
+    source: source ?? null,
   });
 }
 
