@@ -6,35 +6,7 @@ import { formatDate } from "@/lib/utils/dates";
 import { revalidatePath } from "next/cache";
 import { CheckCircle, XCircle, Clock, AlertCircle } from "lucide-react";
 import { redirect } from "next/navigation";
-
-// ─── Token-based server actions ───────────────────────────────────────────────
-
-async function handleAccept(token: string) {
-  "use server";
-  const supabase = createAdminClient();
-  const { data: proposal } = await supabase
-    .from("proposals")
-    .select("id, status, company_id")
-    .eq("approval_token", token)
-    .single();
-
-  if (!proposal) return;
-  if (!["sent", "pending_approval", "approved", "changes_requested", "draft"].includes(proposal.status)) return;
-
-  await supabase
-    .from("proposals")
-    .update({ status: "accepted", approved_at: new Date().toISOString() })
-    .eq("approval_token", token);
-
-  await supabase.from("proposal_approvals").insert({
-    proposal_id: proposal.id,
-    action: "accepted",
-    performed_by: null,
-  });
-
-  revalidatePath(`/proposals/${proposal.id}`);
-  redirect(`/approve/${token}?done=accepted`);
-}
+import { SignatureStep } from "@/components/proposals/signature-step";
 
 async function handleRequestChanges(fd: FormData) {
   "use server";
@@ -78,6 +50,7 @@ export default async function ApprovePage({
     .select(`
       id, proposal_number, project_title, project_description,
       proposal_date, expiry_date, total_paise, status, approval_token,
+      client_signature, signer_name, signed_at,
       company:companies(name, email, phone),
       client:clients(client_name, company_name)
     `)
@@ -117,8 +90,6 @@ export default async function ApprovePage({
 
   const sc = statusConfig[proposal.status] ?? { label: proposal.status, color: "text-gray-600 bg-gray-50 border-gray-200", icon: <Clock className="h-4 w-4" /> };
   const pdfUrl = `/api/proposals/${proposal.id}/pdf?token=${token}`;
-
-  const acceptAction = handleAccept.bind(null, token);
 
   return (
     <div className="min-h-screen bg-gray-50 py-10 px-4">
@@ -183,12 +154,30 @@ export default async function ApprovePage({
 
         {/* Success: Accepted */}
         {done === "accepted" || proposal.status === "accepted" ? (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-8 text-center">
-            <CheckCircle className="mx-auto h-12 w-12 text-emerald-500 mb-3" />
-            <h2 className="text-lg font-semibold text-emerald-800 mb-1">Proposal Accepted!</h2>
-            <p className="text-sm text-emerald-700">
-              Thank you, {clientName}. {companyName} has been notified and will be in touch shortly.
-            </p>
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-8 text-center space-y-4">
+            <CheckCircle className="mx-auto h-12 w-12 text-emerald-500" />
+            <div>
+              <h2 className="text-lg font-semibold text-emerald-800 mb-1">Proposal Accepted!</h2>
+              <p className="text-sm text-emerald-700">
+                Thank you{proposal.signer_name ? `, ${proposal.signer_name}` : `, ${clientName}`}.{" "}
+                {companyName} has been notified and will be in touch shortly.
+              </p>
+            </div>
+            {proposal.client_signature && (
+              <div className="mt-4 border border-emerald-200 rounded-lg overflow-hidden bg-white inline-block mx-auto">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={proposal.client_signature}
+                  alt="Client signature"
+                  className="h-20 max-w-xs object-contain px-4 py-2"
+                />
+              </div>
+            )}
+            {proposal.signed_at && (
+              <p className="text-xs text-emerald-600">
+                Signed on {new Date(proposal.signed_at).toLocaleString()}
+              </p>
+            )}
           </div>
         ) : done === "changes" || proposal.status === "changes_requested" ? (
           <div className="bg-orange-50 border border-orange-200 rounded-xl p-8 text-center">
@@ -239,26 +228,11 @@ export default async function ApprovePage({
             </form>
           </div>
         ) : isOpen ? (
-          /* Main action buttons */
-          <div className="bg-white rounded-xl border shadow-sm p-6">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Your Response</h2>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <form action={acceptAction} className="flex-1">
-                <button
-                  type="submit"
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-3 px-4 rounded-lg transition-colors"
-                >
-                  ✓ Accept Proposal
-                </button>
-              </form>
-              <a
-                href={`/approve/${token}?show=changes`}
-                className="flex-1 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium py-3 px-4 rounded-lg text-center border transition-colors"
-              >
-                Request Changes
-              </a>
-            </div>
-          </div>
+          <SignatureStep
+            token={token}
+            clientName={clientName}
+            companyName={companyName}
+          />
         ) : null}
 
         <p className="text-center text-xs text-gray-400 pb-4">
