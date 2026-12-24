@@ -260,13 +260,14 @@ export async function deleteCompanySignature(): Promise<ActionResult> {
 export async function getIntegrationSettings(): Promise<{
   smtp: Partial<SmtpConfig> & { configured: boolean };
   whatsappNumber: string | null;
+  reminders: { enabled: boolean; daysBefore: number; overdueDays: number[] };
 }> {
   const profile = await requirePermission("settings:company");
   const supabase = await createClient();
 
   const { data } = await supabase
     .from("company_settings")
-    .select("smtp_host,smtp_port,smtp_user,smtp_from_name,smtp_from_email,whatsapp_number")
+    .select("smtp_host,smtp_port,smtp_user,smtp_from_name,smtp_from_email,whatsapp_number,reminders_enabled,reminder_days_before,reminder_overdue_days")
     .eq("company_id", profile.company_id)
     .single();
 
@@ -280,6 +281,11 @@ export async function getIntegrationSettings(): Promise<{
       configured: !!(data?.smtp_host && data?.smtp_user),
     },
     whatsappNumber: data?.whatsapp_number ?? null,
+    reminders: {
+      enabled: data?.reminders_enabled ?? false,
+      daysBefore: data?.reminder_days_before ?? 3,
+      overdueDays: data?.reminder_overdue_days ?? [1, 7, 14],
+    },
   };
 }
 
@@ -291,6 +297,11 @@ export async function updateIntegrationSettings(
 
   const smtpPass = formData.get("smtp_pass") as string | null;
 
+  const overdueDaysRaw = (formData.get("reminder_overdue_days") as string) ?? "";
+  const overdueDays = overdueDaysRaw
+    ? overdueDaysRaw.split(",").map(Number).filter(n => !isNaN(n) && n > 0)
+    : [1, 7, 14];
+
   const updates: Record<string, unknown> = {
     smtp_host: (formData.get("smtp_host") as string) || null,
     smtp_port: parseInt(formData.get("smtp_port") as string) || 465,
@@ -298,6 +309,9 @@ export async function updateIntegrationSettings(
     smtp_from_name: (formData.get("smtp_from_name") as string) || null,
     smtp_from_email: (formData.get("smtp_from_email") as string) || null,
     whatsapp_number: (formData.get("whatsapp_number") as string) || null,
+    reminders_enabled: formData.get("reminders_enabled") === "1",
+    reminder_days_before: parseInt(formData.get("reminder_days_before") as string) || 3,
+    reminder_overdue_days: overdueDays,
   };
 
   if (smtpPass && smtpPass.trim() !== "") {

@@ -13,6 +13,7 @@ interface ProposalReminderData {
 
 interface InvoiceReminderData {
   invoiceNumber: string;
+  dueSoon?: number | null;
   clientName: string;
   companyName: string;
   companyEmail: string | null;
@@ -126,7 +127,19 @@ export function buildProposalReminderHtml(d: ProposalReminderData): string {
 }
 
 export function buildInvoiceReminderHtml(d: InvoiceReminderData): string {
-  const overdueColor = "#ef4444";
+  const isDueSoon = d.dueSoon != null && d.dueSoon > 0;
+  const isDueToday = d.daysOverdue === 0 && !isDueSoon;
+  const overdueColor = isDueSoon ? "#f59e0b" : "#ef4444";
+  const statusLabel = isDueSoon
+    ? d.dueSoon === 1 ? "Due Tomorrow" : `Due in ${d.dueSoon} Days`
+    : isDueToday
+      ? "Due Today"
+      : d.daysOverdue === 1 ? "1 Day Overdue" : `${d.daysOverdue} Days Overdue`;
+  const bodyText = isDueSoon
+    ? `This is a reminder that the following invoice is due soon. Kindly arrange payment before the due date.`
+    : isDueToday
+      ? `This is a reminder that the following invoice is due today. Please arrange payment at your earliest convenience.`
+      : `This is a friendly reminder that the following invoice is overdue. Kindly arrange payment at your earliest convenience.`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -147,7 +160,7 @@ export function buildInvoiceReminderHtml(d: InvoiceReminderData): string {
           <p style="margin:6px 0 0;font-size:13px;color:#999;">Payment reminder</p>
         </td>
         <td style="background:#1a1010;padding:28px 32px;text-align:right;border-bottom:1px solid #2a2a2a;">
-          <span style="display:inline-block;padding:4px 10px;background:${overdueColor}22;color:${overdueColor};border-radius:20px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">${d.daysOverdue === 1 ? "1 Day Overdue" : `${d.daysOverdue} Days Overdue`}</span>
+          <span style="display:inline-block;padding:4px 10px;background:${overdueColor}22;color:${overdueColor};border-radius:20px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">${statusLabel}</span>
         </td>
       </tr>
     </table>
@@ -156,7 +169,7 @@ export function buildInvoiceReminderHtml(d: InvoiceReminderData): string {
     <table width="100%" cellpadding="0" cellspacing="0">
       <tr>
         <td style="padding:28px 32px;">
-          <p style="margin:0 0 20px;font-size:15px;color:#ccc;line-height:1.6;">Hello ${d.clientName},<br><br>This is a friendly reminder that the following invoice is overdue. Kindly arrange payment at your earliest convenience.</p>
+          <p style="margin:0 0 20px;font-size:15px;color:#ccc;line-height:1.6;">Hello ${d.clientName},<br><br>${bodyText}</p>
 
           <p style="margin:0 0 4px;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:.5px;">Invoice Number</p>
           <p style="margin:0 0 20px;font-size:20px;font-weight:700;color:#fff;">${d.invoiceNumber}</p>

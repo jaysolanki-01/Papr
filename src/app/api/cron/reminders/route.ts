@@ -32,21 +32,23 @@ function daysDiff(isoDate: string): number {
   return Math.round((d.getTime() - now.getTime()) / 86_400_000);
 }
 
-type SmtpConfigCache = Map<
-  string,
-  {
-    smtp: {
-      host: string;
-      port: number;
-      user: string;
-      pass: string;
-      fromName: string;
-      fromEmail: string;
-    } | null;
-    company: { name: string; email: string | null; phone: string | null };
-    upiId: string | null;
-  }
->;
+type CompanyConfig = {
+  smtp: {
+    host: string;
+    port: number;
+    user: string;
+    pass: string;
+    fromName: string;
+    fromEmail: string;
+  } | null;
+  company: { name: string; email: string | null; phone: string | null };
+  upiId: string | null;
+  remindersEnabled: boolean;
+  reminderDaysBefore: number;
+  reminderOverdueDays: number[];
+};
+
+type SmtpConfigCache = Map<string, CompanyConfig>;
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const authHeader = req.headers.get("authorization");
@@ -59,13 +61,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const admin = createAdminClient();
   const smtpCache: SmtpConfigCache = new Map();
 
-  async function getCompanyConfig(companyId: string) {
+  async function getCompanyConfig(companyId: string): Promise<CompanyConfig> {
     if (smtpCache.has(companyId)) return smtpCache.get(companyId)!;
 
     const { data: settings } = await admin
       .from("company_settings")
       .select(
-        "smtp_host,smtp_port,smtp_user,smtp_pass,smtp_from_name,smtp_from_email,bank_upi_id"
+        "smtp_host,smtp_port,smtp_user,smtp_pass,smtp_from_name,smtp_from_email,bank_upi_id,reminders_enabled,reminder_days_before,reminder_overdue_days"
       )
       .eq("company_id", companyId)
       .single();
@@ -88,7 +90,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           }
         : null;
 
-    const cfg = {
+    const cfg: CompanyConfig = {
       smtp,
       company: {
         name: company?.name ?? "Your Agency",
@@ -96,6 +98,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         phone: company?.phone ?? null,
       },
       upiId: settings?.bank_upi_id ?? null,
+      remindersEnabled: settings?.reminders_enabled ?? false,
+      reminderDaysBefore: settings?.reminder_days_before ?? 3,
+      reminderOverdueDays: settings?.reminder_overdue_days ?? [1, 7, 14],
     };
 
     smtpCache.set(companyId, cfg);
@@ -109,8 +114,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     invoiceErrors: 0,
   };
 
-  // --- Proposals: sent, expiring within 3 days, not reminded in 48h ---
-  const reminderCutoff = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+  const reminderCutoff = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
+  const today = new Date().toISOString().slice(0, 10);
+
+  // --- Proposals: sent, expiring within 3 days ---
   const expiryWindow = new Date(Date.now() + 3 * 86400 * 1000)
     .toISOString()
     .slice(0, 10);
@@ -122,15 +129,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     )
     .eq("status", "sent")
     .lte("expiry_date", expiryWindow)
-    .gte("expiry_date", new Date().toISOString().slice(0, 10))
-    .or(
-      `last_reminder_at.is.null,last_reminder_at.lt.${reminderCutoff}`
-    );
+    .gte("expiry_date", today)
+    .or(`last_reminder_at.is.null,last_reminder_at.lt.${reminderCutoff}`);
 
   for (const p of proposals ?? []) {
     try {
       const cfg = await getCompanyConfig(p.company_id);
-      if (!cfg.smtp) continue;
+      if (!cfg.smtp || !cfg.remindersEnabled) continue;
 
       const client = Array.isArray(p.client) ? p.client[0] : p.client;
       const clientEmail = client?.email;
@@ -172,31 +177,37 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // --- Invoices: overdue, not reminded in 48h ---
-  const today = new Date().toISOString().slice(0, 10);
-
+  // --- Invoices: due soon OR overdue ---
+  // Fetch all unpaid invoices that have a due_date and a client email
   const { data: invoices } = await admin
     .from("invoices")
     .select(
       "id,company_id,invoice_number,due_date,grand_total_paise,outstanding_paise,last_reminder_at,access_token,client_name_snapshot,client:clients(email)"
     )
-    .lt("due_date", today)
     .not("status", "in", '("paid","cancelled","void")')
-    .or(
-      `last_reminder_at.is.null,last_reminder_at.lt.${reminderCutoff}`
-    );
+    .not("due_date", "is", null)
+    .or(`last_reminder_at.is.null,last_reminder_at.lt.${reminderCutoff}`);
 
   for (const inv of invoices ?? []) {
     try {
       const cfg = await getCompanyConfig(inv.company_id);
-      if (!cfg.smtp) continue;
+      if (!cfg.smtp || !cfg.remindersEnabled) continue;
 
       const client = Array.isArray(inv.client) ? inv.client[0] : inv.client;
       const clientEmail = client?.email;
       const clientName = inv.client_name_snapshot ?? "Client";
       if (!clientEmail) continue;
 
-      const daysOverdue = Math.abs(daysDiff(inv.due_date));
+      const diff = daysDiff(inv.due_date);
+
+      // Send if: due in exactly N days before, due today (0), or overdue by one of the configured days
+      const shouldSendDueSoon = diff > 0 && diff <= cfg.reminderDaysBefore;
+      const shouldSendDueToday = diff === 0;
+      const shouldSendOverdue = diff < 0 && cfg.reminderOverdueDays.includes(Math.abs(diff));
+
+      if (!shouldSendDueSoon && !shouldSendDueToday && !shouldSendOverdue) continue;
+
+      const daysOverdue = diff <= 0 ? Math.abs(diff) : 0;
       const html = buildInvoiceReminderHtml({
         invoiceNumber: inv.invoice_number ?? inv.id,
         clientName,
@@ -207,17 +218,24 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         grandTotal: fmt(inv.grand_total_paise),
         outstanding: fmt(inv.outstanding_paise),
         daysOverdue,
+        dueSoon: diff > 0 ? diff : null,
         pdfUrl: (inv as { access_token?: string | null }).access_token
           ? `${APP_URL}/api/invoices/${inv.id}/pdf?token=${(inv as { access_token?: string | null }).access_token}`
           : `${APP_URL}/api/invoices/${inv.id}/pdf`,
         upiId: cfg.upiId,
       });
 
+      const subject = diff > 0
+        ? `Payment Due in ${diff} day${diff === 1 ? "" : "s"}: Invoice ${inv.invoice_number ?? inv.id}`
+        : diff === 0
+          ? `Payment Due Today: Invoice ${inv.invoice_number ?? inv.id}`
+          : `Payment Reminder: Invoice ${inv.invoice_number ?? inv.id} from ${cfg.company.name}`;
+
       const transporter = createTransporter(cfg.smtp);
       await transporter.sendMail({
         from: formatFrom(cfg.smtp),
         to: clientEmail,
-        subject: `Payment Reminder: Invoice ${inv.invoice_number ?? inv.id} from ${cfg.company.name}`,
+        subject,
         html,
       });
 
