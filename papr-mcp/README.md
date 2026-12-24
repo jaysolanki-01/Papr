@@ -22,13 +22,21 @@ Connect your [Papr](https://papr.sarvopaya.com) account to Claude — query invo
 ### 1. Install (once published)
 
 ```bash
+<<<<<<< HEAD
 npm install -g @papr/mcp
+=======
+npm install -g papr-mcp
+>>>>>>> f89d89cdb3b8d6e8a7d2d34e54fc99cbc2810602
 ```
 
 Or run directly with npx (no install needed):
 
 ```bash
+<<<<<<< HEAD
 npx @papr/mcp
+=======
+npx papr-mcp
+>>>>>>> f89d89cdb3b8d6e8a7d2d34e54fc99cbc2810602
 ```
 
 ### 2. Configure Claude Desktop
@@ -43,7 +51,11 @@ Add this to your `claude_desktop_config.json`:
   "mcpServers": {
     "papr": {
       "command": "npx",
+<<<<<<< HEAD
       "args": ["@papr/mcp"],
+=======
+      "args": ["papr-mcp"],
+>>>>>>> f89d89cdb3b8d6e8a7d2d34e54fc99cbc2810602
       "env": {
         "PAPR_SUPABASE_URL": "https://your-project.supabase.co",
         "PAPR_SUPABASE_ANON_KEY": "your-anon-key",
@@ -63,7 +75,11 @@ claude mcp add papr \
   -e PAPR_SUPABASE_ANON_KEY=your-anon-key \
   -e PAPR_EMAIL=your@email.com \
   -e PAPR_PASSWORD=your-password \
+<<<<<<< HEAD
   -- npx @papr/mcp
+=======
+  -- npx papr-mcp
+>>>>>>> f89d89cdb3b8d6e8a7d2d34e54fc99cbc2810602
 ```
 
 ### Environment Variables
