@@ -46,6 +46,8 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/approve/") ||
     request.nextUrl.pathname.startsWith("/api/cron/") ||
     request.nextUrl.pathname.startsWith("/api/email/unsubscribe") ||
+    // Clients sign proposals while signed out. The route checks the approval token itself.
+    request.nextUrl.pathname === "/api/proposals/sign" ||
     request.nextUrl.pathname.startsWith("/api/internal/test-email") ||
     // MCP connector + OAuth endpoints — auth handled inside the routes
     request.nextUrl.pathname.startsWith("/api/mcp") ||
