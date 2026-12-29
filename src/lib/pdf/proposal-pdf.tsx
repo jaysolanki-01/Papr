@@ -37,7 +37,7 @@ Font.registerHyphenationCallback(w => [w]);
 // ─── Asset loading ───────────────────────────────────────────────────────────
 function loadLogoSrc(): string {
   try {
-    const buf = fs.readFileSync(path.join(process.cwd(), "public", "sarvopaya-logo.png"));
+    const buf = fs.readFileSync(path.join(process.cwd(), "public", "logo-full.png"));
     return `data:image/png;base64,${buf.toString("base64")}`;
   } catch { return ""; }
 }

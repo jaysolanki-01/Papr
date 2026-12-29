@@ -209,7 +209,7 @@ function fmtWebsite(url: string | null): string {
 }
 
 export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatureSrc, clientPhone, clientEmail }: InvoicePdfProps) {
-  const LOGO_SRC = logoSrc || loadAsset("sarvopaya-logo.png", "image/png");
+  const LOGO_SRC = logoSrc || loadAsset("logo-full.png", "image/png");
   const SIG_SRC = signatureSrc || null;
   const UPI_QR_SRC = loadAsset("upi-qr.jpg", "image/jpeg");
   const addr1 = company.address_line1 || "";
@@ -527,7 +527,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
 
         {/* FOOTER */}
         <View style={s.footer}>
-          <Text style={s.footerText}>by Sarvopaya</Text>
+          <Text style={s.footerText}>by Papr</Text>
           <Text style={[s.footerText, { textAlign: "center" }]}>
             {company.name}
             {company.cin ? ` | CIN: ${company.cin}` : ""}

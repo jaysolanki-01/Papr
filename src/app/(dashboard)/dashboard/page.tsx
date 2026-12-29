@@ -127,7 +127,7 @@ function StatCard({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="break-all text-xl font-bold leading-tight sm:text-2xl">{value}</div>
         {description && (
           <p className="text-xs text-muted-foreground">{description}</p>
         )}
@@ -168,9 +168,15 @@ export default async function DashboardPage() {
             </Button>
           )}
           {hasPermission(role, "proposals:create") && (
-            <Button size="sm" render={<Link href="/proposals/new" />}>
+            <Button variant="outline" size="sm" render={<Link href="/proposals/new" />}>
               <Plus className="mr-1 h-4 w-4" />
               Proposal
+            </Button>
+          )}
+          {hasPermission(role, "invoices:create") && (
+            <Button size="sm" render={<Link href="/invoices/new" />}>
+              <Plus className="mr-1 h-4 w-4" />
+              Invoice
             </Button>
           )}
         </div>
