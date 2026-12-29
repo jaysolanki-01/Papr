@@ -9,10 +9,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Sarvopaya BMS",
-    template: "%s | Sarvopaya BMS",
+    default: "Papr",
+    template: "%s | Papr",
   },
-  description: "Business Management System for Sarvopaya Private Limited",
+  description: "Invoicing, proposals and payments for service businesses.",
 };
 
 export const viewport: Viewport = {

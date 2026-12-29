@@ -527,7 +527,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
 
         {/* FOOTER */}
         <View style={s.footer}>
-          <Text style={s.footerText}>Building Smarter Business Solutions</Text>
+          <Text style={s.footerText}>by Sarvopaya</Text>
           <Text style={[s.footerText, { textAlign: "center" }]}>
             {company.name}
             {company.cin ? ` | CIN: ${company.cin}` : ""}

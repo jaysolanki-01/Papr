@@ -6,19 +6,22 @@ import { useRouter } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { MobileNav } from "./mobile-nav";
+import { TrialBanner } from "./trial-banner";
 import { RouteProgress } from "@/components/ui/route-progress";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/types";
+import type { TrialStatus } from "@/app/actions/trial";
 import { cn } from "@/lib/utils";
 
 interface DashboardShellProps {
   children: React.ReactNode;
   profile: Profile;
   unreadCount?: number;
+  trial?: TrialStatus;
 }
 
-export function DashboardShell({ children, profile, unreadCount = 0 }: DashboardShellProps) {
+export function DashboardShell({ children, profile, unreadCount = 0, trial }: DashboardShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
@@ -59,6 +62,7 @@ export function DashboardShell({ children, profile, unreadCount = 0 }: Dashboard
             onSignOut={handleSignOut}
             unreadCount={unreadCount}
           />
+          {trial && <TrialBanner trial={trial} />}
           <main className="flex-1 p-4 lg:p-6">
             <ViewTransition>{children}</ViewTransition>
           </main>

@@ -49,8 +49,7 @@ const TEXT   = "#1a1a1a";
 const MUTED  = "#888888";
 const BORDER = "#e0e0e0";
 const GHOST  = "#f5f5f5";
-// Brand red derived from Sarvopaya logo (oklch 0.57 0.22 25 → #db1a2b)
-const ACCENT_DEFAULT = "#db1a2b";
+const ACCENT_DEFAULT = "#18181b";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function up(str: string) { return str.toUpperCase(); }

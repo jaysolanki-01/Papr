@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: "Sarvopaya BMS",
-  description: "Business Management System for Sarvopaya Private Limited",
+  name: "Papr",
+  description: "Invoicing, proposals and payments for service businesses.",
   url: "https://app.paprnow.in",
 } as const;

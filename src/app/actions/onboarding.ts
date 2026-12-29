@@ -1,0 +1,69 @@
+"use server";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+export interface OnboardingResult {
+  success: boolean;
+  error?: string;
+}
+
+export async function createWorkspace(formData: FormData): Promise<OnboardingResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Not authenticated. Please sign in." };
+
+  const admin = createAdminClient();
+
+  // Guard: user must not already have a profile (workspace already created)
+  const { data: existing } = await admin.from("profiles").select("id").eq("id", user.id).single();
+  if (existing) return { success: false, error: "Workspace already set up." };
+
+  const companyName = (formData.get("companyName") as string)?.trim();
+  const ownerName = (formData.get("ownerName") as string)?.trim()
+    || (user.user_metadata?.full_name as string)
+    || user.email!.split("@")[0];
+
+  if (!companyName) return { success: false, error: "Company name is required." };
+
+  // Create company with 7-day trial
+  const { data: company, error: companyError } = await admin
+    .from("companies")
+    .insert({
+      name: companyName,
+      email: user.email,
+      country: "India",
+    })
+    .select("id")
+    .single();
+
+  if (companyError || !company) {
+    return { success: false, error: companyError?.message ?? "Failed to create workspace." };
+  }
+
+  // Create profile as owner
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: user.id,
+    company_id: company.id,
+    full_name: ownerName,
+    email: user.email!,
+    role: "owner",
+    is_active: true,
+  });
+
+  if (profileError) {
+    await admin.from("companies").delete().eq("id", company.id);
+    return { success: false, error: profileError.message };
+  }
+
+  // Create default company settings
+  await admin.from("company_settings").insert({
+    company_id: company.id,
+    invoice_prefix: "INV",
+    proposal_prefix: "PROP",
+    financial_year_start_month: 4,
+  });
+
+  return { success: true };
+}
