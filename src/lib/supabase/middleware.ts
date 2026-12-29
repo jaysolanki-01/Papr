@@ -45,6 +45,8 @@ export async function updateSession(request: NextRequest) {
   const isPublicPage =
     request.nextUrl.pathname.startsWith("/approve/") ||
     request.nextUrl.pathname.startsWith("/api/cron/") ||
+    request.nextUrl.pathname.startsWith("/api/email/unsubscribe") ||
+    request.nextUrl.pathname.startsWith("/api/internal/test-email") ||
     // MCP connector + OAuth endpoints — auth handled inside the routes
     request.nextUrl.pathname.startsWith("/api/mcp") ||
     request.nextUrl.pathname.startsWith("/.well-known/") ||

@@ -57,6 +57,7 @@ export default function SignupPage() {
       options: {
         data: {
           full_name: fullName,
+          first_name: fullName.trim().split(/\s+/)[0] ?? "",
           company_name: companyName,
         },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
