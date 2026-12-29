@@ -6,7 +6,7 @@ import {
   buildInvoiceReminderHtml,
 } from "@/lib/email/reminder-template";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
 
 function fmt(paise: number): string {
   return new Intl.NumberFormat("en-IN", {

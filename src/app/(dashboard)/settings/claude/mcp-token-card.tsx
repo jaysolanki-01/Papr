@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Copy, RefreshCw, Trash2, Check, Bot } from "lucide-react";
 
-const MCP_SERVER_URL = "https://papr.sarvopaya.com/api/mcp";
+const MCP_SERVER_URL = "https://app.paprnow.in/api/mcp";
 
 interface TokenData {
   token: string;

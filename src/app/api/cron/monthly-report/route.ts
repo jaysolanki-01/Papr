@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createTransporter, formatFrom } from "@/lib/email/transporter";
 import { buildMonthlyReportHtml } from "@/lib/email/report-template";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
 
 function isLastDayOfMonth(): boolean {
   const today = new Date();
