@@ -265,6 +265,8 @@ export interface Invoice {
   razorpay_payment_link_id: string | null;
   razorpay_payment_link_url: string | null;
   razorpay_payment_link_status: string | null;
+  currency: string;
+  exchange_rate: number;
   client?: Client;
 }
 

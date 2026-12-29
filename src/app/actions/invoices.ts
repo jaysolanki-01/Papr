@@ -37,9 +37,12 @@ export interface InvoiceLineItemInput {
 
 function recalculateInvoiceItem(
   item: InvoiceLineItemInput,
-  isInterstate: boolean
+  isInterstate: boolean,
+  exchangeRate: number = 1
 ) {
-  const ratePaise = rupeesToPaise(item.rate);
+  const ratePaise = exchangeRate !== 1
+    ? Math.round(item.rate * exchangeRate * 100)
+    : rupeesToPaise(item.rate);
   const { discountPaise, taxablePaise } = calculateLineItemTotal(
     item.quantity,
     ratePaise,
@@ -71,7 +74,8 @@ function recalculateInvoiceItem(
 function recalculateInvoiceTotals(
   items: InvoiceLineItemInput[],
   isInterstate: boolean,
-  discountAmountRupees: number
+  discountAmountRupees: number,
+  exchangeRate: number = 1
 ) {
   let subtotalPaise = 0;
   let cgstPaise = 0;
@@ -81,7 +85,7 @@ function recalculateInvoiceTotals(
 
   for (const item of items) {
     if (item.is_heading) continue;
-    const calc = recalculateInvoiceItem(item, isInterstate);
+    const calc = recalculateInvoiceItem(item, isInterstate, exchangeRate);
     subtotalPaise += calc.taxable_amount_paise;
     cgstPaise += calc.cgst_amount_paise;
     sgstPaise += calc.sgst_amount_paise;
@@ -228,6 +232,9 @@ export async function createInvoice(formJson: string): Promise<{
   const clientId: string = payload.client_id;
   const items: InvoiceLineItemInput[] = payload.items;
   const isGstInvoice: boolean = payload.is_gst_invoice ?? false;
+  const currency: string = (payload.currency as string) ?? "INR";
+  const exchangeRate: number = currency !== "INR" ? (Number(payload.exchange_rate) || 1) : 1;
+  const effectiveIsGst = currency === "INR" ? isGstInvoice : false;
 
   if (!clientId || !items || items.length === 0) {
     return { error: "Client and at least one line item are required." };
@@ -257,7 +264,7 @@ export async function createInvoice(formJson: string): Promise<{
   let isInterstate = false;
   let supplierGstin: string | null = null;
   let placeOfSupply: string | null = payload.place_of_supply || null;
-  if (isGstInvoice) {
+  if (effectiveIsGst) {
     if (!client.state_code) {
       return { error: "Client's state is required for GST invoices. Please edit the client and add their state before creating this invoice." };
     }
@@ -274,7 +281,8 @@ export async function createInvoice(formJson: string): Promise<{
   const totals = recalculateInvoiceTotals(
     items,
     isInterstate,
-    discountAmountRupees
+    discountAmountRupees,
+    exchangeRate
   );
 
   const invoiceRow = {
@@ -284,7 +292,9 @@ export async function createInvoice(formJson: string): Promise<{
     due_date: payload.due_date || null,
     invoice_type: payload.invoice_type || "standard",
     proposal_id: payload.proposal_id || null,
-    is_gst_invoice: isGstInvoice,
+    is_gst_invoice: effectiveIsGst,
+    currency,
+    exchange_rate: exchangeRate,
     client_name_snapshot: client.client_name,
     client_address_snapshot: clientAddress || null,
     client_gstin_snapshot: client.gstin || null,
@@ -322,7 +332,7 @@ export async function createInvoice(formJson: string): Promise<{
 
   const topLevelRows = topLevelItems.map((item, idx) => {
     const zeroCalc = { rate_paise: 0, discount_amount_paise: 0, taxable_amount_paise: 0, cgst_percent: 0, cgst_amount_paise: 0, sgst_percent: 0, sgst_amount_paise: 0, igst_percent: 0, igst_amount_paise: 0, total_tax_paise: 0, total_paise: 0 };
-    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate);
+    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate, exchangeRate);
     return {
       invoice_id: invoice.id,
       sort_order: idx + 1,
@@ -352,7 +362,7 @@ export async function createInvoice(formJson: string): Promise<{
 
   if (subItems.length > 0) {
     const subRows = subItems.map((item, idx) => {
-      const calc = recalculateInvoiceItem(item, isInterstate);
+      const calc = recalculateInvoiceItem(item, isInterstate, exchangeRate);
       return {
         invoice_id: invoice.id,
         sort_order: topLevelItems.length + idx + 1,
@@ -399,6 +409,9 @@ export async function updateInvoice(
   const payload = JSON.parse(formJson);
   const items: InvoiceLineItemInput[] = payload.items;
   const isGstInvoice: boolean = payload.is_gst_invoice ?? false;
+  const currency: string = (payload.currency as string) ?? "INR";
+  const exchangeRate: number = currency !== "INR" ? (Number(payload.exchange_rate) || 1) : 1;
+  const effectiveIsGst = currency === "INR" ? isGstInvoice : false;
 
   if (!items || items.length === 0) {
     return { error: "At least one line item is required." };
@@ -407,7 +420,7 @@ export async function updateInvoice(
   // Derive isInterstate server-side from client vs company state codes
   let isInterstate = false;
   let supplierGstin: string | null = null;
-  if (isGstInvoice) {
+  if (effectiveIsGst) {
     // Fetch the client_id stored on the invoice (can't change client on edit)
     const { data: inv } = await supabase
       .from("invoices")
@@ -437,14 +450,17 @@ export async function updateInvoice(
   const totals = recalculateInvoiceTotals(
     items,
     isInterstate,
-    discountAmountRupees
+    discountAmountRupees,
+    exchangeRate
   );
 
   const updates = {
     invoice_date: payload.invoice_date,
     due_date: payload.due_date || null,
     invoice_type: payload.invoice_type || "standard",
-    is_gst_invoice: isGstInvoice,
+    is_gst_invoice: effectiveIsGst,
+    currency,
+    exchange_rate: exchangeRate,
     supplier_gstin: supplierGstin,
     place_of_supply: payload.place_of_supply || null,
     is_interstate: isInterstate,
@@ -479,7 +495,7 @@ export async function updateInvoice(
   const zeroCalc = { rate_paise: 0, discount_amount_paise: 0, taxable_amount_paise: 0, cgst_percent: 0, cgst_amount_paise: 0, sgst_percent: 0, sgst_amount_paise: 0, igst_percent: 0, igst_amount_paise: 0, total_tax_paise: 0, total_paise: 0 };
 
   const topLevelRows = topLevelItems.map((item, idx) => {
-    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate);
+    const calc = item.is_heading ? zeroCalc : recalculateInvoiceItem(item, isInterstate, exchangeRate);
     return {
       invoice_id: id,
       sort_order: idx + 1,
@@ -509,7 +525,7 @@ export async function updateInvoice(
 
   if (subItems.length > 0) {
     const subRows = subItems.map((item, idx) => {
-      const calc = recalculateInvoiceItem(item, isInterstate);
+      const calc = recalculateInvoiceItem(item, isInterstate, exchangeRate);
       return {
         invoice_id: id,
         sort_order: topLevelItems.length + idx + 1,

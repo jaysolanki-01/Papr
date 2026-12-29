@@ -219,6 +219,15 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
 
   const isGst = invoice.is_gst_invoice;
   const isDraft = !invoice.invoice_number;
+  const invCurrency: string = invoice.currency ?? "INR";
+  const invExchangeRate: number = invoice.exchange_rate ?? 1;
+
+  function fmt(paise: number): string {
+    if (invCurrency === "INR") return fmtCurrency(paise);
+    const foreign = paise / (invExchangeRate * 100);
+    const parts = foreign.toFixed(2).split(".");
+    return `${invCurrency} ${parts[0]}.${parts[1]}`;
+  }
 
   return (
     <Document>
@@ -366,11 +375,11 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
                   </View>
                   <View style={[s.dc, s.cHsn]}><Text style={{ fontSize: 8.5 }}>{item.hsn_sac || "-"}</Text></View>
                   <View style={[s.dc, s.cQty]}><Text style={[{ fontSize: 8.5 }, s.right]}>{item.quantity}</Text></View>
-                  <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 8.5 }, s.right]}>{fmtCurrency(item.rate_paise)}</Text></View>
+                  <View style={[s.dc, s.cRate]}><Text style={[{ fontSize: 8.5 }, s.right]}>{fmt(item.rate_paise)}</Text></View>
                   <View style={[s.dc, s.cTax]}><Text style={[{ fontSize: 8.5 }, s.right]}>{taxStr}</Text></View>
                   <View style={[s.dcEnd, s.cAmt]}>
                     <Text style={[{ fontSize: 8.5, fontFamily: "DejaVuSans-Bold" }, s.right]}>
-                      {fmtCurrency(item.total_paise)}
+                      {fmt(item.total_paise)}
                     </Text>
                   </View>
                 </View>
@@ -384,52 +393,61 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
           <View style={s.totBox}>
             <View style={s.totRow}>
               <Text style={s.totLabel}>Subtotal</Text>
-              <Text style={s.totVal}>{fmtCurrency(invoice.subtotal_paise)}</Text>
+              <Text style={s.totVal}>{fmt(invoice.subtotal_paise)}</Text>
             </View>
             {invoice.discount_amount_paise > 0 ? (
               <View style={s.totRow}>
                 <Text style={s.totLabel}>Discount</Text>
-                <Text style={s.totVal}>-{fmtCurrency(invoice.discount_amount_paise)}</Text>
+                <Text style={s.totVal}>-{fmt(invoice.discount_amount_paise)}</Text>
               </View>
             ) : null}
             {isGst && !invoice.is_interstate ? (
               <>
                 <View style={s.totRow}>
                   <Text style={s.totLabel}>CGST (9%)</Text>
-                  <Text style={s.totVal}>{fmtCurrency(invoice.cgst_amount_paise)}</Text>
+                  <Text style={s.totVal}>{fmt(invoice.cgst_amount_paise)}</Text>
                 </View>
                 <View style={s.totRow}>
                   <Text style={s.totLabel}>SGST (9%)</Text>
-                  <Text style={s.totVal}>{fmtCurrency(invoice.sgst_amount_paise)}</Text>
+                  <Text style={s.totVal}>{fmt(invoice.sgst_amount_paise)}</Text>
                 </View>
               </>
             ) : null}
             {isGst && invoice.is_interstate ? (
               <View style={s.totRow}>
                 <Text style={s.totLabel}>IGST</Text>
-                <Text style={s.totVal}>{fmtCurrency(invoice.igst_amount_paise)}</Text>
+                <Text style={s.totVal}>{fmt(invoice.igst_amount_paise)}</Text>
               </View>
             ) : null}
             {!isGst && invoice.total_tax_paise > 0 ? (
               <View style={s.totRow}>
                 <Text style={s.totLabel}>Tax</Text>
-                <Text style={s.totVal}>{fmtCurrency(invoice.total_tax_paise)}</Text>
+                <Text style={s.totVal}>{fmt(invoice.total_tax_paise)}</Text>
               </View>
             ) : null}
             <View style={s.grandRow}>
               <Text style={s.grandText}>Grand Total</Text>
-              <Text style={s.grandText}>{fmtCurrency(invoice.grand_total_paise)}</Text>
+              <Text style={s.grandText}>{fmt(invoice.grand_total_paise)}</Text>
             </View>
           </View>
         </View>
 
-        {/* AMOUNT IN WORDS */}
-        <View style={s.wordsRow}>
-          <Text style={{ fontSize: 8, color: "#475569" }}>
-            <Text style={s.bold}>Amount in Words:  </Text>
-            {numberToWords(invoice.grand_total_paise)}
-          </Text>
-        </View>
+        {/* AMOUNT IN WORDS / EXCHANGE RATE */}
+        {invCurrency === "INR" ? (
+          <View style={s.wordsRow}>
+            <Text style={{ fontSize: 8, color: "#475569" }}>
+              <Text style={s.bold}>Amount in Words:  </Text>
+              {numberToWords(invoice.grand_total_paise)}
+            </Text>
+          </View>
+        ) : (
+          <View style={s.wordsRow}>
+            <Text style={{ fontSize: 8, color: "#475569" }}>
+              <Text style={s.bold}>Exchange Rate:  </Text>
+              {`1 ${invCurrency} = Rs. ${invExchangeRate.toFixed(2)} | Total in INR: ${fmtCurrency(invoice.grand_total_paise)}`}
+            </Text>
+          </View>
+        )}
 
         {/* BANK + DECLARATION */}
         <View style={s.bottom}>

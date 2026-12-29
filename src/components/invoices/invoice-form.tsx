@@ -47,14 +47,14 @@ function emptyItem(): InvoiceLineItemInput {
   };
 }
 
-function itemFromExisting(item: InvoiceItem): InvoiceLineItemInput {
+function itemFromExisting(item: InvoiceItem, er: number = 1): InvoiceLineItemInput {
   return {
     local_id: item.id,
     description: item.description,
     hsn_sac: item.hsn_sac || "",
     quantity: item.quantity,
     unit: item.unit,
-    rate: item.rate_paise / 100,
+    rate: er !== 1 ? item.rate_paise / (er * 100) : item.rate_paise / 100,
     discount_percent: item.discount_percent,
     tax_percent:
       item.igst_percent > 0
@@ -88,6 +88,10 @@ export function InvoiceForm({
   const [invoiceType, setInvoiceType] = useState(
     invoice?.invoice_type ?? "standard"
   );
+  const [currency, setCurrency] = useState<string>(invoice?.currency ?? "INR");
+  const [exchangeRate, setExchangeRate] = useState<string>(
+    invoice ? String(invoice.exchange_rate ?? 1) : "1"
+  );
   const [isGstInvoice, setIsGstInvoice] = useState(
     invoice?.is_gst_invoice ?? false
   );
@@ -109,7 +113,8 @@ export function InvoiceForm({
   const [notes, setNotes] = useState(invoice?.notes ?? "");
   const [items, setItems] = useState<InvoiceLineItemInput[]>(() => {
     if (existingItems && existingItems.length > 0) {
-      return existingItems.map(itemFromExisting);
+      const er = Number(invoice?.exchange_rate ?? 1) || 1;
+      return existingItems.map((it) => itemFromExisting(it, er));
     }
     return [emptyItem()];
   });
@@ -194,9 +199,16 @@ export function InvoiceForm({
     });
   }
 
+  function calcItemRatePaise(rate: number): number {
+    const er = parseFloat(exchangeRate) || 1;
+    return currency !== "INR" && er !== 1
+      ? Math.round(rate * er * 100)
+      : rupeesToPaise(rate);
+  }
+
   function calcItemTotal(item: InvoiceLineItemInput) {
     if (item.is_heading) return 0;
-    const ratePaise = rupeesToPaise(item.rate);
+    const ratePaise = calcItemRatePaise(item.rate);
     const grossPaise = Math.round(item.quantity * ratePaise);
     const discountPaise = calculatePercentage(grossPaise, item.discount_percent);
     const taxablePaise = grossPaise - discountPaise;
@@ -210,7 +222,7 @@ export function InvoiceForm({
 
   const subtotalPaise = items.reduce((sum, item) => {
     if (item.is_heading) return sum;
-    const ratePaise = rupeesToPaise(item.rate);
+    const ratePaise = calcItemRatePaise(item.rate);
     const grossPaise = Math.round(item.quantity * ratePaise);
     const discountPaise = calculatePercentage(grossPaise, item.discount_percent);
     return sum + (grossPaise - discountPaise);
@@ -218,7 +230,7 @@ export function InvoiceForm({
 
   const totalTaxPaise = items.reduce((sum, item) => {
     if (item.is_heading) return sum;
-    const ratePaise = rupeesToPaise(item.rate);
+    const ratePaise = calcItemRatePaise(item.rate);
     const grossPaise = Math.round(item.quantity * ratePaise);
     const discountPaise = calculatePercentage(grossPaise, item.discount_percent);
     const taxablePaise = grossPaise - discountPaise;
@@ -232,6 +244,13 @@ export function InvoiceForm({
 
   const discountPaise = rupeesToPaise(Number(discountAmount) || 0);
   const grandTotalPaise = subtotalPaise - discountPaise + totalTaxPaise;
+
+  function fmtAmt(paise: number): string {
+    if (currency === "INR") return formatCurrency(paise);
+    const er = parseFloat(exchangeRate) || 1;
+    const foreign = paise / (er * 100);
+    return `${currency} ${foreign.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
 
   function handleSubmit() {
     if (!clientId) {
@@ -256,6 +275,8 @@ export function InvoiceForm({
       discount_amount: Number(discountAmount) || 0,
       payment_terms: paymentTerms || null,
       notes: notes || null,
+      currency,
+      exchange_rate: currency !== "INR" ? parseFloat(exchangeRate) || 1 : 1,
       items: items.filter(
         (i) => i.is_heading || i.description.trim()
       ),
@@ -344,6 +365,54 @@ export function InvoiceForm({
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="currency">Currency</Label>
+              <select
+                id="currency"
+                value={currency}
+                onChange={(e) => {
+                  setCurrency(e.target.value);
+                  if (e.target.value !== "INR") {
+                    setIsGstInvoice(false);
+                    setPlaceOfSupply("");
+                    setExchangeRate("1");
+                  }
+                }}
+                className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+              >
+                <option value="INR">INR — Indian Rupee</option>
+                <option value="USD">USD — US Dollar</option>
+                <option value="EUR">EUR — Euro</option>
+                <option value="GBP">GBP — British Pound</option>
+                <option value="AED">AED — UAE Dirham</option>
+                <option value="SGD">SGD — Singapore Dollar</option>
+                <option value="AUD">AUD — Australian Dollar</option>
+                <option value="CAD">CAD — Canadian Dollar</option>
+              </select>
+            </div>
+            {currency !== "INR" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="exchange_rate">Exchange Rate (1 {currency} = ? INR)</Label>
+                <Input
+                  id="exchange_rate"
+                  type="number"
+                  min="0.0001"
+                  step="0.01"
+                  value={exchangeRate}
+                  onChange={(e) => setExchangeRate(e.target.value)}
+                  placeholder="e.g. 84.50"
+                />
+              </div>
+            )}
+          </div>
+          {currency !== "INR" && (
+            <p className="text-xs text-amber-600 dark:text-amber-400">
+              Export invoice — GST is zero-rated. Enter amounts in {currency}.
+            </p>
+          )}
+
+          {currency === "INR" && (
           <div className="space-y-3">
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -394,6 +463,7 @@ export function InvoiceForm({
               </div>
             )}
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -549,7 +619,7 @@ export function InvoiceForm({
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Rate (INR)</Label>
+                        <Label>Rate ({currency})</Label>
                         <Input
                           type="number"
                           min="0"
@@ -603,7 +673,7 @@ export function InvoiceForm({
                       </div>
 
                       <p className="text-right text-sm font-medium col-span-2">
-                        Item Total: {formatCurrency(calcItemTotal(item))}
+                        Item Total: {fmtAmt(calcItemTotal(item))}
                       </p>
                     </>
                   )}
@@ -626,7 +696,7 @@ export function InvoiceForm({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="max-w-xs space-y-1.5">
-            <Label htmlFor="discount_amount">Discount (INR)</Label>
+            <Label htmlFor="discount_amount">Discount ({currency})</Label>
             <Input
               id="discount_amount"
               type="number"
@@ -663,19 +733,26 @@ export function InvoiceForm({
         <CardContent className="p-4">
           <div className="space-y-1 text-right text-sm">
             <p className="text-muted-foreground">
-              Subtotal: {formatCurrency(subtotalPaise)}
+              Subtotal: {fmtAmt(subtotalPaise)}
             </p>
             {discountPaise > 0 && (
               <p className="text-muted-foreground">
-                Discount: -{formatCurrency(discountPaise)}
+                Discount: -{fmtAmt(discountPaise)}
               </p>
             )}
-            <p className="text-muted-foreground">
-              Tax: {formatCurrency(totalTaxPaise)}
-            </p>
+            {currency === "INR" && (
+              <p className="text-muted-foreground">
+                Tax: {fmtAmt(totalTaxPaise)}
+              </p>
+            )}
             <p className="text-lg font-semibold">
-              Grand Total: {formatCurrency(grandTotalPaise)}
+              Grand Total: {fmtAmt(grandTotalPaise)}
             </p>
+            {currency !== "INR" && (
+              <p className="text-xs text-muted-foreground">
+                ≈ {formatCurrency(grandTotalPaise)} (at 1 {currency} = ₹{parseFloat(exchangeRate) || 1})
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
