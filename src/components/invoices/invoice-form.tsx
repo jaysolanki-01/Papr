@@ -1,5 +1,6 @@
 "use client";
 
+import { placeOfSupplyCode, formatPlaceOfSupply } from "@/lib/gst";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -99,10 +100,11 @@ export function InvoiceForm({
     invoice?.place_of_supply ?? ""
   );
 
-  // Derive isInterstate from client state vs company state (matches server logic)
+  // Tax type follows the place of supply, which defaults to the client's state (matches server logic)
   const selectedClient = clients.find((c) => c.id === clientId) ?? null;
-  const isInterstate = isGstInvoice && !!companyStateCode && !!selectedClient?.state_code
-    ? selectedClient.state_code !== companyStateCode
+  const effectivePlaceCode = placeOfSupplyCode(placeOfSupply) ?? selectedClient?.state_code ?? null;
+  const isInterstate = isGstInvoice && !!companyStateCode && !!effectivePlaceCode
+    ? effectivePlaceCode !== companyStateCode
     : (invoice?.is_interstate ?? false);
   const [discountAmount, setDiscountAmount] = useState(
     invoice ? String(invoice.discount_amount_paise / 100) : "0"
@@ -315,7 +317,15 @@ export function InvoiceForm({
               <select
                 id="client_id"
                 value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
+                onChange={(e) => {
+                  const next = clients.find((c) => c.id === e.target.value);
+                  // The place of supply starts as the client's state (you can still change it below)
+                  const prev = clients.find((c) => c.id === clientId);
+                  if (!placeOfSupply || placeOfSupplyCode(placeOfSupply) === (prev?.state_code ?? null)) {
+                    setPlaceOfSupply(formatPlaceOfSupply(next?.state_code) ?? "");
+                  }
+                  setClientId(e.target.value);
+                }}
                 disabled={!!invoice}
                 className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 dark:bg-input/30"
               >
@@ -441,7 +451,7 @@ export function InvoiceForm({
                     <span className="font-medium text-foreground">
                       {isInterstate ? "IGST (interstate)" : "CGST + SGST (intrastate)"}
                     </span>
-                    {" "}— based on client state ({selectedClient.state_code}){companyStateCode ? ` vs your state (${companyStateCode})` : ""}
+                    {" "}— based on place of supply ({effectivePlaceCode ?? "not set"}){companyStateCode ? ` vs your state (${companyStateCode})` : ""}
                   </p>
                 )}
                 <div className="max-w-xs space-y-1.5">

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canDo } from "@/lib/workflow/proposal-status";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Proposal not found" }, { status: 404 });
     }
 
-    if (!["sent", "pending_approval", "approved", "changes_requested", "draft"].includes(proposal.status)) {
+    if (!canDo("accept", proposal.status)) {
       return NextResponse.json({ error: "Proposal cannot be signed in its current state" }, { status: 409 });
     }
 

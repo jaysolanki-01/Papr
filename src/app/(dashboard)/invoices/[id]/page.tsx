@@ -253,6 +253,11 @@ export default async function InvoiceDetailsPage({
                   <TableCell>
                     <div>
                       <p className="text-sm font-medium">{item.description}</p>
+                      {item.discount_amount_paise > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          Discount {Number(item.discount_percent)}%: -{formatCurrency(item.discount_amount_paise)}
+                        </p>
+                      )}
                       {item.hsn_sac && (
                         <p className="text-xs text-muted-foreground">
                           HSN/SAC: {item.hsn_sac}

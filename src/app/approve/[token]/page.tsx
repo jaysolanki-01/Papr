@@ -1,6 +1,7 @@
 export const instant = false;
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canDo } from "@/lib/workflow/proposal-status";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import { revalidatePath } from "next/cache";
@@ -20,7 +21,7 @@ async function handleRequestChanges(fd: FormData) {
     .eq("approval_token", token)
     .single();
 
-  if (!proposal) return;
+  if (!proposal || !canDo("accept", proposal.status)) return; // clients can only respond once it has been sent
 
   await supabase
     .from("proposals")
@@ -75,7 +76,8 @@ export default async function ApprovePage({
   const clientName = rawClient?.company_name || rawClient?.client_name || "Client";
   const ref = proposal.proposal_number ? `Proposal ${proposal.proposal_number}` : "Proposal";
   const isExpired = proposal.expiry_date ? new Date(proposal.expiry_date) < new Date() : false;
-  const isClosed = ["accepted", "rejected", "cancelled", "expired"].includes(proposal.status);
+  const isClosed = proposal.status !== "sent"; // clients can only respond to a proposal that has been sent
+  const notReady = !["sent", "accepted", "rejected", "cancelled", "expired", "changes_requested"].includes(proposal.status);
   const isOpen = !isClosed && !isExpired;
 
   const statusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
@@ -194,6 +196,12 @@ export default async function ApprovePage({
             <p className="text-sm text-gray-500">
               This proposal expired on {formatDate(proposal.expiry_date!)}. Please contact {companyName} for a revised proposal.
             </p>
+          </div>
+        ) : notReady ? (
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
+            <Clock className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+            <h2 className="text-lg font-semibold text-gray-700 mb-1">Not ready yet</h2>
+            <p className="text-sm text-gray-500">This proposal is still being prepared by {companyName}. Please check back after they send it to you.</p>
           </div>
         ) : isClosed ? null : show === "changes" ? (
           /* Request Changes form */
