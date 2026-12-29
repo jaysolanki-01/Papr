@@ -319,7 +319,7 @@ export function IntegrationsForm({ smtp, whatsappNumber, reminders, razorpay }: 
             placeholder="Set in Razorpay → Webhooks → Secret"
           />
           <p className="text-xs text-muted-foreground">
-            Webhook URL to paste in Razorpay: <span className="font-mono text-foreground">https://papr.sarvopaya.com/api/webhooks/razorpay</span> — enables automatic paid status on payment.
+            Webhook URL to paste in Razorpay: <span className="font-mono text-foreground">https://app.paprnow.in/api/webhooks/razorpay</span> — enables automatic paid status on payment.
           </p>
         </div>
       </div>

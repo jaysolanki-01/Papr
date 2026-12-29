@@ -539,7 +539,7 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
               `**Total:** ${formatINR(grandTotalPaise)}\n` +
               `**Due:** ${isoDue}\n` +
               `**Status:** Draft (open it in Papr to review and issue)\n` +
-              `**Link:** https://papr.sarvopaya.com/invoices/${invoice.id}`,
+              `**Link:** https://app.paprnow.in/invoices/${invoice.id}`,
           }],
         };
       }
@@ -635,7 +635,7 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
               `**Total:** ${formatINR(totalPaise)}\n` +
               `**Valid until:** ${expiryDate.toISOString().slice(0, 10)}\n` +
               `**Status:** Draft (open it in Papr to review and send)\n` +
-              `**Link:** https://papr.sarvopaya.com/proposals/${proposal.id}`,
+              `**Link:** https://app.paprnow.in/proposals/${proposal.id}`,
           }],
         };
       }

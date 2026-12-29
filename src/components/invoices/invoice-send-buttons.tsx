@@ -18,7 +18,7 @@ export function InvoiceSendButtons({ invoiceId, sendData }: InvoiceSendButtonsPr
   const [isPending, startTransition] = useTransition();
 
   function handleWhatsApp() {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
     const pdfUrl = sendData.accessToken
       ? `${appUrl}/api/invoices/${invoiceId}/pdf?token=${sendData.accessToken}`
       : `${appUrl}/api/invoices/${invoiceId}/pdf`;

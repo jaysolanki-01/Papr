@@ -100,7 +100,7 @@ export default function SetupPage() {
                 id="email"
                 name="email"
                 type="email"
-                placeholder="you@sarvopaya.com"
+                placeholder="you@paprnow.in"
                 required
               />
             </div>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const BASE = "https://papr.sarvopaya.com";
+const BASE = "https://app.paprnow.in";
 
 export async function GET() {
   return NextResponse.json(

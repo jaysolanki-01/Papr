@@ -719,7 +719,7 @@ export async function sendInvoiceByEmail(
     return { success: false, error: "Client has no email address on file." };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
   const pdfUrl = data.accessToken
     ? `${appUrl}/api/invoices/${invoiceId}/pdf?token=${data.accessToken}`
     : `${appUrl}/api/invoices/${invoiceId}/pdf`;

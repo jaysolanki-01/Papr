@@ -1023,7 +1023,7 @@ export async function sendProposalByEmail(
   const { formatCurrency } = await import("@/lib/calculations/money");
   const { formatDate } = await import("@/lib/utils/dates");
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://papr.sarvopaya.com";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
   const pdfUrl = approvalToken
     ? `${appUrl}/api/proposals/${proposalId}/pdf?token=${approvalToken}`
     : `${appUrl}/api/proposals/${proposalId}/pdf`;
