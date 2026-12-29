@@ -1297,3 +1297,102 @@ export async function importProposal(input: {
   updateTag(`dashboard:${profile.company_id}`);
   return { id: proposal.id };
 }
+
+export async function duplicateProposal(
+  sourceId: string
+): Promise<{ error?: string; id?: string }> {
+  const profile = await requirePermission("proposals:create");
+  const supabase = createAdminClient();
+
+  const { data: src } = await supabase
+    .from("proposals")
+    .select("*")
+    .eq("id", sourceId)
+    .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
+    .single();
+  if (!src) return { error: "Proposal not found." };
+
+  const { data: srcItems } = await supabase
+    .from("proposal_items")
+    .select("*")
+    .eq("proposal_id", sourceId)
+    .order("sort_order");
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data: newProposal, error } = await supabase
+    .from("proposals")
+    .insert({
+      company_id: profile.company_id,
+      client_id: src.client_id,
+      project_title: `${src.project_title} (Copy)`,
+      project_description: src.project_description,
+      proposal_date: today,
+      expiry_date: null,
+      proposed_solution: src.proposed_solution,
+      scope_of_work: src.scope_of_work,
+      deliverables: src.deliverables,
+      timeline: src.timeline,
+      pricing_scope_info: src.pricing_scope_info,
+      payment_terms: src.payment_terms,
+      assumptions: src.assumptions,
+      proposed_schedule: src.proposed_schedule,
+      conclusion: src.conclusion,
+      terms_and_conditions: src.terms_and_conditions,
+      additional_notes: src.additional_notes,
+      discount_type: src.discount_type,
+      discount_value: src.discount_value,
+      subtotal_paise: src.subtotal_paise,
+      discount_amount_paise: src.discount_amount_paise,
+      tax_amount_paise: src.tax_amount_paise,
+      total_paise: src.total_paise,
+      status: "draft",
+      created_by: profile.id,
+    })
+    .select("id")
+    .single();
+
+  if (error || !newProposal) return { error: "Failed to duplicate proposal." };
+
+  if (srcItems && srcItems.length > 0) {
+    const itemRows = srcItems.map((item: Record<string, unknown>) => ({
+      proposal_id: newProposal.id,
+      sort_order: item.sort_order,
+      service_id: item.service_id,
+      service_name: item.service_name,
+      description: item.description,
+      quantity: item.quantity,
+      unit: item.unit,
+      rate_paise: item.rate_paise,
+      discount_percent: item.discount_percent,
+      discount_amount_paise: item.discount_amount_paise,
+      taxable_amount_paise: item.taxable_amount_paise,
+      tax_percent: item.tax_percent,
+      tax_amount_paise: item.tax_amount_paise,
+      total_paise: item.total_paise,
+      is_optional: item.is_optional,
+      is_heading: item.is_heading,
+      phase: item.phase,
+      hsn_sac: item.hsn_sac,
+    }));
+    await supabase.from("proposal_items").insert(itemRows);
+  }
+
+  const { data: numResult } = await supabase.rpc("generate_document_number", {
+    p_company_id: profile.company_id,
+    p_document_type: "proposal",
+    p_date: today,
+  });
+  if (numResult) {
+    await supabase
+      .from("proposals")
+      .update({ proposal_number: numResult as string })
+      .eq("id", newProposal.id);
+  }
+
+  revalidatePath("/proposals");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return { id: newProposal.id };
+}

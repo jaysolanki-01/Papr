@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Download, Pencil, Mail, MessageCircle, CheckCircle2, Eye } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Download, Pencil, Mail, MessageCircle, CheckCircle2, Eye, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
-import { sendProposalByEmail, markProposalAccepted } from "@/app/actions/proposals";
+import { sendProposalByEmail, markProposalAccepted, duplicateProposal } from "@/app/actions/proposals";
 
 interface ProposalHeaderActionsProps {
   proposalId: string;
@@ -37,9 +38,11 @@ export function ProposalHeaderActions({
   proposalNumber,
   companyName = "",
 }: ProposalHeaderActionsProps) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [emailStatus, setEmailStatus] = useState<"idle" | "sent" | "error">("idle");
   const [emailError, setEmailError] = useState("");
+  const [dupError, setDupError] = useState("");
   const [acceptStatus, setAcceptStatus] = useState<"idle" | "done" | "error">("idle");
 
   const canAccept = ACCEPTABLE_STATUSES.includes(proposalStatus);
@@ -185,6 +188,28 @@ export function ProposalHeaderActions({
           <Pencil className="h-4 w-4" />
           Edit
         </Link>
+      )}
+
+      <button
+        className={pillBtn}
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            setDupError("");
+            const result = await duplicateProposal(proposalId);
+            if (result.error) {
+              setDupError(result.error);
+            } else if (result.id) {
+              router.push(`/proposals/${result.id}`);
+            }
+          })
+        }
+      >
+        <Copy className="h-4 w-4" />
+        {pending ? "Duplicating…" : "Duplicate"}
+      </button>
+      {dupError && (
+        <span className="text-xs text-destructive">{dupError}</span>
       )}
     </div>
   );

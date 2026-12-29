@@ -86,6 +86,22 @@ export async function createClientAction(
   const gstinError = await validateGstin(gstinInput, profile.company_id, supabase);
   if (gstinError) return { error: gstinError };
 
+  // Duplicate name check
+  const { data: existing } = await supabase
+    .from("clients")
+    .select("id, client_name, company_name")
+    .eq("company_id", profile.company_id)
+    .eq("is_deleted", false)
+    .ilike("client_name", clientName.trim())
+    .limit(1);
+  if (existing && existing.length > 0) {
+    const ex = existing[0] as { client_name: string; company_name?: string | null };
+    const label = ex.company_name ? `${ex.client_name} (${ex.company_name})` : ex.client_name;
+    return {
+      error: `A client named "${label}" already exists. If this is a different person, use a slightly different name (e.g. add a company suffix). Otherwise find them in the client list.`,
+    };
+  }
+
   const { error } = await supabase.from("clients").insert({
     company_id: profile.company_id,
     client_name: clientName.trim(),

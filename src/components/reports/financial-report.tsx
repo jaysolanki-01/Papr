@@ -189,17 +189,49 @@ ${report.payments.byMethod.map((m) => `<tr><td>${m.method.replace(/_/g, " ")}</t
 
 function getDefaultDateRange(): { from: string; to: string } {
   const now = new Date();
-  const month = now.getMonth() + 1;
-  const year = now.getFullYear();
-  const fyStart = month >= 4 ? year : year - 1;
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
   return {
-    from: `${fyStart}-04-01`,
+    from: `${y}-${String(m).padStart(2, "0")}-01`,
     to: now.toISOString().slice(0, 10),
   };
 }
 
+function getPresets(): { label: string; from: string; to: string }[] {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const today = now.toISOString().slice(0, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  const thisMonthFrom = `${y}-${pad(m)}-01`;
+
+  const lmDate = new Date(y, m - 2, 1);
+  const lmy = lmDate.getFullYear();
+  const lmm = lmDate.getMonth() + 1;
+  const lastMonthFrom = `${lmy}-${pad(lmm)}-01`;
+  const lastMonthTo = new Date(y, m - 1, 0).toISOString().slice(0, 10);
+
+  const qStart = Math.floor((m - 1) / 3) * 3 + 1;
+  const thisQFrom = `${y}-${pad(qStart)}-01`;
+
+  const fyStart = m >= 4 ? y : y - 1;
+  const thisFYFrom = `${fyStart}-04-01`;
+  const lastFYFrom = `${fyStart - 1}-04-01`;
+  const lastFYTo = `${fyStart}-03-31`;
+
+  return [
+    { label: "This Month", from: thisMonthFrom, to: today },
+    { label: "Last Month", from: lastMonthFrom, to: lastMonthTo },
+    { label: "This Quarter", from: thisQFrom, to: today },
+    { label: "This FY", from: thisFYFrom, to: today },
+    { label: "Last FY", from: lastFYFrom, to: lastFYTo },
+  ];
+}
+
 export function FinancialReportView() {
   const defaults = getDefaultDateRange();
+  const presets = getPresets();
   const [fromDate, setFromDate] = useState(defaults.from);
   const [toDate, setToDate] = useState(defaults.to);
   const [report, setReport] = useState<FinancialReport | null>(null);
@@ -224,7 +256,25 @@ export function FinancialReportView() {
         <CardHeader>
           <CardTitle className="text-base">Date Range</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Quick-select presets */}
+          <div className="flex flex-wrap gap-1.5">
+            {presets.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => { setFromDate(p.from); setToDate(p.to); }}
+                className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                  fromDate === p.from && toDate === p.to
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex flex-col gap-3">
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1 space-y-1.5">
