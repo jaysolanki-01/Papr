@@ -216,7 +216,7 @@ export default function LoginPage() {
           </Link>
         </p>
 
-        <p className="text-center text-xs text-muted-foreground/50">by Sarvopaya</p>
+        <p className="text-center text-xs text-muted-foreground/50">Papr by Sarvopaya</p>
       </div>
     </div>
   );

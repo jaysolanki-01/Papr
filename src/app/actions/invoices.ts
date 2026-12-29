@@ -1,5 +1,6 @@
 "use server";
 
+import { decideSupply } from "@/lib/gst";
 import { redirect } from "next/navigation";
 import { revalidatePath, cacheTag, cacheLife, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -253,21 +254,21 @@ export async function createInvoice(formJson: string): Promise<{
     .filter(Boolean)
     .join(", ");
 
-  // Derive isInterstate server-side — never trust the client-sent flag
+  // Derive the tax type server-side from the place of supply (defaults to the client's state). Never trust a client-sent flag.
   let isInterstate = false;
   let supplierGstin: string | null = null;
   let placeOfSupply: string | null = payload.place_of_supply || null;
   if (isGstInvoice) {
-    if (!client.state_code) {
-      return { error: "Client's state is required for GST invoices. Please edit the client and add their state before creating this invoice." };
-    }
     const { data: company } = await supabase
       .from("companies")
       .select("gstin, state_code")
       .eq("id", profile.company_id)
       .single();
+    const supply = decideSupply({ supplierStateCode: company?.state_code, clientStateCode: client.state_code, placeOfSupply: payload.place_of_supply });
+    if (!supply.ok) return { error: supply.error };
     supplierGstin = company?.gstin ?? null;
-    isInterstate = !!(company?.state_code && client.state_code !== company.state_code);
+    isInterstate = supply.isInterstate;
+    placeOfSupply = supply.place;
   }
 
   const discountAmountRupees = Number(payload.discount_amount) || 0;
@@ -404,33 +405,30 @@ export async function updateInvoice(
     return { error: "At least one line item is required." };
   }
 
-  // Derive isInterstate server-side from client vs company state codes
+  // Derive the tax type server-side from the place of supply (defaults to the client's state)
   let isInterstate = false;
   let supplierGstin: string | null = null;
+  let placeOfSupplyValue: string | null = payload.place_of_supply || null;
   if (isGstInvoice) {
-    // Fetch the client_id stored on the invoice (can't change client on edit)
+    // The client can't change on edit: use the one stored on the invoice
     const { data: inv } = await supabase
       .from("invoices")
       .select("client_id")
       .eq("id", id)
       .single();
-    if (inv?.client_id) {
-      const { data: cl } = await supabase
-        .from("clients")
-        .select("state_code")
-        .eq("id", inv.client_id)
-        .single();
-      if (!cl?.state_code) {
-        return { error: "Client's state is required for GST invoices. Please edit the client and add their state." };
-      }
-      const { data: company } = await supabase
-        .from("companies")
-        .select("gstin, state_code")
-        .eq("id", profile.company_id)
-        .single();
-      supplierGstin = company?.gstin ?? null;
-      isInterstate = !!(company?.state_code && cl.state_code !== company.state_code);
-    }
+    const { data: cl } = inv?.client_id
+      ? await supabase.from("clients").select("state_code").eq("id", inv.client_id).single()
+      : { data: null };
+    const { data: company } = await supabase
+      .from("companies")
+      .select("gstin, state_code")
+      .eq("id", profile.company_id)
+      .single();
+    const supply = decideSupply({ supplierStateCode: company?.state_code, clientStateCode: cl?.state_code, placeOfSupply: payload.place_of_supply });
+    if (!supply.ok) return { error: supply.error };
+    supplierGstin = company?.gstin ?? null;
+    isInterstate = supply.isInterstate;
+    placeOfSupplyValue = supply.place;
   }
 
   const discountAmountRupees = Number(payload.discount_amount) || 0;
@@ -446,7 +444,7 @@ export async function updateInvoice(
     invoice_type: payload.invoice_type || "standard",
     is_gst_invoice: isGstInvoice,
     supplier_gstin: supplierGstin,
-    place_of_supply: payload.place_of_supply || null,
+    place_of_supply: placeOfSupplyValue,
     is_interstate: isInterstate,
     subtotal_paise: totals.subtotalPaise,
     discount_amount_paise: totals.discountAmountPaise,
@@ -607,6 +605,10 @@ export async function cancelInvoice(
     return { error: "Invoice not found." };
   }
 
+  if (!reason || reason.trim().length < 3) {
+    return { error: "A reason is required to cancel an invoice." };
+  }
+
   if (invoice.status === "cancelled") {
     return { error: "Invoice is already cancelled." };
   }
@@ -624,7 +626,7 @@ export async function cancelInvoice(
     .update({
       status: "cancelled",
       cancelled_at: new Date().toISOString(),
-      cancellation_reason: reason || null,
+      cancellation_reason: reason.trim(),
     })
     .eq("id", id)
     .eq("company_id", profile.company_id);
@@ -786,7 +788,7 @@ export async function deleteInvoice(
 
   const { data: invoice } = await admin
     .from("invoices")
-    .select("id, status")
+    .select("id, status, invoice_number, issued_at")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .eq("is_deleted", false)
@@ -794,9 +796,9 @@ export async function deleteInvoice(
 
   if (!invoice) return { error: "Invoice not found." };
 
-  const PROTECTED_STATUSES = ["issued", "overdue", "partially_paid", "paid"];
-  if (PROTECTED_STATUSES.includes(invoice.status)) {
-    return { error: "Issued and paid invoices cannot be deleted. Cancel the invoice first, then move it to trash." };
+  // Once an invoice has a number it is a billing record: it can be cancelled (with a reason) but never trashed.
+  if (invoice.status !== "draft" || invoice.invoice_number || invoice.issued_at) {
+    return { error: "Issued, paid or cancelled invoices cannot be deleted. Cancel the invoice with a reason instead." };
   }
 
   const { error } = await admin
@@ -845,14 +847,18 @@ export async function permanentlyDeleteInvoice(
 
   const { data: invoice } = await admin
     .from("invoices")
-    .select("amount_paid_paise")
+    .select("amount_paid_paise, status, invoice_number, issued_at")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
 
   if (!invoice) return { error: "Invoice not found." };
   if ((invoice.amount_paid_paise ?? 0) > 0) {
-    return { error: "Cannot permanently delete an invoice with recorded payments. Reverse payments first." };
+    return { error: "Cannot permanently delete an invoice with recorded payments." };
+  }
+  // A numbered invoice must stay on record so numbers stay unique and sequential.
+  if (invoice.invoice_number || invoice.issued_at || invoice.status !== "draft") {
+    return { error: "Only drafts that were never issued can be permanently deleted. Restore this invoice and cancel it with a reason instead." };
   }
 
   const { error } = await admin

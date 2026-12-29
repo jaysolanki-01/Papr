@@ -61,7 +61,7 @@ async function fetchDashboardStats(companyId: string): Promise<DashboardStats> {
     paymentsResult,
     overdueResult,
   ] = await Promise.all([
-    admin.from("clients").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("is_archived", false),
+    admin.from("clients").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("is_archived", false).eq("is_deleted", false), // trashed clients are not counted
     admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("is_deleted", false),
     admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending_approval").eq("is_deleted", false),
     admin.from("proposals").select("*", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "accepted").eq("is_deleted", false),

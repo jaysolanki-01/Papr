@@ -251,7 +251,7 @@ export default function SignupPage() {
           <Link href="/login" className="font-medium text-primary hover:underline">Sign in</Link>
         </p>
 
-        <p className="text-center text-xs text-muted-foreground/50">by Sarvopaya</p>
+        <p className="text-center text-xs text-muted-foreground/50">Papr by Sarvopaya</p>
       </div>
     </div>
   );

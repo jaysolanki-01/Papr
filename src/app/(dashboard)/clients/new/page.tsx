@@ -8,9 +8,9 @@ export default async function NewClientPage() {
   await requirePermission("clients:create");
 
   async function handleCreate(
-    _state: { error?: string },
+    _state: { error?: string; duplicates?: import("@/lib/duplicate-clients").DuplicateMatch[] },
     formData: FormData
-  ): Promise<{ error?: string }> {
+  ): Promise<{ error?: string; duplicates?: import("@/lib/duplicate-clients").DuplicateMatch[] }> {
     "use server";
     return createClientAction(formData);
   }

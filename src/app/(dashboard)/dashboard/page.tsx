@@ -127,7 +127,7 @@ function StatCard({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="min-w-0 break-words text-base font-bold tabular-nums leading-tight sm:text-xl lg:text-2xl">{value}</div>
         {description && (
           <p className="text-xs text-muted-foreground">{description}</p>
         )}
@@ -160,7 +160,7 @@ export default async function DashboardPage() {
             Welcome back, {profile.full_name}.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {hasPermission(role, "clients:create") && (
             <Button variant="outline" size="sm" render={<Link href="/clients/new" />}>
               <Plus className="mr-1 h-4 w-4" />
@@ -171,6 +171,12 @@ export default async function DashboardPage() {
             <Button size="sm" render={<Link href="/proposals/new" />}>
               <Plus className="mr-1 h-4 w-4" />
               Proposal
+            </Button>
+          )}
+          {hasPermission(role, "invoices:create") && (
+            <Button size="sm" render={<Link href="/invoices/new" />}>
+              <Plus className="mr-1 h-4 w-4" />
+              Invoice
             </Button>
           )}
         </div>

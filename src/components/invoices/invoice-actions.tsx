@@ -81,7 +81,7 @@ export function InvoiceActions({
                 <Textarea
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="Reason for cancellation..."
+                  placeholder="Reason for cancellation (required)..."
                   rows={3}
                 />
                 <div className="flex justify-end gap-2">
@@ -98,7 +98,7 @@ export function InvoiceActions({
                         cancelInvoice(invoiceId, cancelReason)
                       )
                     }
-                    disabled={pending}
+                    disabled={pending || cancelReason.trim().length < 3}
                   >
                     Cancel Invoice
                   </Button>
@@ -107,7 +107,7 @@ export function InvoiceActions({
             </Dialog>
           )}
 
-        {isOwner && ["draft", "cancelled"].includes(status) && (
+        {isOwner && status === "draft" && (
           <Dialog>
             <DialogTrigger
               render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}

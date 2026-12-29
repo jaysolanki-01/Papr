@@ -1,6 +1,7 @@
 "use client";
 
-import { useTransition, useState } from "react";
+import { useEffect, useTransition, useState } from "react";
+import { financialYear, lastMonth, thisMonth, type DateRange } from "@/lib/date-ranges";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,35 +188,44 @@ ${report.payments.byMethod.map((m) => `<tr><td>${m.method.replace(/_/g, " ")}</t
   if (win) { win.document.write(html); win.document.close(); }
 }
 
-function getDefaultDateRange(): { from: string; to: string } {
-  const now = new Date();
-  const month = now.getMonth() + 1;
-  const year = now.getFullYear();
-  const fyStart = month >= 4 ? year : year - 1;
-  return {
-    from: `${fyStart}-04-01`,
-    to: now.toISOString().slice(0, 10),
-  };
-}
-
 export function FinancialReportView() {
-  const defaults = getDefaultDateRange();
-  const [fromDate, setFromDate] = useState(defaults.from);
-  const [toDate, setToDate] = useState(defaults.to);
+  // Opens on the current month; the other ranges are one click away.
+  const [fromDate, setFromDate] = useState(() => thisMonth(new Date()).from);
+  const [toDate, setToDate] = useState(() => thisMonth(new Date()).to);
+  const [active, setActive] = useState<"month" | "last" | "fy" | "custom">("month");
   const [report, setReport] = useState<FinancialReport | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  function handleGenerate() {
+  function run(from: string, to: string) {
     startTransition(async () => {
       try {
-        const data = await getFinancialReport(fromDate, toDate);
+        const data = await getFinancialReport(from, to);
         setReport(data);
         setError("");
       } catch {
         setError("Failed to generate report. You may not have permission.");
       }
     });
+  }
+
+  function choose(kind: "month" | "last" | "fy", range: DateRange) {
+    setActive(kind);
+    setFromDate(range.from);
+    setToDate(range.to);
+    run(range.from, range.to);
+  }
+
+  // Load this month's report as soon as the page opens
+  useEffect(() => {
+    const r = thisMonth(new Date());
+    run(r.from, r.to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleGenerate() {
+    setActive("custom");
+    run(fromDate, toDate);
   }
 
   return (
@@ -226,6 +236,11 @@ export function FinancialReportView() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Quick date ranges">
+              <Button size="sm" variant={active === "month" ? "default" : "outline"} onClick={() => choose("month", thisMonth(new Date()))} disabled={pending}>This month</Button>
+              <Button size="sm" variant={active === "last" ? "default" : "outline"} onClick={() => choose("last", lastMonth(new Date()))} disabled={pending}>Last month</Button>
+              <Button size="sm" variant={active === "fy" ? "default" : "outline"} onClick={() => choose("fy", financialYear(new Date()))} disabled={pending}>Financial year (Apr–Mar)</Button>
+            </div>
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1 space-y-1.5">
                 <Label htmlFor="from_date" className="text-xs">From</Label>
@@ -233,7 +248,7 @@ export function FinancialReportView() {
                   id="from_date"
                   type="date"
                   value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
+                  onChange={(e) => { setFromDate(e.target.value); setActive("custom"); }}
                   className="w-full min-w-0 text-sm"
                 />
               </div>
@@ -244,7 +259,7 @@ export function FinancialReportView() {
                   id="to_date"
                   type="date"
                   value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
+                  onChange={(e) => { setToDate(e.target.value); setActive("custom"); }}
                   className="w-full min-w-0 text-sm"
                 />
               </div>

@@ -10,6 +10,8 @@ import {
 } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Client, UserRole } from "@/types";
+import { gstinProblem } from "@/lib/gstin";
+import { findDuplicateClients, type DuplicateMatch } from "@/lib/duplicate-clients";
 
 async function fetchClientsList(companyId: string): Promise<Client[]> {
   "use cache";
@@ -49,7 +51,7 @@ export async function getClient(id: string): Promise<Client> {
   return data as Client;
 }
 
-const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+type ClientActionResult = { error?: string; duplicates?: DuplicateMatch[] };
 
 async function validateGstin(
   gstinInput: string | null,
@@ -57,23 +59,41 @@ async function validateGstin(
   supabase: ReturnType<typeof createAdminClient>
 ): Promise<string | null> {
   if (!gstinInput) return null;
-  if (!GSTIN_REGEX.test(gstinInput)) {
-    return "Invalid GSTIN format. It should look like 29ABCDE1234F1Z5 (15 characters).";
-  }
-  const { data: company } = await supabase
-    .from("companies")
-    .select("gstin")
-    .eq("id", companyId)
-    .single();
-  if (company?.gstin && company.gstin === gstinInput) {
-    return "Client GSTIN cannot be the same as your company's GSTIN.";
-  }
-  return null;
+  const { data: company } = await supabase.from("companies").select("gstin").eq("id", companyId).single();
+  return gstinProblem(gstinInput, company?.gstin);
+}
+
+/** Warn (not block) when another live client shares a phone, email or GSTIN. Saving anyway sends confirm_duplicate=1. */
+async function duplicateCheck(
+  supabase: ReturnType<typeof createAdminClient>,
+  companyId: string,
+  formData: FormData,
+  excludeId?: string
+): Promise<ClientActionResult | null> {
+  if (formData.get("confirm_duplicate") === "1") return null;
+  const { data: existing } = await supabase
+    .from("clients")
+    .select("id, client_name, email, phone, alternate_phone, gstin")
+    .eq("company_id", companyId)
+    .eq("is_deleted", false);
+  const matches = findDuplicateClients(
+    {
+      id: excludeId,
+      email: (formData.get("email") as string) || null,
+      phone: (formData.get("phone") as string) || null,
+      alternate_phone: (formData.get("alternate_phone") as string) || null,
+      gstin: (formData.get("gstin") as string) || null,
+    },
+    existing ?? []
+  );
+  return matches.length
+    ? { error: "A client with the same phone, email or GSTIN already exists.", duplicates: matches }
+    : null;
 }
 
 export async function createClientAction(
   formData: FormData
-): Promise<{ error?: string }> {
+): Promise<ClientActionResult> {
   const profile = await requirePermission("clients:create");
   const supabase = createAdminClient();
 
@@ -85,6 +105,9 @@ export async function createClientAction(
   const gstinInput = (formData.get("gstin") as string)?.trim().toUpperCase() || null;
   const gstinError = await validateGstin(gstinInput, profile.company_id, supabase);
   if (gstinError) return { error: gstinError };
+
+  const dup = await duplicateCheck(supabase, profile.company_id, formData);
+  if (dup) return dup;
 
   const { error } = await supabase.from("clients").insert({
     company_id: profile.company_id,
@@ -124,7 +147,7 @@ export async function createClientAction(
 export async function updateClientAction(
   id: string,
   formData: FormData
-): Promise<{ error?: string }> {
+): Promise<ClientActionResult> {
   const profile = await requirePermission("clients:edit");
   const supabase = createAdminClient();
 
@@ -136,6 +159,9 @@ export async function updateClientAction(
   const gstinInput = (formData.get("gstin") as string)?.trim().toUpperCase() || null;
   const gstinError = await validateGstin(gstinInput, profile.company_id, supabase);
   if (gstinError) return { error: gstinError };
+
+  const dup = await duplicateCheck(supabase, profile.company_id, formData, id);
+  if (dup) return dup;
 
   const { error } = await supabase
     .from("clients")

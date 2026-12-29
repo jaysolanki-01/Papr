@@ -303,6 +303,12 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
                 <Text style={[s.fieldVal, s.bold]}>{invoice.client_gstin_snapshot}</Text>
               </View>
             ) : null}
+            {invoice.is_gst_invoice && invoice.place_of_supply ? (
+              <View style={{ marginTop: 4 }}>
+                <Text style={s.fieldLabel}>Place of supply</Text>
+                <Text style={s.fieldVal}>{invoice.place_of_supply} ({invoice.is_interstate ? "IGST" : "CGST + SGST"})</Text>
+              </View>
+            ) : null}
             {clientPhone ? (
               <View style={[s.iconRow, { marginTop: 3 }]}>
                 <IconPhone /><Text style={s.companyLine}>{clientPhone}</Text>
@@ -360,6 +366,11 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
                     ) : (
                       <Text style={{ fontSize: 8.5 }}>{item.description}</Text>
                     )}
+                    {Number(item.discount_amount_paise) > 0 ? (
+                      <Text style={{ fontSize: 7, color: MUTED, marginTop: 1, marginLeft: isSubItem ? 12 : 0 }}>
+                        Discount {Number(item.discount_percent)}%: -{fmtCurrency(item.discount_amount_paise)}
+                      </Text>
+                    ) : null}
                     {item.unit && item.unit !== "unit" ? (
                       <Text style={{ fontSize: 7, color: MUTED, marginTop: 1, marginLeft: isSubItem ? 12 : 0 }}>Unit: {item.unit}</Text>
                     ) : null}
@@ -527,7 +538,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
 
         {/* FOOTER */}
         <View style={s.footer}>
-          <Text style={s.footerText}>by Sarvopaya</Text>
+          <Text style={s.footerText}>Created with Papr</Text>
           <Text style={[s.footerText, { textAlign: "center" }]}>
             {company.name}
             {company.cin ? ` | CIN: ${company.cin}` : ""}

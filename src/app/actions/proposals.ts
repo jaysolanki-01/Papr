@@ -18,6 +18,14 @@ import {
   calculateLineItemTotal,
 } from "@/lib/calculations/money";
 import type { Proposal, ProposalItem, UserRole } from "@/types";
+import { decideSupply } from "@/lib/gst";
+import { canDo, proposalContentProblem, IMPORT_STATUSES } from "@/lib/workflow/proposal-status";
+
+/** Server-side check that a saved proposal still has line items and a real total. */
+async function contentProblem(supabase: ReturnType<typeof createAdminClient>, proposalId: string, totalPaise: number) {
+  const { data: items } = await supabase.from("proposal_items").select("is_optional").eq("proposal_id", proposalId);
+  return proposalContentProblem(items ?? [], totalPaise);
+}
 
 export interface ProposalWithClient extends Omit<Proposal, "client"> {
   client: {
@@ -505,7 +513,7 @@ export async function submitProposal(
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status, company_id, project_title")
+    .select("status, company_id, project_title, total_paise")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -514,9 +522,12 @@ export async function submitProposal(
     return { error: "Proposal not found." };
   }
 
-  if (proposal.status !== "draft" && proposal.status !== "changes_requested") {
+  if (!canDo("submit", proposal.status)) {
     return { error: "Only draft or changes-requested proposals can be submitted." };
   }
+
+  const problem = await contentProblem(supabase, id, Number(proposal.total_paise));
+  if (problem) return { error: problem };
 
   const { error } = await supabase
     .from("proposals")
@@ -562,7 +573,7 @@ export async function approveProposal(
 
   const { data: proposal } = await supabase
     .from("proposals")
-    .select("status, company_id, proposal_date, project_title")
+    .select("status, company_id, proposal_date, project_title, total_paise")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .single();
@@ -571,9 +582,12 @@ export async function approveProposal(
     return { error: "Proposal not found." };
   }
 
-  if (proposal.status !== "pending_approval") {
+  if (!canDo("approve", proposal.status)) {
     return { error: "Only proposals that are pending approval can be approved. Submit the proposal for approval first." };
   }
+
+  const approveProblem = await contentProblem(supabase, id, Number(proposal.total_paise));
+  if (approveProblem) return { error: approveProblem };
 
   const { data: numResult } = await supabase.rpc("generate_document_number", {
     p_company_id: profile.company_id,
@@ -635,9 +649,8 @@ export async function markProposalAccepted(
 
   if (!proposal) return { error: "Proposal not found." };
 
-  const acceptableStatuses = ["draft", "pending_approval", "approved", "sent", "changes_requested"];
-  if (!acceptableStatuses.includes(proposal.status)) {
-    return { error: "This proposal cannot be accepted in its current status." };
+  if (!canDo("accept", proposal.status)) {
+    return { error: "Only a proposal that has been sent to the client can be marked as accepted." };
   }
 
   const { error } = await supabase
@@ -854,12 +867,15 @@ export async function convertProposalToInvoice(
     .eq("id", profile.company_id)
     .single();
 
-  const isInterstate = !!(
-    client.state_code &&
-    company?.state_code &&
-    client.state_code !== company.state_code
-  );
   const isGstInvoice = !!(company?.gstin);
+  let isInterstate = false;
+  let placeOfSupply: string | null = null;
+  if (isGstInvoice) {
+    const supply = decideSupply({ supplierStateCode: company?.state_code, clientStateCode: client.state_code });
+    if (!supply.ok) return { error: supply.error };
+    isInterstate = supply.isInterstate;
+    placeOfSupply = supply.place;
+  }
 
   const clientAddress = [client.billing_address, client.city, client.state, client.pincode]
     .filter(Boolean)
@@ -914,7 +930,10 @@ export async function convertProposalToInvoice(
     };
   });
 
-  const grandTotalPaise = subtotalPaise + totalTaxPaise;
+  // Carry the proposal-level discount across so the invoice total matches the proposal (same model: taken off before tax is added back).
+  const discountPaise = Math.min(Number(proposal.discount_amount_paise ?? 0), subtotalPaise);
+  const taxableAfterDiscountPaise = subtotalPaise - discountPaise;
+  const grandTotalPaise = taxableAfterDiscountPaise + totalTaxPaise;
 
   const { data: invoice, error: invoiceError } = await supabase
     .from("invoices")
@@ -929,11 +948,11 @@ export async function convertProposalToInvoice(
       client_address_snapshot: clientAddress || null,
       client_gstin_snapshot: client.gstin || null,
       supplier_gstin: company?.gstin || null,
-      place_of_supply: client.state || null,
+      place_of_supply: placeOfSupply,
       is_interstate: isInterstate,
       subtotal_paise: subtotalPaise,
-      discount_amount_paise: 0,
-      taxable_amount_paise: subtotalPaise,
+      discount_amount_paise: discountPaise,
+      taxable_amount_paise: taxableAfterDiscountPaise,
       cgst_amount_paise: cgstPaise,
       sgst_amount_paise: sgstPaise,
       igst_amount_paise: igstPaise,
@@ -1004,6 +1023,11 @@ export async function sendProposalByEmail(
   if (!proposalRes.data) return { success: false, error: "Proposal not found." };
 
   const proposal = proposalRes.data;
+  if (!canDo("send", proposal.status)) {
+    return { success: false, error: "Only approved proposals can be sent. Submit it for approval and approve it first." };
+  }
+  const sendProblem = await contentProblem(supabase, proposalId, Number(proposal.total_paise));
+  if (sendProblem) return { success: false, error: sendProblem };
   const rawClient = Array.isArray(proposal.client) ? proposal.client[0] : proposal.client;
   if (!rawClient?.email) {
     return { success: false, error: "Client has no email address on file." };
@@ -1075,7 +1099,7 @@ export async function sendProposalByEmail(
       .from("proposals")
       .update({ status: "sent", sent_by: profile.id, sent_at: new Date().toISOString() })
       .eq("id", proposalId)
-      .in("status", ["draft", "pending_approval", "approved", "changes_requested"]);
+      .eq("status", "approved");
 
     revalidatePath(`/proposals/${proposalId}`);
     return { success: true };
@@ -1201,6 +1225,11 @@ export async function importProposal(input: {
 
   if (!input.project_title?.trim()) return { error: "Project title is required." };
   if (!input.proposal_date) return { error: "Proposal date is required." };
+  if (!(input.total_rupees > 0)) return { error: "The total must be above ₹0." };
+  const importStatus = input.status || "accepted";
+  if (!(IMPORT_STATUSES as readonly string[]).includes(importStatus)) {
+    return { error: "Imported proposals can only be recorded as Sent or Accepted." };
+  }
 
   let clientId = input.client_id;
 
@@ -1253,7 +1282,7 @@ export async function importProposal(input: {
       client_id: clientId,
       project_title: input.project_title.trim(),
       proposal_date: input.proposal_date,
-      status: input.status || "accepted",
+      status: importStatus,
       proposal_number: proposalNumber,
       additional_notes: input.notes?.trim() || null,
       subtotal_paise: totalPaise,

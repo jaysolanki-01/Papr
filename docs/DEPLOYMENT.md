@@ -1,4 +1,4 @@
-# Deployment Guide — Sarvopaya Business Management System
+# Deployment Guide — Papr
 
 ## Prerequisites
 

@@ -9,13 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { INDIAN_STATES } from "@/lib/utils/constants";
 import type { Client } from "@/types";
+import type { DuplicateMatch } from "@/lib/duplicate-clients";
 
 interface ClientFormProps {
   client?: Client;
   action: (
-    state: { error?: string },
+    state: { error?: string; duplicates?: DuplicateMatch[] },
     formData: FormData
-  ) => Promise<{ error?: string }>;
+  ) => Promise<{ error?: string; duplicates?: DuplicateMatch[] }>;
   cancelHref: string;
 }
 
@@ -34,9 +35,28 @@ export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
 
   return (
     <form action={formAction} className="space-y-6">
-      {state.error && (
+      {state.error && !state.duplicates?.length && (
         <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {state.error}
+        </div>
+      )}
+      {state.duplicates && state.duplicates.length > 0 && (
+        <div role="alert" className="space-y-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
+          <p className="font-medium">Possible duplicate client</p>
+          <ul className="list-disc pl-5">
+            {state.duplicates.map((d) => (
+              <li key={d.id}>
+                <Link href={`/clients/${d.id}`} className="underline" target="_blank">{d.client_name}</Link>
+                {" "}has the same {d.reasons.join(" and ")}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" name="confirm_duplicate" value="1" size="sm" variant="outline" disabled={isPending}>
+              Save anyway
+            </Button>
+            <span className="self-center text-xs text-muted-foreground">or change the details above and save again</span>
+          </div>
         </div>
       )}
 

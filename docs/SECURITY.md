@@ -1,4 +1,4 @@
-# Sarvopaya Business Management System — Security Design
+# Papr — Security Design
 
 ## 1. Authentication
 

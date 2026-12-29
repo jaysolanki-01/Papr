@@ -1,4 +1,4 @@
-# Sarvopaya Business Management System — Project Status
+# Papr — Project Status
 
 ## Current Phase: Phase 10 — Testing and Deployment (Complete)
 
@@ -305,5 +305,5 @@
 
 ## All Phases Complete
 
-The Sarvopaya Business Management System is feature-complete across all 10 phases.
+The Papr is feature-complete across all 10 phases.
 To deploy, follow the instructions in `docs/DEPLOYMENT.md`.

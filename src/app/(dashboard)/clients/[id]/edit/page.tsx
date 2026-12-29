@@ -15,9 +15,9 @@ export default async function EditClientPage({
   const client = await getClient(id);
 
   async function handleUpdate(
-    _state: { error?: string },
+    _state: { error?: string; duplicates?: import("@/lib/duplicate-clients").DuplicateMatch[] },
     formData: FormData
-  ): Promise<{ error?: string }> {
+  ): Promise<{ error?: string; duplicates?: import("@/lib/duplicate-clients").DuplicateMatch[] }> {
     "use server";
     return updateClientAction(id, formData);
   }
