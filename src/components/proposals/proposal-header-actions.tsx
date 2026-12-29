@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Download, Pencil, Mail, MessageCircle, CheckCircle2, Eye } from "lucide-react";
+import { Copy, Download, Pencil, Mail, MessageCircle, CheckCircle2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,11 +12,13 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
-import { sendProposalByEmail, markProposalAccepted } from "@/app/actions/proposals";
+import { useRouter } from "next/navigation";
+import { sendProposalByEmail, markProposalAccepted, duplicateProposal } from "@/app/actions/proposals";
 
 interface ProposalHeaderActionsProps {
   proposalId: string;
   canEdit: boolean;
+  canDuplicate?: boolean;
   proposalStatus: string;
   clientEmail?: string | null;
   clientPhone?: string | null;
@@ -30,6 +32,7 @@ const ACCEPTABLE_STATUSES = ["draft", "pending_approval", "approved", "sent", "c
 export function ProposalHeaderActions({
   proposalId,
   canEdit,
+  canDuplicate = false,
   proposalStatus,
   clientEmail,
   clientPhone,
@@ -37,7 +40,16 @@ export function ProposalHeaderActions({
   proposalNumber,
   companyName = "",
 }: ProposalHeaderActionsProps) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [dupError, setDupError] = useState("");
+  function handleDuplicate() {
+    startTransition(async () => {
+      const r = await duplicateProposal(proposalId);
+      if (r.error) setDupError(r.error);
+      else if (r.id) router.push(`/proposals/${r.id}/edit`);
+    });
+  }
   const [emailStatus, setEmailStatus] = useState<"idle" | "sent" | "error">("idle");
   const [emailError, setEmailError] = useState("");
   const [acceptStatus, setAcceptStatus] = useState<"idle" | "done" | "error">("idle");
@@ -180,6 +192,12 @@ export function ProposalHeaderActions({
         Download
       </a>
 
+      {canDuplicate && (
+        <button type="button" onClick={handleDuplicate} disabled={pending} className={pillBtn} title={dupError || "Copy this proposal as a new draft"}>
+          <Copy className="h-4 w-4" />
+          {dupError ? "Could not duplicate" : "Duplicate"}
+        </button>
+      )}
       {canEdit && (
         <Link href={`/proposals/${proposalId}/edit`} className={pillBtn}>
           <Pencil className="h-4 w-4" />

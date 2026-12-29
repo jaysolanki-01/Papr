@@ -336,7 +336,12 @@ export async function createProposal(
     };
   });
 
-  await supabase.from("proposal_items").insert(itemRows);
+  const { error: itemsError } = await supabase.from("proposal_items").insert(itemRows);
+  if (itemsError) {
+    // Never leave a proposal with a total and no line items behind
+    await supabase.from("proposals").delete().eq("id", proposal.id);
+    return { error: "Could not save the line items, so nothing was created. Please check them and try again." };
+  }
 
   // Generate proposal number immediately on creation
   const { data: numResult } = await supabase.rpc("generate_document_number", {
@@ -355,6 +360,95 @@ export async function createProposal(
   updateTag(`proposals:${profile.company_id}`);
   updateTag(`dashboard:${profile.company_id}`);
   return { id: proposal.id };
+}
+
+/** Creates a new draft that copies a proposal's content and line items. Nothing about approval, sending or signing is copied. */
+export async function duplicateProposal(id: string): Promise<{ error?: string; id?: string }> {
+  const profile = await requirePermission("proposals:create");
+  const supabase = createAdminClient();
+
+  const { data: src } = await supabase
+    .from("proposals")
+    .select("*")
+    .eq("id", id)
+    .eq("company_id", profile.company_id)
+    .single();
+  if (!src) return { error: "Proposal not found." };
+
+  const { data: srcItems } = await supabase.from("proposal_items").select("*").eq("proposal_id", id).order("sort_order");
+  if (!srcItems?.length) return { error: "This proposal has no line items to copy." };
+
+  const today = new Date().toISOString().split("T")[0];
+  const { data: copy, error } = await supabase
+    .from("proposals")
+    .insert({
+      company_id: profile.company_id,
+      client_id: src.client_id,
+      project_title: `${src.project_title} (copy)`.slice(0, 200),
+      project_description: src.project_description,
+      proposal_date: today,
+      expiry_date: null,
+      proposed_solution: src.proposed_solution,
+      scope_of_work: src.scope_of_work,
+      deliverables: src.deliverables,
+      timeline: src.timeline,
+      pricing_scope_info: src.pricing_scope_info,
+      payment_terms: src.payment_terms,
+      assumptions: src.assumptions,
+      proposed_schedule: src.proposed_schedule,
+      conclusion: src.conclusion,
+      terms_and_conditions: src.terms_and_conditions,
+      additional_notes: src.additional_notes,
+      discount_type: src.discount_type,
+      discount_value: src.discount_value,
+      subtotal_paise: src.subtotal_paise,
+      discount_amount_paise: src.discount_amount_paise,
+      tax_amount_paise: src.tax_amount_paise,
+      total_paise: src.total_paise,
+      status: "draft",
+      created_by: profile.id,
+    })
+    .select("id")
+    .single();
+  if (error || !copy) return { error: "Failed to duplicate the proposal." };
+
+  const rows = srcItems.map((it) => ({
+    proposal_id: copy.id,
+    sort_order: it.sort_order,
+    service_id: it.service_id,
+    service_name: it.service_name,
+    description: it.description,
+    quantity: it.quantity,
+    unit: it.unit,
+    rate_paise: it.rate_paise,
+    discount_percent: it.discount_percent,
+    discount_amount_paise: it.discount_amount_paise,
+    taxable_amount_paise: it.taxable_amount_paise,
+    tax_percent: it.tax_percent,
+    tax_amount_paise: it.tax_amount_paise,
+    total_paise: it.total_paise,
+    is_optional: it.is_optional,
+    phase: it.phase,
+    hsn_sac: it.hsn_sac,
+  }));
+  const { error: itemsError } = await supabase.from("proposal_items").insert(rows);
+  if (itemsError) {
+    // Never leave a copy with a total and no items behind
+    await supabase.from("proposals").delete().eq("id", copy.id);
+    return { error: "Failed to copy the line items. Nothing was created." };
+  }
+
+  const { data: num } = await supabase.rpc("generate_document_number", {
+    p_company_id: profile.company_id,
+    p_document_type: "proposal",
+    p_date: today,
+  });
+  if (num) await supabase.from("proposals").update({ proposal_number: num as string }).eq("id", copy.id);
+
+  revalidatePath("/proposals");
+  updateTag(`proposals:${profile.company_id}`);
+  updateTag(`dashboard:${profile.company_id}`);
+  return { id: copy.id };
 }
 
 export async function updateProposal(
@@ -467,6 +561,8 @@ export async function updateProposal(
     return { error: "Failed to update proposal." };
   }
 
+  // Keep the old items so they can be put back if saving the new ones fails (no transaction available here)
+  const { data: oldItems } = await supabase.from("proposal_items").select("*").eq("proposal_id", id);
   await supabase
     .from("proposal_items")
     .delete()
@@ -495,7 +591,13 @@ export async function updateProposal(
     };
   });
 
-  await supabase.from("proposal_items").insert(itemRows);
+  const { error: itemsError } = await supabase.from("proposal_items").insert(itemRows);
+  if (itemsError) {
+    if (oldItems?.length) {
+      await supabase.from("proposal_items").insert(oldItems.map(({ id: _id, created_at: _c, ...rest }) => rest));
+    }
+    return { error: "Could not save the line items. Your previous items were kept." };
+  }
 
   revalidatePath("/proposals");
   revalidatePath(`/proposals/${id}`);

@@ -119,6 +119,7 @@ export default async function ProposalDetailsPage({
         {!proposal.is_deleted && <ProposalHeaderActions
           proposalId={id}
           canEdit={canEdit}
+          canDuplicate={hasPermission(role, "proposals:create")}
           proposalStatus={proposal.status}
           clientEmail={clientEmail}
           clientPhone={clientPhone}

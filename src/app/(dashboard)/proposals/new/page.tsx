@@ -3,14 +3,21 @@ import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
 import { getClients } from "@/app/actions/clients";
 import { getServices } from "@/app/actions/services";
+import { getProposalDefaults, listProposalTemplates } from "@/app/actions/proposal-templates";
+import { hasPermission } from "@/lib/permissions/roles";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
+import type { UserRole } from "@/types";
 import { ProposalForm } from "@/components/proposals/proposal-form";
 
 export default async function NewProposalPage() {
   await requirePermission("proposals:create");
 
-  const [clients, services] = await Promise.all([
+  const [clients, services, templates, defaults, profile] = await Promise.all([
     getClients(),
     getServices(),
+    listProposalTemplates(),
+    getProposalDefaults(),
+    getAuthenticatedProfile(),
   ]);
 
   return (
@@ -31,7 +38,13 @@ export default async function NewProposalPage() {
           </p>
         </div>
       </div>
-      <ProposalForm clients={clients} services={services} />
+      <ProposalForm
+        clients={clients}
+        services={services}
+        templates={templates}
+        defaults={defaults}
+        canSaveDefaults={hasPermission(profile.role as UserRole, "settings:documents")}
+      />
     </div>
   );
 }
