@@ -254,11 +254,20 @@ export async function createProposal(
     return { error: "Terms & Conditions is required." };
   }
 
+  const nonOptionalItems = (parsed.items ?? []).filter((i: LineItemInput) => !i.is_optional);
+  if (nonOptionalItems.length === 0) {
+    return { error: "At least one non-optional line item is required." };
+  }
+
   const totals = recalculateProposalTotals(
     parsed.items,
     parsed.discount_type || null,
     parsed.discount_value || 0
   );
+
+  if (totals.totalPaise === 0) {
+    return { error: "Proposal total cannot be ₹0. Add a rate to at least one line item." };
+  }
 
   const { data: proposal, error } = await supabase
     .from("proposals")
@@ -401,11 +410,20 @@ export async function updateProposal(
   if (!parsed.conclusion?.trim()) return { error: "Conclusion is required." };
   if (!parsed.terms_and_conditions?.trim()) return { error: "Terms & Conditions is required." };
 
+  const nonOptionalItemsU = (parsed.items ?? []).filter((i: LineItemInput) => !i.is_optional);
+  if (nonOptionalItemsU.length === 0) {
+    return { error: "At least one non-optional line item is required." };
+  }
+
   const totals = recalculateProposalTotals(
     parsed.items,
     parsed.discount_type || null,
     parsed.discount_value || 0
   );
+
+  if (totals.totalPaise === 0) {
+    return { error: "Proposal total cannot be ₹0. Add a rate to at least one line item." };
+  }
 
   const { error } = await supabase
     .from("proposals")

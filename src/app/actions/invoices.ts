@@ -227,7 +227,6 @@ export async function createInvoice(formJson: string): Promise<{
 
   const clientId: string = payload.client_id;
   const items: InvoiceLineItemInput[] = payload.items;
-  const isInterstate: boolean = payload.is_interstate ?? false;
   const isGstInvoice: boolean = payload.is_gst_invoice ?? false;
 
   if (!clientId || !items || items.length === 0) {
@@ -236,7 +235,7 @@ export async function createInvoice(formJson: string): Promise<{
 
   const { data: client } = await supabase
     .from("clients")
-    .select("client_name, billing_address, city, state, pincode, gstin")
+    .select("client_name, billing_address, city, state, state_code, pincode, gstin")
     .eq("id", clientId)
     .eq("company_id", profile.company_id)
     .single();
@@ -254,15 +253,21 @@ export async function createInvoice(formJson: string): Promise<{
     .filter(Boolean)
     .join(", ");
 
+  // Derive isInterstate server-side — never trust the client-sent flag
+  let isInterstate = false;
   let supplierGstin: string | null = null;
   let placeOfSupply: string | null = payload.place_of_supply || null;
   if (isGstInvoice) {
+    if (!client.state_code) {
+      return { error: "Client's state is required for GST invoices. Please edit the client and add their state before creating this invoice." };
+    }
     const { data: company } = await supabase
       .from("companies")
-      .select("gstin")
+      .select("gstin, state_code")
       .eq("id", profile.company_id)
       .single();
     supplierGstin = company?.gstin ?? null;
+    isInterstate = !!(company?.state_code && client.state_code !== company.state_code);
   }
 
   const discountAmountRupees = Number(payload.discount_amount) || 0;
@@ -393,21 +398,39 @@ export async function updateInvoice(
 
   const payload = JSON.parse(formJson);
   const items: InvoiceLineItemInput[] = payload.items;
-  const isInterstate: boolean = payload.is_interstate ?? false;
   const isGstInvoice: boolean = payload.is_gst_invoice ?? false;
 
   if (!items || items.length === 0) {
     return { error: "At least one line item is required." };
   }
 
+  // Derive isInterstate server-side from client vs company state codes
+  let isInterstate = false;
   let supplierGstin: string | null = null;
   if (isGstInvoice) {
-    const { data: company } = await supabase
-      .from("companies")
-      .select("gstin")
-      .eq("id", profile.company_id)
+    // Fetch the client_id stored on the invoice (can't change client on edit)
+    const { data: inv } = await supabase
+      .from("invoices")
+      .select("client_id")
+      .eq("id", id)
       .single();
-    supplierGstin = company?.gstin ?? null;
+    if (inv?.client_id) {
+      const { data: cl } = await supabase
+        .from("clients")
+        .select("state_code")
+        .eq("id", inv.client_id)
+        .single();
+      if (!cl?.state_code) {
+        return { error: "Client's state is required for GST invoices. Please edit the client and add their state." };
+      }
+      const { data: company } = await supabase
+        .from("companies")
+        .select("gstin, state_code")
+        .eq("id", profile.company_id)
+        .single();
+      supplierGstin = company?.gstin ?? null;
+      isInterstate = !!(company?.state_code && cl.state_code !== company.state_code);
+    }
   }
 
   const discountAmountRupees = Number(payload.discount_amount) || 0;

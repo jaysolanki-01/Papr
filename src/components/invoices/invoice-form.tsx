@@ -29,6 +29,7 @@ interface InvoiceFormProps {
   existingItems?: InvoiceItem[];
   proposalId?: string;
   proposalClientId?: string;
+  companyStateCode?: string | null;
 }
 
 function emptyItem(): InvoiceLineItemInput {
@@ -70,6 +71,7 @@ export function InvoiceForm({
   existingItems,
   proposalId,
   proposalClientId,
+  companyStateCode,
 }: InvoiceFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -89,12 +91,15 @@ export function InvoiceForm({
   const [isGstInvoice, setIsGstInvoice] = useState(
     invoice?.is_gst_invoice ?? false
   );
-  const [isInterstate, setIsInterstate] = useState(
-    invoice?.is_interstate ?? false
-  );
   const [placeOfSupply, setPlaceOfSupply] = useState(
     invoice?.place_of_supply ?? ""
   );
+
+  // Derive isInterstate from client state vs company state (matches server logic)
+  const selectedClient = clients.find((c) => c.id === clientId) ?? null;
+  const isInterstate = isGstInvoice && !!companyStateCode && !!selectedClient?.state_code
+    ? selectedClient.state_code !== companyStateCode
+    : (invoice?.is_interstate ?? false);
   const [discountAmount, setDiscountAmount] = useState(
     invoice ? String(invoice.discount_amount_paise / 100) : "0"
   );
@@ -340,44 +345,52 @@ export function InvoiceForm({
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center gap-4">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={isGstInvoice}
-                  onChange={(e) => setIsGstInvoice(e.target.checked)}
-                  className="h-4 w-4 rounded border-input"
-                />
-                GST Invoice
-              </label>
-              {isGstInvoice && (
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={isInterstate}
-                    onChange={(e) => setIsInterstate(e.target.checked)}
-                    className="h-4 w-4 rounded border-input"
-                  />
-                  Interstate (IGST)
-                </label>
-              )}
-            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={isGstInvoice}
+                onChange={(e) => {
+                  setIsGstInvoice(e.target.checked);
+                  if (!e.target.checked) setPlaceOfSupply("");
+                }}
+                className="h-4 w-4 rounded border-input"
+              />
+              GST Invoice
+            </label>
             {isGstInvoice && (
-              <div className="max-w-xs space-y-1.5">
-                <Label htmlFor="place_of_supply">Place of Supply</Label>
-                <select
-                  id="place_of_supply"
-                  value={placeOfSupply}
-                  onChange={(e) => setPlaceOfSupply(e.target.value)}
-                  className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
-                >
-                  <option value="">Select state...</option>
-                  {INDIAN_STATES.map((s) => (
-                    <option key={s.code} value={`${s.code}-${s.name}`}>
-                      {s.code} - {s.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
+                {/* Show client state warning */}
+                {clientId && !selectedClient?.state_code && (
+                  <p className="text-xs text-destructive font-medium">
+                    This client has no state on record. Please edit the client and add their state before issuing a GST invoice.
+                  </p>
+                )}
+                {/* Show derived tax type */}
+                {selectedClient?.state_code && (
+                  <p className="text-xs text-muted-foreground">
+                    Tax type:{" "}
+                    <span className="font-medium text-foreground">
+                      {isInterstate ? "IGST (interstate)" : "CGST + SGST (intrastate)"}
+                    </span>
+                    {" "}— based on client state ({selectedClient.state_code}){companyStateCode ? ` vs your state (${companyStateCode})` : ""}
+                  </p>
+                )}
+                <div className="max-w-xs space-y-1.5">
+                  <Label htmlFor="place_of_supply">Place of Supply</Label>
+                  <select
+                    id="place_of_supply"
+                    value={placeOfSupply}
+                    onChange={(e) => setPlaceOfSupply(e.target.value)}
+                    className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30"
+                  >
+                    <option value="">Select state...</option>
+                    {INDIAN_STATES.map((s) => (
+                      <option key={s.code} value={`${s.code}-${s.name}`}>
+                        {s.code} - {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )}
           </div>

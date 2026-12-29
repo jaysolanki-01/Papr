@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth/guard";
 import { getInvoice, getInvoiceItems } from "@/app/actions/invoices";
 import { getClients } from "@/app/actions/clients";
 import { InvoiceForm } from "@/components/invoices/invoice-form";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Invoice } from "@/types";
 
 export default async function EditInvoicePage({
@@ -14,12 +15,14 @@ export default async function EditInvoicePage({
 }) {
   const { id } = await params;
 
-  await requirePermission("invoices:edit_draft");
+  const profile = await requirePermission("invoices:edit_draft");
+  const admin = createAdminClient();
 
-  const [invoice, items, clients] = await Promise.all([
+  const [invoice, items, clients, companyRes] = await Promise.all([
     getInvoice(id),
     getInvoiceItems(id),
     getClients(),
+    admin.from("companies").select("state_code").eq("id", profile.company_id).single(),
   ]);
 
   if (invoice.status !== "draft") {
@@ -48,6 +51,7 @@ export default async function EditInvoicePage({
         invoice={invoice as unknown as Invoice}
         existingItems={items}
         clients={clients}
+        companyStateCode={companyRes.data?.state_code ?? null}
       />
     </div>
   );

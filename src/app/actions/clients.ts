@@ -49,6 +49,28 @@ export async function getClient(id: string): Promise<Client> {
   return data as Client;
 }
 
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+async function validateGstin(
+  gstinInput: string | null,
+  companyId: string,
+  supabase: ReturnType<typeof createAdminClient>
+): Promise<string | null> {
+  if (!gstinInput) return null;
+  if (!GSTIN_REGEX.test(gstinInput)) {
+    return "Invalid GSTIN format. It should look like 29ABCDE1234F1Z5 (15 characters).";
+  }
+  const { data: company } = await supabase
+    .from("companies")
+    .select("gstin")
+    .eq("id", companyId)
+    .single();
+  if (company?.gstin && company.gstin === gstinInput) {
+    return "Client GSTIN cannot be the same as your company's GSTIN.";
+  }
+  return null;
+}
+
 export async function createClientAction(
   formData: FormData
 ): Promise<{ error?: string }> {
@@ -60,6 +82,10 @@ export async function createClientAction(
     return { error: "Client name is required." };
   }
 
+  const gstinInput = (formData.get("gstin") as string)?.trim().toUpperCase() || null;
+  const gstinError = await validateGstin(gstinInput, profile.company_id, supabase);
+  if (gstinError) return { error: gstinError };
+
   const { error } = await supabase.from("clients").insert({
     company_id: profile.company_id,
     client_name: clientName.trim(),
@@ -69,7 +95,7 @@ export async function createClientAction(
     alternate_phone:
       (formData.get("alternate_phone") as string)?.trim() || null,
     website: (formData.get("website") as string)?.trim() || null,
-    gstin: (formData.get("gstin") as string)?.trim().toUpperCase() || null,
+    gstin: gstinInput,
     billing_address:
       (formData.get("billing_address") as string)?.trim() || null,
     shipping_address:
@@ -107,6 +133,10 @@ export async function updateClientAction(
     return { error: "Client name is required." };
   }
 
+  const gstinInput = (formData.get("gstin") as string)?.trim().toUpperCase() || null;
+  const gstinError = await validateGstin(gstinInput, profile.company_id, supabase);
+  if (gstinError) return { error: gstinError };
+
   const { error } = await supabase
     .from("clients")
     .update({
@@ -118,7 +148,7 @@ export async function updateClientAction(
       alternate_phone:
         (formData.get("alternate_phone") as string)?.trim() || null,
       website: (formData.get("website") as string)?.trim() || null,
-      gstin: (formData.get("gstin") as string)?.trim().toUpperCase() || null,
+      gstin: gstinInput,
       billing_address:
         (formData.get("billing_address") as string)?.trim() || null,
       shipping_address:

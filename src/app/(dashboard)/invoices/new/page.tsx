@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { requirePermission } from "@/lib/auth/guard";
+import { requirePermission, getAuthenticatedProfile } from "@/lib/auth/guard";
 import { getClients } from "@/app/actions/clients";
 import { InvoiceForm } from "@/components/invoices/invoice-form";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function NewInvoicePage() {
-  await requirePermission("invoices:create");
+  const profile = await requirePermission("invoices:create");
+  const admin = createAdminClient();
 
-  const clients = await getClients();
+  const [clients, companyRes] = await Promise.all([
+    getClients(),
+    admin.from("companies").select("state_code").eq("id", profile.company_id).single(),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -27,7 +32,7 @@ export default async function NewInvoicePage() {
           </p>
         </div>
       </div>
-      <InvoiceForm clients={clients} />
+      <InvoiceForm clients={clients} companyStateCode={companyRes.data?.state_code ?? null} />
     </div>
   );
 }
