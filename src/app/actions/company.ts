@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePermission } from "@/lib/auth/guard";
+import { encrypt, decrypt } from "@/lib/crypto/encrypt";
 import type { Company, CompanySettings } from "@/types";
 import type { SmtpConfig } from "@/lib/email/transporter";
 
@@ -323,14 +324,14 @@ export async function updateIntegrationSettings(
   };
 
   if (smtpPass && smtpPass.trim() !== "") {
-    updates.smtp_pass = smtpPass;
+    updates.smtp_pass = encrypt(smtpPass);
   }
 
   if (rzKeyId !== null) {
     updates.razorpay_key_id = rzKeyId || null;
   }
   if (rzSecret && rzSecret.trim() !== "") {
-    updates.razorpay_key_secret = rzSecret;
+    updates.razorpay_key_secret = encrypt(rzSecret);
   }
 
   const { error } = await admin
@@ -362,7 +363,7 @@ export async function getCompanySmtpConfig(
     host: data.smtp_host,
     port: data.smtp_port ?? 465,
     user: data.smtp_user,
-    pass: data.smtp_pass,
+    pass: decrypt(data.smtp_pass),
     fromName: data.smtp_from_name ?? data.smtp_user,
     fromEmail: data.smtp_from_email ?? data.smtp_user,
   };

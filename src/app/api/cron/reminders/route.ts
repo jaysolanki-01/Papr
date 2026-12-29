@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createTransporter, formatFrom } from "@/lib/email/transporter";
+import { decrypt } from "@/lib/crypto/encrypt";
 import {
   buildProposalReminderHtml,
   buildInvoiceReminderHtml,
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
             host: settings.smtp_host,
             port: settings.smtp_port ?? 465,
             user: settings.smtp_user,
-            pass: settings.smtp_pass,
+            pass: decrypt(settings.smtp_pass),
             fromName: settings.smtp_from_name ?? settings.smtp_user,
             fromEmail: settings.smtp_from_email ?? settings.smtp_user,
           }

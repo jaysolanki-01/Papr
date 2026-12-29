@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
+import { decrypt } from "@/lib/crypto/encrypt";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
 
@@ -73,7 +74,7 @@ export async function POST(
       callback_method: "get",
     };
 
-    const auth = Buffer.from(`${settings.razorpay_key_id}:${settings.razorpay_key_secret}`).toString("base64");
+    const auth = Buffer.from(`${settings.razorpay_key_id}:${decrypt(settings.razorpay_key_secret)}`).toString("base64");
     const rzRes = await fetch("https://api.razorpay.com/v1/payment_links", {
       method: "POST",
       headers: {

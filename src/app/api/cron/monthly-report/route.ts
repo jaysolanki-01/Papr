@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createTransporter, formatFrom } from "@/lib/email/transporter";
 import { buildMonthlyReportHtml } from "@/lib/email/report-template";
+import { decrypt } from "@/lib/crypto/encrypt";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
 
@@ -140,11 +141,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         newClients: newClients ?? 0,
       });
 
+      const smtpPass = decrypt(smtp.smtp_pass!);
       const transporter = createTransporter({
         host: smtp.smtp_host!,
         port: smtp.smtp_port ?? 465,
         user: smtp.smtp_user!,
-        pass: smtp.smtp_pass!,
+        pass: smtpPass,
         fromName: smtp.smtp_from_name ?? smtp.smtp_user!,
         fromEmail: smtp.smtp_from_email ?? smtp.smtp_user!,
       });
@@ -154,7 +156,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           host: smtp.smtp_host!,
           port: smtp.smtp_port ?? 465,
           user: smtp.smtp_user!,
-          pass: smtp.smtp_pass!,
+          pass: smtpPass,
           fromName: smtp.smtp_from_name ?? smtp.smtp_user!,
           fromEmail: smtp.smtp_from_email ?? smtp.smtp_user!,
         }),
