@@ -184,7 +184,7 @@ export function ProposalActions({
           </Button>
         )}
 
-        {canConvert && !["cancelled", "rejected"].includes(status) && (
+        {canConvert && status === "accepted" && (
           hasInvoice ? (
             <Button size="sm" variant="outline" disabled>
               Invoice Created

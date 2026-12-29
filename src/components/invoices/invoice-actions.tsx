@@ -107,7 +107,7 @@ export function InvoiceActions({
             </Dialog>
           )}
 
-        {isOwner && (
+        {isOwner && ["draft", "cancelled"].includes(status) && (
           <Dialog>
             <DialogTrigger
               render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}

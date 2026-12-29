@@ -763,13 +763,18 @@ export async function deleteInvoice(
 
   const { data: invoice } = await admin
     .from("invoices")
-    .select("id")
+    .select("id, status")
     .eq("id", id)
     .eq("company_id", profile.company_id)
     .eq("is_deleted", false)
     .single();
 
   if (!invoice) return { error: "Invoice not found." };
+
+  const PROTECTED_STATUSES = ["issued", "overdue", "partially_paid", "paid"];
+  if (PROTECTED_STATUSES.includes(invoice.status)) {
+    return { error: "Issued and paid invoices cannot be deleted. Cancel the invoice first, then move it to trash." };
+  }
 
   const { error } = await admin
     .from("invoices")

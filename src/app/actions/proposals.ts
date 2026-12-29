@@ -553,9 +553,8 @@ export async function approveProposal(
     return { error: "Proposal not found." };
   }
 
-  const approvableStatuses = ["draft", "pending_approval", "changes_requested"];
-  if (!approvableStatuses.includes(proposal.status)) {
-    return { error: "This proposal cannot be approved in its current status." };
+  if (proposal.status !== "pending_approval") {
+    return { error: "Only proposals that are pending approval can be approved. Submit the proposal for approval first." };
   }
 
   const { data: numResult } = await supabase.rpc("generate_document_number", {
@@ -802,8 +801,8 @@ export async function convertProposalToInvoice(
 
   if (!proposal) return { error: "Proposal not found." };
 
-  if (["cancelled", "rejected"].includes(proposal.status)) {
-    return { error: "Cancelled or rejected proposals cannot be converted to an invoice." };
+  if (proposal.status !== "accepted") {
+    return { error: "Only accepted proposals can be converted to an invoice. The proposal must be approved, sent to the client, and accepted before converting." };
   }
 
   const { data: existing } = await supabase
