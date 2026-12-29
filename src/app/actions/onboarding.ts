@@ -2,6 +2,8 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { after } from "next/server";
+import { processCompany } from "@/lib/mail/lifecycle-sender";
 
 export interface OnboardingResult {
   success: boolean;
@@ -63,6 +65,15 @@ export async function createWorkspace(formData: FormData): Promise<OnboardingRes
     invoice_prefix: "INV",
     proposal_prefix: "PROP",
     financial_year_start_month: 4,
+  });
+
+  // Welcome email (sent once, only when lifecycle emails are switched on). Runs after the response and never blocks onboarding.
+  after(async () => {
+    try {
+      await processCompany(createAdminClient(), company.id, new Date(), false);
+    } catch {
+      console.error("[mail] welcome email failed");
+    }
   });
 
   return { success: true };

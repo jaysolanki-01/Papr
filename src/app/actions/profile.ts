@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPasswordChangedEmail } from "@/lib/mail/lifecycle-sender";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 
@@ -39,7 +42,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
 }
 
 export async function updatePassword(formData: FormData): Promise<ActionResult> {
-  await getAuthenticatedProfile();
+  const me = await getAuthenticatedProfile();
   const supabase = await createClient();
 
   const newPassword = formData.get("new_password") as string;
@@ -61,6 +64,15 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
   if (error) {
     return { success: false, error: error.message };
   }
+
+  // Security notice. Runs after the response, never blocks or fails the password change.
+  after(async () => {
+    try {
+      await sendPasswordChangedEmail(createAdminClient(), { userId: me.id, email: me.email, fullName: me.full_name, companyId: me.company_id });
+    } catch {
+      console.error("[mail] password-changed email failed");
+    }
+  });
 
   return { success: true };
 }
