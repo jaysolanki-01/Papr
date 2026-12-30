@@ -48,6 +48,8 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/api/email/unsubscribe") ||
     // Clients sign proposals while signed out. The route checks the approval token itself.
     request.nextUrl.pathname === "/api/proposals/sign" ||
+    // Razorpay calls this signed out. The route verifies the HMAC signature and refuses everything when no secret is set.
+    request.nextUrl.pathname === "/api/webhooks/razorpay" ||
     request.nextUrl.pathname.startsWith("/api/internal/test-email") ||
     // MCP connector + OAuth endpoints — auth handled inside the routes
     request.nextUrl.pathname.startsWith("/api/mcp") ||
