@@ -203,6 +203,14 @@ export async function createProposal(
   const profile = await requirePermission("proposals:create");
   const supabase = createAdminClient();
 
+  // Enforce plan limits before creating
+  try {
+    const { assertPlanLimit } = await import("@/lib/billing/limits");
+    await assertPlanLimit(profile.company_id, "proposal");
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Plan limit reached." };
+  }
+
   let parsed: {
     client_id: string;
     project_title: string;
