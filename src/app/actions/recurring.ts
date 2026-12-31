@@ -126,6 +126,7 @@ export async function getClientsForSelect() {
     .select("id, client_name, company_name")
     .eq("company_id", profile.company_id)
     .eq("is_archived", false)
+    .eq("is_deleted", false)
     .order("client_name");
 
   return data ?? [];
