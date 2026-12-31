@@ -240,6 +240,10 @@ export function ProposalForm({
       setError("Terms & Conditions is required.");
       return;
     }
+    if (grandTotalPaise <= 0) {
+      setError("Proposal total cannot be ₹0. Add a rate to at least one line item.");
+      return;
+    }
 
     setError("");
 

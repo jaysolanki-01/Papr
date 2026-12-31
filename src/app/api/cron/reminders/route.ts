@@ -6,6 +6,9 @@ import {
   buildProposalReminderHtml,
   buildInvoiceReminderHtml,
 } from "@/lib/email/reminder-template";
+import { createPlatformTransporter, platformFrom } from "@/lib/email/platform-transporter";
+import { buildExpiryReminderHtml, buildPlanExpiredHtml } from "@/lib/email/subscription-template";
+import { PLANS, isPaidPlan, type PlanId } from "@/lib/billing/plans";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
 
@@ -251,5 +254,88 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
   }
 
-  return NextResponse.json({ ok: true, ...stats });
+  // --- Subscription plan expiry reminders & downgrade ---
+  let subscriptionEmailsSent = 0;
+  let subscriptionErrors = 0;
+
+  try {
+    const platformTransporter = createPlatformTransporter();
+    const from = platformFrom();
+
+    const now = new Date();
+    const in7Days = new Date(now.getTime() + 7 * 86400 * 1000).toISOString();
+    const in1Day = new Date(now.getTime() + 1 * 86400 * 1000).toISOString();
+
+    // 1. Plans expiring in 7 days — send first warning
+    const { data: expiring7 } = await admin
+      .from("companies")
+      .select("id, name, email, plan, plan_period, plan_expires_at")
+      .in("plan", ["solo", "pro", "business"])
+      .lte("plan_expires_at", in7Days)
+      .gte("plan_expires_at", in1Day);
+
+    for (const co of expiring7 ?? []) {
+      if (!co.email || !co.plan_expires_at) continue;
+      try {
+        const expiresAt = new Date(co.plan_expires_at);
+        const daysLeft = Math.max(1, Math.ceil((expiresAt.getTime() - now.getTime()) / 86400000));
+        const planName = isPaidPlan(co.plan) ? PLANS[co.plan as PlanId].name : co.plan;
+        const html = buildExpiryReminderHtml({
+          ownerName: co.name ?? co.email,
+          planName,
+          daysLeft,
+          expiresAt: expiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
+          renewUrl: `${APP_URL}/billing/checkout?plan=${co.plan}&period=${co.plan_period ?? "monthly"}`,
+        });
+        await platformTransporter.sendMail({
+          from,
+          to: co.email,
+          subject: `Your Papr ${planName} plan expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
+          html,
+        });
+        subscriptionEmailsSent++;
+      } catch {
+        subscriptionErrors++;
+      }
+    }
+
+    // 2. Plans that expired today (past expiry) — send expiry notice + downgrade to trial
+    const { data: expired } = await admin
+      .from("companies")
+      .select("id, name, email, plan")
+      .in("plan", ["solo", "pro", "business"])
+      .lt("plan_expires_at", now.toISOString());
+
+    for (const co of expired ?? []) {
+      try {
+        // Downgrade to trial (data is kept, access is restricted)
+        await admin
+          .from("companies")
+          .update({ plan: "trial", plan_period: null, plan_expires_at: null })
+          .eq("id", co.id);
+
+        if (co.email) {
+          const planName = isPaidPlan(co.plan) ? PLANS[co.plan as PlanId].name : co.plan;
+          const html = buildPlanExpiredHtml({
+            ownerName: co.name ?? co.email,
+            planName,
+            renewUrl: `${APP_URL}/billing/checkout?plan=${co.plan}&period=monthly`,
+          });
+          await platformTransporter.sendMail({
+            from,
+            to: co.email,
+            subject: `Your Papr ${planName} plan has expired`,
+            html,
+          });
+          subscriptionEmailsSent++;
+        }
+      } catch {
+        subscriptionErrors++;
+      }
+    }
+  } catch {
+    subscriptionErrors++;
+  }
+
+  return NextResponse.json({ ok: true, ...stats, subscriptionEmailsSent, subscriptionErrors });
 }

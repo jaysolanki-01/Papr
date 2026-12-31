@@ -17,7 +17,6 @@ import {
   rejectProposal,
   requestChanges,
   markProposalSent,
-  markProposalAccepted,
   cancelProposal,
   convertProposalToInvoice,
   deleteProposal,
@@ -169,18 +168,6 @@ export function ProposalActions({
             disabled={pending}
           >
             Mark as Sent
-          </Button>
-        )}
-
-        {status === "sent" && canMarkSent && (
-          <Button
-            size="sm"
-            onClick={() =>
-              handleAction(() => markProposalAccepted(proposalId))
-            }
-            disabled={pending}
-          >
-            Mark as Accepted
           </Button>
         )}
 

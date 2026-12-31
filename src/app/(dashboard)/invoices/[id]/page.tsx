@@ -71,8 +71,8 @@ export default async function InvoiceDetailsPage({
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight sm:text-2xl">
                 {invoice.invoice_number ?? "Draft Invoice"}
               </h1>
               <Badge variant={statusColors[invoice.status] ?? "secondary"}>
@@ -147,7 +147,7 @@ export default async function InvoiceDetailsPage({
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Invoice Date</p>
@@ -235,12 +235,13 @@ export default async function InvoiceDetailsPage({
           <CardTitle className="text-base">Line Items</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Description</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">Qty</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">Rate</TableHead>
                 <TableHead className="hidden sm:table-cell text-right">
                   Tax
                 </TableHead>
@@ -253,6 +254,9 @@ export default async function InvoiceDetailsPage({
                   <TableCell>
                     <div>
                       <p className="text-sm font-medium">{item.description}</p>
+                      <p className="sm:hidden text-xs text-muted-foreground">
+                        {item.quantity} {item.unit} × {formatCurrency(item.rate_paise)}
+                      </p>
                       {item.discount_amount_paise > 0 && (
                         <p className="text-xs text-muted-foreground">
                           Discount {Number(item.discount_percent)}%: -{formatCurrency(item.discount_amount_paise)}
@@ -265,10 +269,10 @@ export default async function InvoiceDetailsPage({
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right text-sm">
+                  <TableCell className="hidden sm:table-cell text-right text-sm">
                     {item.quantity} {item.unit}
                   </TableCell>
-                  <TableCell className="text-right text-sm">
+                  <TableCell className="hidden sm:table-cell text-right text-sm">
                     {formatCurrency(item.rate_paise)}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-right text-sm">
@@ -278,13 +282,14 @@ export default async function InvoiceDetailsPage({
                         ? `${item.cgst_percent}% + ${item.sgst_percent}%`
                         : "0%"}
                   </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
+                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
                     {formatCurrency(item.total_paise)}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
 
           <Separator className="my-3" />
 

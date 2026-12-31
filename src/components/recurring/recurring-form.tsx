@@ -76,7 +76,7 @@ export function RecurringForm({ clients }: { clients: Client[] }) {
               <option value="">Select client…</option>
               {clients.map(c => (
                 <option key={c.id} value={c.id}>
-                  {c.company_name ?? c.client_name}
+                  {c.client_name}{c.company_name ? ` (${c.company_name})` : ""}
                 </option>
               ))}
             </select>

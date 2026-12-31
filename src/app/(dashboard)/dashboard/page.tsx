@@ -127,7 +127,7 @@ function StatCard({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="break-all text-xl font-bold leading-tight sm:text-2xl">{value}</div>
+        <div className="truncate text-xl font-bold leading-tight tabular-nums sm:text-2xl" title={value}>{value}</div>
         {description && (
           <p className="text-xs text-muted-foreground">{description}</p>
         )}

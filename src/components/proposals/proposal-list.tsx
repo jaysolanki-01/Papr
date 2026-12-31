@@ -3,13 +3,14 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Trash2, Upload } from "lucide-react";
+import { Search, Plus, Trash2, Upload, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import { deleteProposal } from "@/app/actions/proposals";
 import type { ProposalWithClient } from "@/app/actions/proposals";
 import { ImportProposalDialog } from "./import-proposal-dialog";
@@ -40,6 +41,28 @@ interface ProposalListProps {
   canCreate: boolean;
   isOwner?: boolean;
   clients?: Client[];
+}
+
+function exportProposalsCsv(rows: ProposalWithClient[]) {
+  const headers = ["Proposal #", "Project Title", "Client", "Status", "Date", "Expiry Date", "Total (₹)"];
+  const data = rows.map((p) => {
+    const client = resolveOne(p.client);
+    const clientLabel = client
+      ? client.company_name
+        ? `${client.client_name} (${client.company_name})`
+        : client.client_name
+      : "";
+    return [
+      p.proposal_number ?? "",
+      p.project_title,
+      clientLabel,
+      p.status.replace(/_/g, " "),
+      p.proposal_date,
+      p.expiry_date ?? "",
+      (p.total_paise / 100).toFixed(2),
+    ];
+  });
+  downloadCsv(buildCsv(headers, data), `proposals-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 export function ProposalList({ proposals, canCreate, isOwner = false, clients = [] }: ProposalListProps) {
@@ -102,6 +125,15 @@ export function ProposalList({ proposals, canCreate, isOwner = false, clients = 
             <option value="rejected">Rejected</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportProposalsCsv(filtered)}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
+          </Button>
           {canCreate && (
             <>
               <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>

@@ -264,6 +264,10 @@ export function InvoiceForm({
       setError("Add at least one line item with a description.");
       return;
     }
+    if (grandTotalPaise <= 0) {
+      setError("Invoice total cannot be ₹0. Add a quantity and rate to at least one line item.");
+      return;
+    }
 
     const payload = {
       client_id: clientId,

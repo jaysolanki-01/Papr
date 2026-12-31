@@ -46,6 +46,14 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
 
   const admin = createAdminClient();
 
+  // Enforce plan user limit before inviting
+  try {
+    const { assertPlanLimit } = await import("@/lib/billing/limits");
+    await assertPlanLimit(profile.company_id, "user");
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Plan limit reached." };
+  }
+
   const { data: existing } = await admin
     .from("profiles")
     .select("id")

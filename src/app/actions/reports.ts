@@ -62,6 +62,7 @@ export async function getFinancialReport(
           "status, grand_total_paise, amount_paid_paise, outstanding_paise"
         )
         .eq("company_id", profile.company_id)
+        .eq("is_deleted", false)
         .gte("invoice_date", fromDate)
         .lte("invoice_date", toDate)
         .neq("status", "cancelled"),
@@ -76,6 +77,7 @@ export async function getFinancialReport(
         .from("proposals")
         .select("status, total_paise")
         .eq("company_id", profile.company_id)
+        .eq("is_deleted", false)
         .gte("proposal_date", fromDate)
         .lte("proposal_date", toDate),
       supabase

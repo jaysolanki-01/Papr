@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
-import { createClientAction } from "@/app/actions/clients";
+import { createClientAction, getCompanyGstin } from "@/app/actions/clients";
 import { ClientForm } from "@/components/clients/client-form";
 
 export default async function NewClientPage() {
   await requirePermission("clients:create");
+  const companyGstin = await getCompanyGstin().catch(() => null);
 
   async function handleCreate(
     _state: { error?: string },
@@ -31,7 +32,11 @@ export default async function NewClientPage() {
           </p>
         </div>
       </div>
-      <ClientForm action={handleCreate} cancelHref="/clients" />
+      <ClientForm
+        action={handleCreate}
+        cancelHref="/clients"
+        companyGstin={companyGstin ?? undefined}
+      />
     </div>
   );
 }

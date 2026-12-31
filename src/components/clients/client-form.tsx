@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +13,7 @@ import type { Client } from "@/types";
 
 interface ClientFormProps {
   client?: Client;
+  companyGstin?: string;
   action: (
     state: { error?: string },
     formData: FormData
@@ -19,8 +21,9 @@ interface ClientFormProps {
   cancelHref: string;
 }
 
-export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
+export function ClientForm({ client, companyGstin, action, cancelHref }: ClientFormProps) {
   const [state, formAction, isPending] = useActionState(action, {});
+  const [gstinValue, setGstinValue] = useState(client?.gstin ?? "");
 
   function handleStateChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const selected = INDIAN_STATES.find((s) => s.name === e.target.value);
@@ -84,11 +87,18 @@ export function ClientForm({ client, action, cancelHref }: ClientFormProps) {
             <Input
               id="gstin"
               name="gstin"
-              defaultValue={client?.gstin ?? ""}
+              value={gstinValue}
+              onChange={(e) => setGstinValue(e.target.value.toUpperCase())}
               placeholder="22AAAAA0000A1Z5"
               maxLength={15}
               className="uppercase"
             />
+            {companyGstin && gstinValue.trim().toUpperCase() === companyGstin.toUpperCase() && (
+              <div className="flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                This GSTIN matches your company&apos;s own GSTIN. A client cannot have the same GSTIN as your business.
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

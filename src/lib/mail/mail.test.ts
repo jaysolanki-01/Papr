@@ -40,7 +40,7 @@ describe("rendering", () => {
   });
   it("uses the subjects that were asked for", () => {
     const a = personas(NOW)[0].ctx; // Asha
-    expect(specFor("welcome", a, NOW).subject).toBe("Asha, your 7-day free trial has started");
+    expect(specFor("welcome", a, NOW).subject).toBe("Asha, your 30-day free trial has started");
     expect(specFor("getting_started", a, NOW).subject).toBe("Asha, create your first invoice");
     expect(specFor("trial_ending", a, NOW).subject).toBe("Asha, your trial ends in 2 days");
     expect(specFor("trial_ended", a, NOW).subject).toBe("Asha, your Papr data is safe");
@@ -49,7 +49,7 @@ describe("rendering", () => {
     expect(specFor("welcome", personas(NOW)[0].ctx, NOW).greeting).toBe("Hi Asha,");
     const missing = personas(NOW)[3].ctx;
     for (const t of ALL_TEMPLATES) expect(specFor(t, missing, NOW).greeting).toBe("Hi there,");
-    expect(specFor("welcome", missing, NOW).subject).toBe("Your 7-day free trial has started");
+    expect(specFor("welcome", missing, NOW).subject).toBe("Your 30-day free trial has started");
     expect(firstName("   ")).toBeNull();
     expect(firstName("sam@x.com")).toBeNull();
   });
@@ -101,41 +101,41 @@ describe("India-time days", () => {
 describe("which emails are due", () => {
   const company = "c1";
   const start = new Date("2026-12-23T05:00:00Z");
-  const trialEnd = new Date(start.getTime() + 7 * day);
+  const trialEnd = new Date(start.getTime() + 30 * day);
   const facts = (daysIn: number, over: Partial<LifecycleFacts> = {}): LifecycleFacts => ({
     now: new Date(start.getTime() + daysIn * day), plan: "trial", createdAt: start, trialEndsAt: trialEnd,
     invoiceCount: 0, gettingStartedUnsubscribed: false, sentKeys: new Set([dedupeKey("welcome", company, trialEnd)]), ...over,
   });
-  it("follows the schedule: day 0, 2, 5 and 8", () => {
+  it("follows the schedule: day 0, 2, 28 and 31", () => {
     expect(dueLifecycleEmails(facts(0, { sentKeys: new Set() }), company)).toEqual(["welcome"]);
     expect(dueLifecycleEmails(facts(1, { sentKeys: new Set() }), company)).toEqual(["welcome"]); // catch-up if the first send failed
     expect(dueLifecycleEmails(facts(1), company)).toEqual([]);
     expect(dueLifecycleEmails(facts(2), company)).toEqual(["getting_started"]);
-    expect(dueLifecycleEmails(facts(5), company)).toEqual(["trial_ending"]);
-    expect(dueLifecycleEmails(facts(8), company)).toEqual(["trial_ended"]);
+    expect(dueLifecycleEmails(facts(28), company)).toEqual(["trial_ending"]);
+    expect(dueLifecycleEmails(facts(31), company)).toEqual(["trial_ended"]);
   });
   it("skips the getting-started email once an invoice exists, or after unsubscribe", () => {
     expect(dueLifecycleEmails(facts(2, { invoiceCount: 1 }), company)).toEqual([]);
     expect(dueLifecycleEmails(facts(2, { gettingStartedUnsubscribed: true }), company)).toEqual([]);
   });
   it("unsubscribing from tips does not stop trial or security emails", () => {
-    expect(dueLifecycleEmails(facts(5, { gettingStartedUnsubscribed: true }), company)).toEqual(["trial_ending"]);
-    expect(dueLifecycleEmails(facts(8, { gettingStartedUnsubscribed: true }), company)).toEqual(["trial_ended"]);
+    expect(dueLifecycleEmails(facts(28, { gettingStartedUnsubscribed: true }), company)).toEqual(["trial_ending"]);
+    expect(dueLifecycleEmails(facts(31, { gettingStartedUnsubscribed: true }), company)).toEqual(["trial_ended"]);
   });
   it("stops emails 3 to 5 as soon as the customer pays, including a payment during the trial", () => {
-    for (const d of [2, 5, 8]) expect(dueLifecycleEmails(facts(d, { plan: "starter" }), company)).toEqual([]);
-    expect(dueLifecycleEmails(facts(5, { plan: "pro" }), company)).toEqual([]);
+    for (const d of [2, 28, 31]) expect(dueLifecycleEmails(facts(d, { plan: "starter" }), company)).toEqual([]);
+    expect(dueLifecycleEmails(facts(28, { plan: "pro" }), company)).toEqual([]);
   });
   it("sends each email once, even if the job runs twice", () => {
     const sent = new Set([dedupeKey("trial_ending", company, trialEnd)]);
-    expect(dueLifecycleEmails(facts(5, { sentKeys: sent }), company)).toEqual([]);
+    expect(dueLifecycleEmails(facts(28, { sentKeys: sent }), company)).toEqual([]);
   });
   it("catches up a missed day inside a short window but not weeks later", () => {
-    expect(dueLifecycleEmails(facts(9), company)).toEqual(["trial_ended"]);
-    expect(dueLifecycleEmails(facts(30), company)).toEqual([]);
+    expect(dueLifecycleEmails(facts(32), company)).toEqual(["trial_ended"]);
+    expect(dueLifecycleEmails(facts(60), company)).toEqual([]);
   });
   it("sends nothing the day the trial ends or for an old company", () => {
-    expect(dueLifecycleEmails(facts(7), company)).toEqual([]);
+    expect(dueLifecycleEmails(facts(30), company)).toEqual([]);
   });
 });
 
