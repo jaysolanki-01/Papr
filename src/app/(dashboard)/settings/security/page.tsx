@@ -182,25 +182,37 @@ export default async function SecuritySettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Security Policies</CardTitle>
+          <CardTitle className="text-base">How Your Data Is Protected</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>
-            All data is scoped to your company via Row Level Security (RLS)
-            policies on every table.
-          </p>
-          <p>
-            Only the owner can approve proposals. Role-based access controls
-            restrict all actions.
-          </p>
-          <p>
-            Financial calculations are performed server-side — browser-submitted
-            totals are never trusted.
-          </p>
-          <p>
-            Service-role keys are used exclusively on the server. No sensitive
-            credentials reach the browser.
-          </p>
+        <CardContent className="space-y-3 text-sm text-muted-foreground">
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">🔒</span>
+            <p>
+              <span className="font-medium text-foreground">Your data stays private.</span>{" "}
+              Only people in your team can see your company&apos;s records. No other business can access your invoices, clients, or proposals.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">👥</span>
+            <p>
+              <span className="font-medium text-foreground">Roles control what each person can do.</span>{" "}
+              Owners approve proposals and manage billing. Admins handle day-to-day work. Employees can create and edit but not approve or delete.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">🧮</span>
+            <p>
+              <span className="font-medium text-foreground">Invoice amounts are always verified on our servers.</span>{" "}
+              Totals are recalculated on every save — no one can manipulate a figure by editing the page.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">🔑</span>
+            <p>
+              <span className="font-medium text-foreground">Your credentials are stored securely.</span>{" "}
+              Payment gateway keys and account secrets never leave our servers. They are never visible in your browser.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
