@@ -99,8 +99,8 @@ export default async function ProposalDetailsPage({
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight sm:text-2xl">
                 {proposal.project_title}
               </h1>
               <Badge
@@ -169,7 +169,7 @@ export default async function ProposalDetailsPage({
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Proposal Date</p>
