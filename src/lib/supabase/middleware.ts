@@ -41,6 +41,9 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/setup") ||
     request.nextUrl.pathname.startsWith("/auth/callback");
 
+  // Choosing a new password works signed in (the reset link signs you in) and signed out (it then says the link expired)
+  const isResetPage = request.nextUrl.pathname.startsWith("/reset-password");
+
   // Public pages that don't require a session
   const isPublicPage =
     request.nextUrl.pathname.startsWith("/approve/") ||
@@ -60,7 +63,7 @@ export async function updateSession(request: NextRequest) {
       request.nextUrl.pathname.endsWith("/pdf") &&
       request.nextUrl.searchParams.has("token"));
 
-  if (!user && !isAuthPage && !isPublicPage && request.nextUrl.pathname !== "/") {
+  if (!user && !isAuthPage && !isPublicPage && !isResetPage && request.nextUrl.pathname !== "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

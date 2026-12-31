@@ -142,7 +142,7 @@ function ChangePasswordCard() {
                 id="new_password"
                 name="new_password"
                 type="password"
-                minLength={8}
+                minLength={10}
                 required
               />
             </div>
@@ -152,7 +152,7 @@ function ChangePasswordCard() {
                 id="confirm_password"
                 name="confirm_password"
                 type="password"
-                minLength={8}
+                minLength={10}
                 required
               />
             </div>

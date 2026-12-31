@@ -1,98 +1,17 @@
-"use client";
-
-import { useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
-import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { ForgotForm } from "@/components/auth/forgot-form";
+import { AuthCard } from "@/components/auth/ui";
 
-export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+export const metadata: Metadata = { title: "Reset your password", description: "Request a link to choose a new Papr password.", robots: { index: false, follow: false } };
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    const supabase = createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
-    });
-
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-      return;
-    }
-
-    setSent(true);
-    setLoading(false);
-  }
-
+export default function ForgotPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="space-y-1 text-center">
-          <Image src="/logo-icon.png" alt="Papr" width={40} height={40} className="rounded-xl mx-auto mb-2" />
-          <h1 className="text-xl font-semibold">Reset your password</h1>
-          <p className="text-sm text-muted-foreground">
-            Enter your email and we&apos;ll send you a reset link.
-          </p>
-        </CardHeader>
-        <CardContent>
-          {sent ? (
-            <div className="space-y-4 text-center">
-              <p className="text-sm text-muted-foreground">
-                If an account exists for {email}, you will receive a password
-                reset email shortly.
-              </p>
-              <Link
-                href="/login"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Back to sign in
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@paprnow.in"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              {error && (
-                <p className="text-sm text-destructive">{error}</p>
-              )}
-
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Sending..." : "Reset Password"}
-              </Button>
-
-              <div className="text-center">
-                <Link
-                  href="/login"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Back to sign in
-                </Link>
-              </div>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell>
+      <AuthCard title="Reset your password" subtitle={<>Enter your email and we’ll send a link to choose a new password. <Link href="/login" className="text-white underline underline-offset-4">Back to sign in</Link>.</>}>
+        <ForgotForm />
+      </AuthCard>
+    </AuthShell>
   );
 }
