@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResendVerification } from "@/components/auth/resend-verification";
 
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 30;
@@ -27,6 +28,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [unverified, setUnverified] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<"google" | "microsoft" | "linkedin" | null>(null);
   const router = useRouter();
 
@@ -36,6 +38,7 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setUnverified(false);
 
     const now = Date.now();
     if (now < lockedUntilRef.current) {
@@ -56,6 +59,7 @@ export default function LoginPage() {
         setError(`Too many failed attempts. Locked for ${LOCKOUT_SECONDS}s.`);
       } else {
         setError(friendlyError(signInError.message));
+        if (signInError.code === "email_not_confirmed" || signInError.message.includes("Email not confirmed")) setUnverified(true);
       }
       setLoading(false);
       return;
@@ -198,6 +202,7 @@ export default function LoginPage() {
               {error}
             </div>
           )}
+          {unverified && email && <ResendVerification email={email} next="/dashboard" />}
 
           <Button type="submit" className="w-full" disabled={loading || !!oauthLoading}>
             {loading ? (

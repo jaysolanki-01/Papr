@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResendVerification } from "@/components/auth/resend-verification";
 
 function friendlyError(msg: string): string {
   if (msg.includes("already registered") || msg.includes("already exists")) return "An account with this email already exists. Try signing in instead.";
@@ -94,13 +95,16 @@ export default function SignupPage() {
             </p>
           </div>
           <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-            Didn&apos;t receive it? Check your spam folder or{" "}
-            <button
-              className="font-medium text-primary hover:underline"
-              onClick={() => setStep("form")}
-            >
-              try a different email
-            </button>.
+            <p className="mb-3">
+              Didn&apos;t receive it? Check your spam folder, then send it again. If you typed the wrong address,{" "}
+              <button
+                className="font-medium text-primary hover:underline"
+                onClick={() => setStep("form")}
+              >
+                go back and change your email
+              </button>.
+            </p>
+            <ResendVerification email={email} next="/onboarding" autoStartCooldown />
           </div>
           <Link href="/login" className="block text-sm text-muted-foreground hover:text-foreground">
             Already have an account? Sign in
