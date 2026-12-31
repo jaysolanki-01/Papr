@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
       static: 1800,
     },
   },
+  async redirects() {
+    return [
+      // New-signup emails point here; the onboarding page lives at /onboarding
+      { source: "/account/onboarding", destination: "/onboarding", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
