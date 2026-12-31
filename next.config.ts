@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
     return [
       // Old links and old emails
       { source: "/signup/verify", destination: "/verify-email", permanent: false },
+      { source: "/onboarding", destination: "/account/onboarding", permanent: false },
       { source: "/auth/callback", destination: `${website}/auth/callback`, permanent: false },
     ];
   },

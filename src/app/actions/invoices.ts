@@ -228,6 +228,14 @@ export async function createInvoice(formJson: string): Promise<{
 }> {
   const profile = await requirePermission("invoices:create");
   const supabase = createAdminClient();
+
+  // Enforce plan limits before creating
+  try {
+    const { assertPlanLimit } = await import("@/lib/billing/limits");
+    await assertPlanLimit(profile.company_id, "invoice");
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Plan limit reached." };
+  }
   const payload = JSON.parse(formJson);
 
   const clientId: string = payload.client_id;

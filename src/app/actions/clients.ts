@@ -49,6 +49,17 @@ export async function getClient(id: string): Promise<Client> {
   return data as Client;
 }
 
+export async function getCompanyGstin(): Promise<string | null> {
+  const profile = await getAuthenticatedProfile();
+  const supabase = createAdminClient();
+  const { data } = await supabase
+    .from("companies")
+    .select("gstin")
+    .eq("id", profile.company_id)
+    .single();
+  return (data as { gstin?: string | null } | null)?.gstin ?? null;
+}
+
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 async function validateGstin(

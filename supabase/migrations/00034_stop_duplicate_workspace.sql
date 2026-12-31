@@ -1,4 +1,4 @@
--- 00031_stop_duplicate_workspace.sql
+-- 00034_stop_duplicate_workspace.sql
 --
 -- Website signups fire on_email_verified when the email is confirmed. It recorded the one-trial-per-email/domain
 -- claims AND created a `workspaces` row with its own 7-day trial. The app never uses `workspaces`; it starts the

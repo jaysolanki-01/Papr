@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
+import { buildCsv, downloadCsv } from "@/lib/utils/csv";
 import type { PaymentWithRelations } from "@/app/actions/payments";
 
 // Supabase returns many-to-one joins as objects, one-to-many as arrays
@@ -28,6 +29,29 @@ const methodLabels: Record<string, string> = {
 interface PaymentListProps {
   payments: PaymentWithRelations[];
   canRecord: boolean;
+}
+
+function exportPaymentsCsv(rows: PaymentWithRelations[]) {
+  const headers = ["Date", "Client", "Invoice #", "Method", "Amount (₹)", "Transaction ID", "Notes"];
+  const data = rows.map((p) => {
+    const client = resolveOne(p.client);
+    const invoice = resolveOne(p.invoice);
+    const clientLabel = client
+      ? (client as { client_name: string; company_name?: string | null }).company_name
+        ? `${(client as { client_name: string; company_name: string }).client_name} (${(client as { client_name: string; company_name: string }).company_name})`
+        : (client as { client_name: string }).client_name
+      : (invoice as { client_name_snapshot?: string } | null)?.client_name_snapshot ?? "";
+    return [
+      p.payment_date,
+      clientLabel,
+      (invoice as { invoice_number?: string | null } | null)?.invoice_number ?? "",
+      methodLabels[p.payment_method] ?? p.payment_method,
+      (p.amount_paise / 100).toFixed(2),
+      p.transaction_id ?? "",
+      p.notes ?? "",
+    ];
+  });
+  downloadCsv(buildCsv(headers, data), `payments-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 export function PaymentList({ payments, canRecord }: PaymentListProps) {
@@ -78,6 +102,15 @@ export function PaymentList({ payments, canRecord }: PaymentListProps) {
             <option value="cheque">Cheque</option>
             <option value="other">Other</option>
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportPaymentsCsv(filtered)}
+            disabled={filtered.length === 0}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            Export CSV
+          </Button>
           {canRecord && (
             <Button size="sm" render={<Link href="/payments/new" />}>
               <Plus className="mr-1 h-4 w-4" />

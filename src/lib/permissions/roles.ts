@@ -28,7 +28,8 @@ type Permission =
   | "reports:full"
   | "settings:company"
   | "settings:documents"
-  | "settings:users";
+  | "settings:users"
+  | "billing:manage";
 
 const ALL_PERMISSIONS: readonly Permission[] = [
   "dashboard:view",
@@ -59,6 +60,7 @@ const ALL_PERMISSIONS: readonly Permission[] = [
   "settings:company",
   "settings:documents",
   "settings:users",
+  "billing:manage",
 ];
 
 const rolePermissions: Record<UserRole, readonly Permission[]> = {
@@ -92,6 +94,7 @@ const rolePermissions: Record<UserRole, readonly Permission[]> = {
     "settings:company",
     "settings:documents",
     "settings:users",
+    "billing:manage",
   ],
   admin: [
     "dashboard:view",
@@ -113,6 +116,7 @@ const rolePermissions: Record<UserRole, readonly Permission[]> = {
     "invoices:view",
     "expenses:view",
     "reports:full",
+    "billing:manage",
   ],
   employee: [
     "dashboard:view",

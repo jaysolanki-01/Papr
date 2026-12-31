@@ -18,14 +18,16 @@ export const dedupeKey = (type: LifecycleType, companyId: string, trialEndsAt: D
 
 /**
  * Which trial emails are due now. Days are counted in India time.
- * Trial day 0 is the day the trial started (trialEndsAt - 7 days). A job that missed a day catches up inside a short window.
- * Paid companies (plan other than "trial") get none of these, which also stops emails 3 to 5 the moment someone pays.
+ * Trial day 0 is the day the trial started (trialEndsAt minus the trial length). A job that missed a day catches up inside a short window.
+ * Paid companies (plan other than "trial") get none of these, which also stops emails the moment someone pays.
  */
 export function dueLifecycleEmails(f: LifecycleFacts, companyId: string): LifecycleType[] {
   if (f.plan !== "trial") return [];
   const sinceCreated = istDayDiff(f.createdAt, f.now);
-  const untilEnd = istDayDiff(f.now, f.trialEndsAt); // 7 on day 0, 0 on the end day
-  const sinceStart = 7 - untilEnd;
+  const untilEnd = istDayDiff(f.now, f.trialEndsAt); // the trial length on day 0, 0 on the end day
+  // The trial length is read from each company (end minus creation), so 7-day and 30-day trials both follow the same schedule.
+  const trialLength = Math.max(1, istDayDiff(f.createdAt, f.trialEndsAt));
+  const sinceStart = trialLength - untilEnd;
   const due: LifecycleType[] = [];
   const unsent = (t: LifecycleType) => !f.sentKeys.has(dedupeKey(t, companyId, f.trialEndsAt));
 

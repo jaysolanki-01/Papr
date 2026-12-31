@@ -1,22 +1,66 @@
 import Link from "next/link";
-import { Shield, KeyRound, Users, Clock } from "lucide-react";
+import { Shield, KeyRound, Users, Clock, Activity } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/guard";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate } from "@/lib/utils/dates";
+
+const ACTION_LABELS: Record<string, string> = {
+  INSERT: "Created",
+  UPDATE: "Updated",
+  DELETE: "Deleted",
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  invoices: "invoice",
+  proposals: "proposal",
+  payments: "payment",
+  clients: "client",
+  expenses: "expense",
+  recurring_invoices: "recurring invoice",
+};
+
+function describeLog(action: string, entityType: string): string {
+  const verb = ACTION_LABELS[action] ?? action;
+  const entity = ENTITY_LABELS[entityType] ?? entityType.replace(/_/g, " ");
+  return `${verb} ${entity}`;
+}
 
 export default async function SecuritySettingsPage() {
   const profile = await requirePermission("settings:company");
   const supabase = await createClient();
+  const admin = createAdminClient();
 
-  const { data: teamMembers } = await supabase
-    .from("profiles")
-    .select("id, full_name, role, is_active, created_at")
-    .eq("company_id", profile.company_id)
-    .order("created_at", { ascending: true });
+  const [teamMembersResult, activityResult] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, full_name, role, is_active, created_at")
+      .eq("company_id", profile.company_id)
+      .order("created_at", { ascending: true }),
+    admin
+      .from("activity_logs")
+      .select("id, action, entity_type, created_at, user:profiles!activity_logs_user_id_fkey(full_name)")
+      .eq("company_id", profile.company_id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
-  const members = teamMembers ?? [];
+  const members = teamMembersResult.data ?? [];
+  type LogRow = {
+    id: string;
+    action: string;
+    entity_type: string;
+    created_at: string;
+    user: { full_name: string }[] | { full_name: string } | null;
+  };
+  const activityLogs = (activityResult.data ?? []) as unknown as LogRow[];
+  function logUserName(log: LogRow): string {
+    if (!log.user) return "System";
+    if (Array.isArray(log.user)) return log.user[0]?.full_name ?? "System";
+    return log.user.full_name;
+  }
   const activeCount = members.filter((m) => m.is_active).length;
   const inactiveCount = members.filter((m) => !m.is_active).length;
 
@@ -138,24 +182,69 @@ export default async function SecuritySettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Security Policies</CardTitle>
+          <CardTitle className="text-base">How Your Data Is Protected</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>
-            All data is scoped to your company via Row Level Security (RLS)
-            policies on every table.
-          </p>
-          <p>
-            Only the owner can approve proposals. Role-based access controls
-            restrict all actions.
-          </p>
-          <p>
-            Financial calculations are performed server-side — browser-submitted
-            totals are never trusted.
-          </p>
-          <p>
-            Service-role keys are used exclusively on the server. No sensitive
-            credentials reach the browser.
+        <CardContent className="space-y-3 text-sm text-muted-foreground">
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">🔒</span>
+            <p>
+              <span className="font-medium text-foreground">Your data stays private.</span>{" "}
+              Only people in your team can see your company&apos;s records. No other business can access your invoices, clients, or proposals.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">👥</span>
+            <p>
+              <span className="font-medium text-foreground">Roles control what each person can do.</span>{" "}
+              Owners approve proposals and manage billing. Admins handle day-to-day work. Employees can create and edit but not approve or delete.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">🧮</span>
+            <p>
+              <span className="font-medium text-foreground">Invoice amounts are always verified on our servers.</span>{" "}
+              Totals are recalculated on every save — no one can manipulate a figure by editing the page.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <span className="mt-0.5 text-base leading-none">🔑</span>
+            <p>
+              <span className="font-medium text-foreground">Your credentials are stored securely.</span>{" "}
+              Payment gateway keys and account secrets never leave our servers. They are never visible in your browser.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center gap-2">
+          <Activity className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-base">Activity Log</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {activityLogs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {activityLogs.map((log) => (
+                <div key={log.id} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium capitalize">
+                      {describeLog(log.action, log.entity_type)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      by {logUserName(log)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-xs text-muted-foreground">
+                    {formatDate(log.created_at)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Showing the last {activityLogs.length} event{activityLogs.length !== 1 ? "s" : ""}.
           </p>
         </CardContent>
       </Card>

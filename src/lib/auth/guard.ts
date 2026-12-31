@@ -39,7 +39,7 @@ export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
 
   // Verified but no workspace yet (signed up, not onboarded): finish setting up the account
   if (!profile) {
-    redirect("/onboarding");
+    redirect("/account/onboarding");
   }
 
   // Switched off by an admin. The website explains it instead of bouncing the person back here.

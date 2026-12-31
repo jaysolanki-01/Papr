@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requirePermission } from "@/lib/auth/guard";
-import { getClient, updateClientAction } from "@/app/actions/clients";
+import { getClient, updateClientAction, getCompanyGstin } from "@/app/actions/clients";
 import { ClientForm } from "@/components/clients/client-form";
 
 export default async function EditClientPage({
@@ -12,7 +12,10 @@ export default async function EditClientPage({
   const { id } = await params;
 
   await requirePermission("clients:edit");
-  const client = await getClient(id);
+  const [client, companyGstin] = await Promise.all([
+    getClient(id),
+    getCompanyGstin().catch(() => null),
+  ]);
 
   async function handleUpdate(
     _state: { error?: string },
@@ -44,6 +47,7 @@ export default async function EditClientPage({
         client={client}
         action={handleUpdate}
         cancelHref={`/clients/${id}`}
+        companyGstin={companyGstin ?? undefined}
       />
     </div>
   );
