@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 
-// Sign-in and sign-up live on the website. Old links to the app's former pages, and emails sent before the move, land there.
-// Temporary (307) until the move is confirmed on the live site; then switch to permanent.
+// Sign-in and sign-up are built in the website repository but live at THIS site's /login and /signup.
+// Requests for them are forwarded to the website (Next.js "multi-zones"); the address bar keeps app.paprnow.in.
+// "/site-static" carries the website's scripts and styles (its assetPrefix), so they load from this same address.
 const website = (process.env.NEXT_PUBLIC_WEBSITE_URL ?? "https://www.paprnow.in").replace(/\/+$/, "");
-const MOVED_TO_WEBSITE_PERMANENT = false;
-const movedPages = ["/login", "/signup", "/signup/verify", "/forgot-password", "/reset-password", "/auth/callback"];
+const forwardedToWebsite = ["/login", "/signup", "/verify-email", "/forgot-password", "/reset-password"];
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
@@ -19,13 +19,21 @@ const nextConfig: NextConfig = {
       static: 1800,
     },
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        ...forwardedToWebsite.map((source) => ({ source, destination: `${website}${source}` })),
+        { source: "/site-static/:path+", destination: `${website}/site-static/:path+` },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
-      ...movedPages.map((source) => ({
-        source,
-        destination: `${website}${source === "/signup/verify" ? "/verify-email" : source}`,
-        permanent: MOVED_TO_WEBSITE_PERMANENT,
-      })),
+      // Old links and old emails
+      { source: "/signup/verify", destination: "/verify-email", permanent: false },
+      { source: "/auth/callback", destination: `${website}/auth/callback`, permanent: false },
     ];
   },
   async headers() {

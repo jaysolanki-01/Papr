@@ -43,7 +43,11 @@ export async function updateSession(request: NextRequest) {
   const user = authUser?.email_confirmed_at ? authUser : null;
 
   const path = request.nextUrl.pathname;
-  // Sign-in itself lives on the website. These only exist here to carry the person through setup.
+  // Sign-in and sign-up pages come from the website repository through rewrites (next.config.ts). They, and the
+  // website's assets, must be reachable signed out. The website checks the session itself.
+  const isForwardedToWebsite =
+    path.startsWith("/site-static/") ||
+    ["/login", "/signup", "/verify-email", "/forgot-password", "/reset-password"].some((p) => path === p);
   const isSetupPage = path.startsWith("/setup");
 
   // Public pages that don't require a session
@@ -65,12 +69,12 @@ export async function updateSession(request: NextRequest) {
       path.endsWith("/pdf") &&
       request.nextUrl.searchParams.has("token"));
 
-  if (!user && !isSetupPage && !isPublicPage && path !== "/") {
+  if (!user && !isSetupPage && !isPublicPage && !isForwardedToWebsite && path !== "/") {
     const hadCookie = request.cookies.getAll().some((c) => AUTH_COOKIE.test(c.name));
     // API callers get a plain 401. People are sent to the website to sign in, and come back to this page afterwards.
     const res = path.startsWith("/api/")
       ? NextResponse.json({ error: "Not signed in" }, { status: 401 })
-      : NextResponse.redirect(loginUrl(safeAppPath(path + request.nextUrl.search), hadCookie ? "session" : undefined));
+      : NextResponse.redirect(new URL(loginUrl(safeAppPath(path + request.nextUrl.search), hadCookie ? "session" : undefined), request.nextUrl));
     // keep cookies Supabase just cleared (expired or revoked session) ...
     supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c));
     // ... and clear a session Supabase has rejected (expired for good, or revoked). A passing network or

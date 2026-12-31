@@ -10,7 +10,7 @@ beforeEach(() => signOutMock.mockReset().mockResolvedValue({ error: null }));
 
 describe("signOut", () => {
   it("ends the session on the server, then goes to the website sign-in", async () => {
-    await expect(signOut()).rejects.toThrow("REDIRECT:https://www.paprnow.in/login");
+    await expect(signOut()).rejects.toThrow("REDIRECT:/login");
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -43,3 +43,13 @@ describe("safeAppPath (no open redirects)", () => {
     expect(safeAppPath("//x", "/onboarding")).toBe("/onboarding");
   });
 });
+
+import { loginUrl } from "@/config/auth";
+describe("loginUrl", () => {
+  it("is a path on the same site and carries the wanted page", () => {
+    expect(loginUrl()).toBe("/login");
+    expect(loginUrl("/invoices?tab=open")).toBe("/login?next=%2Finvoices%3Ftab%3Dopen");
+    expect(loginUrl(undefined, "session")).toBe("/login?reason=session");
+    expect(loginUrl("/dashboard")).toBe("/login");
+  });
+});
