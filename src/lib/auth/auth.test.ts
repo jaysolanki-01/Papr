@@ -48,12 +48,12 @@ describe("safeNext", () => {
 });
 
 describe("signUp", () => {
-  it("creates the user once with the app metadata and sends the link to /auth/callback?next=/onboarding", async () => {
+  it("creates the user once with the app metadata and sends the link to /auth/callback?next=/account/onboarding", async () => {
     expect(await signUp(good)).toEqual({ ok: true });
     expect(auth.signUp).toHaveBeenCalledTimes(1);
     const arg = auth.signUp.mock.calls[0][0];
     expect(arg.email).toBe("asha@studio.in");
-    expect(arg.options.emailRedirectTo).toBe("https://app.paprnow.in/auth/callback?next=/onboarding");
+    expect(arg.options.emailRedirectTo).toBe("https://app.paprnow.in/auth/callback?next=/account/onboarding");
     expect(arg.options.data).toMatchObject({ signup_source: "papr-app", full_name: "Asha Mehta", first_name: "Asha", company_name: "Studio Asha" });
   });
   it("refuses throwaway email addresses before calling Supabase", async () => {
@@ -102,7 +102,7 @@ describe("resend, reset and social", () => {
   it("resend uses the same callback and reports rate limits", async () => {
     auth.resend.mockResolvedValue({ error: null });
     expect(await resendVerification("A@B.in")).toEqual({ ok: true });
-    expect(auth.resend.mock.calls[0][0]).toMatchObject({ type: "signup", email: "a@b.in", options: { emailRedirectTo: "https://app.paprnow.in/auth/callback?next=/onboarding" } });
+    expect(auth.resend.mock.calls[0][0]).toMatchObject({ type: "signup", email: "a@b.in", options: { emailRedirectTo: "https://app.paprnow.in/auth/callback?next=/account/onboarding" } });
     auth.resend.mockResolvedValue({ error: { code: "over_email_send_rate_limit" } });
     expect(await resendVerification("a@b.in")).toMatchObject({ ok: false });
   });
