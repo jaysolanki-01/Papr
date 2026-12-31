@@ -49,7 +49,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
     email: v.email,
     password: v.password,
     options: {
-      emailRedirectTo: `${await origin()}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${await origin()}/auth/callback?next=/account/onboarding`,
       data: {
         signup_source: "papr-app",
         full_name: v.fullName,
@@ -110,7 +110,7 @@ export async function resendVerification(email: string): Promise<AuthResult> {
   const parsed = forgotSchema.safeParse({ email });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email.toLowerCase(), options: { emailRedirectTo: `${await origin()}/auth/callback?next=/onboarding` } });
+  const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email.toLowerCase(), options: { emailRedirectTo: `${await origin()}/auth/callback?next=/account/onboarding` } });
   if (error?.code === "over_email_send_rate_limit") return { ok: false, error: "Please wait a minute before requesting another email." };
   return error ? GENERIC : { ok: true };
 }
