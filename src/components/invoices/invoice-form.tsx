@@ -3,6 +3,7 @@
 import { placeOfSupplyCode, formatPlaceOfSupply } from "@/lib/gst";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import Link from "next/link";
 import { Plus, Trash2, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,8 @@ export function InvoiceForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [isDirty, setIsDirty] = useState(false);
+  useUnsavedChanges(isDirty);
 
   const [clientId, setClientId] = useState(
     invoice?.client_id ?? proposalClientId ?? ""
@@ -296,8 +299,10 @@ export function InvoiceForm({
       if (result.error) {
         setError(result.error);
       } else if ("id" in result && result.id) {
+        setIsDirty(false);
         router.push(`/invoices/${result.id}`);
       } else {
+        setIsDirty(false);
         router.push(`/invoices/${invoice!.id}`);
       }
     });
@@ -306,8 +311,13 @@ export function InvoiceForm({
   // Count top-level items to decide delete availability
   const topLevelCount = items.filter((i) => !i.parent_local_id).length;
 
+  function handleCancel() {
+    if (isDirty && !window.confirm("You have unsaved changes. Leave without saving?")) return;
+    router.push(invoice ? `/invoices/${invoice.id}` : "/invoices");
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onChange={() => !isDirty && setIsDirty(true)}>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <Card>
@@ -779,12 +789,7 @@ export function InvoiceForm({
       </Card>
 
       <div className="flex justify-end gap-3">
-        <Button
-          variant="outline"
-          render={
-            <Link href={invoice ? `/invoices/${invoice.id}` : "/invoices"} />
-          }
-        >
+        <Button variant="outline" onClick={handleCancel}>
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={pending}>

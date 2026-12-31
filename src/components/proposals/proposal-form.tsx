@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,8 @@ export function ProposalForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [isDirty, setIsDirty] = useState(false);
+  useUnsavedChanges(isDirty);
 
   const [clientId, setClientId] = useState(proposal?.client_id ?? "");
   const [projectTitle, setProjectTitle] = useState(
@@ -278,14 +281,20 @@ export function ProposalForm({
         if (result.error) {
           setError(result.error);
         } else if (result.id) {
+          setIsDirty(false);
           router.push(`/proposals/${result.id}`);
         }
       }
     });
   }
 
+  function handleCancel() {
+    if (isDirty && !window.confirm("You have unsaved changes. Leave without saving?")) return;
+    router.push(proposal ? `/proposals/${proposal.id}` : "/proposals");
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onChange={() => !isDirty && setIsDirty(true)}>
       {error && (
         <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
@@ -760,7 +769,7 @@ export function ProposalForm({
       </Card>
 
       <div className="flex justify-end gap-3">
-        <Button variant="outline" render={<Link href="/proposals" />}>
+        <Button variant="outline" onClick={handleCancel}>
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={pending}>
