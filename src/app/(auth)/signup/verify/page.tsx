@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Mail } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ResendButton } from "@/components/auth/resend-button";
@@ -16,6 +17,7 @@ async function Card({ searchParams }: { searchParams: Promise<{ email?: string }
         <Mail size={28} className="text-accent" aria-hidden />
         <p>Open the link to verify your address. Your {TRIAL_DAYS}-day free trial starts as soon as you do. If you don’t see the email, check your spam folder.</p>
         {email && <ResendButton email={email} />}
+        <p><Link href="/signup" className="text-sm text-white underline underline-offset-4">Change email address</Link></p>
       </div>
     </AuthCard>
   );

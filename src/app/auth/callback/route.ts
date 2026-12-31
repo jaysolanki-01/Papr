@@ -28,5 +28,5 @@ export async function GET(request: NextRequest) {
 
   // Someone with no workspace yet (new sign-up or first social sign-in) sets one up first
   const { data: profile } = await createAdminClient().from("profiles").select("id").eq("id", userId).maybeSingle();
-  return NextResponse.redirect(`${origin}${profile ? next : "/onboarding"}`);
+  return NextResponse.redirect(`${origin}${profile ? next : "/onboarding/social"}`);
 }

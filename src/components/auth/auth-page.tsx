@@ -14,7 +14,7 @@ import {
   type SignUpInput,
 } from "@/lib/validations/auth";
 import { cn } from "@/lib/utils";
-import { TRIAL_DAYS } from "@/config/auth";
+import { TRIAL_DAYS, WEBSITE_URL } from "@/config/auth";
 import { AuthShell } from "./auth-shell";
 import { SocialButtons } from "./social-buttons";
 import { Field, FormError, PasswordInput, Submit, TextInput } from "./ui";
@@ -140,7 +140,12 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
           </div>
 
           {/* OAuth buttons — shared for both tabs */}
-          <SocialButtons verb={tab === "signin" ? "Continue with" : "Sign up with"} />
+          <SocialButtons verb={tab === "signin" ? "Continue with" : "Sign up with"}>
+            By continuing you agree to our{" "}
+            <a href={`${WEBSITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="text-white underline underline-offset-2">Terms</a>
+            {" "}and{" "}
+            <a href={`${WEBSITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="text-white underline underline-offset-2">Privacy Policy</a>
+          </SocialButtons>
 
           {/* Sign-in form */}
           {tab === "signin" && (
@@ -280,19 +285,22 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
                 />
                 <label htmlFor="su-terms" className="text-xs leading-relaxed text-muted">
                   I agree to the{" "}
-                  <Link href="/terms" className="underline underline-offset-4 hover:text-white">
+                  <a href={`${WEBSITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">
                     Terms
-                  </Link>{" "}
+                  </a>{" "}
                   and{" "}
-                  <Link href="/privacy" className="underline underline-offset-4 hover:text-white">
+                  <a href={`${WEBSITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">
                     Privacy Policy
-                  </Link>
+                  </a>
                   .
                 </label>
               </div>
               {signupForm.formState.errors.acceptTerms && (
                 <FormError>{signupForm.formState.errors.acceptTerms.message}</FormError>
               )}
+              <p className="text-center text-xs text-muted">
+                Your {TRIAL_DAYS}-day free trial starts when you verify your email. No credit card required.
+              </p>
               <Submit pending={suPending}>Create account &amp; start trial</Submit>
             </form>
           )}

@@ -26,7 +26,7 @@ async function Card() {
 export default function ResetPage() {
   return (
     <AuthShell>
-      <Suspense fallback={<AuthCard title="Choose a new password"><div className="h-40" /></AuthCard>}>
+      <Suspense fallback={<AuthCard title="Checking your link…"><div className="h-40" /></AuthCard>}>
         <Card />
       </Suspense>
     </AuthShell>
