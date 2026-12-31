@@ -551,7 +551,7 @@ HOW TO HANDLE A RAW PROMPT:
           .from("invoices")
           .insert({
             company_id: companyId,
-            client_id: clientId,
+            client_id: client.id,
             invoice_date: isoToday,
             due_date: isoDue,
             invoice_type: "standard",
@@ -651,7 +651,7 @@ HOW TO HANDLE A RAW PROMPT:
           .from("proposals")
           .insert({
             company_id: companyId,
-            client_id: clientId,
+            client_id: client.id,
             project_title: a.project_title,
             status: "draft",
             subtotal_paise: subtotalPaise,
