@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Circle } from "lucide-react";
@@ -21,6 +21,12 @@ import { Field, FormError, PasswordInput, Submit, TextInput } from "./ui";
 
 export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "signup" }) {
   const [tab, setTab] = useState<"signin" | "signup">(defaultTab);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("tab") === "signup") setTab("signup");
+    else if (p.get("tab") === "signin") setTab("signin");
+  }, []);
 
   // --- Sign-in state ---
   const loginForm = useForm<LoginInput>({ resolver: zodResolver(loginSchema), mode: "onTouched" });
