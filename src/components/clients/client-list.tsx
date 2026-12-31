@@ -197,11 +197,11 @@ export function ClientList({
                     href={`/clients/${client.id}`}
                     className="min-w-0 flex-1"
                   >
-                    <h3 className="truncate text-sm font-medium group-hover:text-primary">
+                    <h3 className="text-sm font-medium group-hover:text-primary">
                       {client.client_name}
                     </h3>
                     {client.company_name && (
-                      <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                         <Building2 className="h-3 w-3 shrink-0" />
                         {client.company_name}
                       </p>
