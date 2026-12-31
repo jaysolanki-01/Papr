@@ -35,8 +35,10 @@ export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
 
   const profile = await fetchProfileById(user.id);
 
+  // Signed in and verified but no workspace yet (signed up, never finished setting up): go and finish.
+  // Sending them to /login here looped forever, because signed-in users are bounced from /login to /dashboard.
   if (!profile) {
-    redirect("/login");
+    redirect("/onboarding");
   }
 
   if (!profile.is_active) {
