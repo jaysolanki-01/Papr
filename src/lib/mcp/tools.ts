@@ -106,61 +106,125 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
       },
       {
         name: "create_invoice",
-        description: "Create a draft invoice for a client. Use list_clients first to get client_id. Items are line items with description, quantity, and rate in rupees. The invoice is created as a draft and the owner is notified on the platform.",
+        description: `Create a draft invoice from the user's request.
+
+HOW TO HANDLE A RAW PROMPT:
+1. Extract: client name, service(s) with description + rate in ₹ + quantity, any notes or due date.
+2. If anything critical is missing, ask ONLY for what's missing before calling this tool:
+   - No client name → "Which client is this invoice for?"
+   - No rate on a line item → "What is the rate for [service]?"
+   - No service description → "What service or product should be on the invoice?"
+3. Never assume or invent a rate. Never ask for info already given.
+4. Pass client_name (the name as the user said it) — the server matches it automatically. Only pass client_id if you already have the UUID.
+5. After creating, confirm the total and link to the user.`,
         inputSchema: {
           type: "object",
           properties: {
-            client_id: { type: "string", description: "Client UUID from list_clients" },
+            client_id: { type: "string", description: "Client UUID (use this OR client_name, not both)" },
+            client_name: { type: "string", description: "Client name as the user said it — server matches by name automatically" },
             items: {
               type: "array",
-              description: "Line items",
+              description: "Line items — each must have an explicit description and rate",
               items: {
                 type: "object",
                 properties: {
-                  description: { type: "string" },
-                  quantity: { type: "number", description: "Default 1" },
-                  rate: { type: "number", description: "Rate in rupees (₹)" },
+                  description: { type: "string", description: "Service or product description" },
+                  quantity: { type: "number", description: "Quantity (default 1)" },
+                  rate: { type: "number", description: "Rate in rupees (₹) — must be explicit, never assumed" },
                   tax_percent: { type: "number", description: "GST % e.g. 18. Default 0." },
                 },
                 required: ["description", "rate"],
               },
             },
-            notes: { type: "string", description: "Optional notes on the invoice" },
+            notes: { type: "string", description: "Optional notes visible on the invoice" },
             due_days: { type: "number", description: "Days until due date from today. Default 15." },
           },
-          required: ["client_id", "items"],
+          required: ["items"],
         },
       },
       {
         name: "create_proposal",
-        description: "Create a draft proposal for a client. Use list_clients first to get client_id. Items are deliverables/services with description, quantity, and rate in rupees. Owner is notified on the platform.",
+        description: `Create a draft proposal from the user's request.
+
+HOW TO HANDLE A RAW PROMPT:
+1. Extract: client name, project title, deliverable(s) with description + rate in ₹ + quantity, any notes.
+2. If anything critical is missing, ask ONLY for what's missing before calling this tool:
+   - No client name → "Which client is this proposal for?"
+   - No project title → "What should the project be called?"
+   - No rate on a deliverable → "What is the price for [deliverable]?"
+   - No deliverable description → "What services or deliverables should be included?"
+3. Never assume or invent a rate. Never ask for info already given.
+4. Pass client_name (the name as the user said it) — the server matches it automatically. Only pass client_id if you already have the UUID.
+5. After creating, confirm the total and link to the user.`,
         inputSchema: {
           type: "object",
           properties: {
-            client_id: { type: "string", description: "Client UUID from list_clients" },
+            client_id: { type: "string", description: "Client UUID (use this OR client_name, not both)" },
+            client_name: { type: "string", description: "Client name as the user said it — server matches by name automatically" },
             project_title: { type: "string", description: "Title of the project or engagement" },
             items: {
               type: "array",
-              description: "Deliverables / service line items",
+              description: "Deliverables / service line items — each must have an explicit description and rate",
               items: {
                 type: "object",
                 properties: {
-                  description: { type: "string" },
-                  quantity: { type: "number", description: "Default 1" },
-                  rate: { type: "number", description: "Rate in rupees (₹)" },
+                  description: { type: "string", description: "Deliverable or service description" },
+                  quantity: { type: "number", description: "Quantity (default 1)" },
+                  rate: { type: "number", description: "Rate in rupees (₹) — must be explicit, never assumed" },
                   tax_percent: { type: "number", description: "GST % e.g. 18. Default 0." },
                 },
                 required: ["description", "rate"],
               },
             },
-            notes: { type: "string", description: "Optional notes or scope of work" },
+            notes: { type: "string", description: "Optional scope of work or notes" },
             valid_days: { type: "number", description: "Days until proposal expires. Default 30." },
           },
-          required: ["client_id", "project_title", "items"],
+          required: ["project_title", "items"],
         },
       },
     ],
   }));
+
+  // Resolve a client by id or name, returning the row or a helpful error message.
+  async function resolveClient(clientId?: string, clientName?: string): Promise<
+    { client: any; error?: never } | { error: string; client?: never }
+  > {
+    if (!clientId && !clientName) {
+      const { data } = await supabase
+        .from("clients").select("client_name, company_name")
+        .eq("company_id", companyId).eq("is_archived", false).order("client_name");
+      const list = (data ?? []).map((c: any) => `• ${c.company_name ?? c.client_name}`).join("\n");
+      return { error: `Which client is this for? Here are your clients:\n${list}` };
+    }
+
+    if (clientId) {
+      const { data, error } = await supabase
+        .from("clients").select("*").eq("id", clientId).eq("company_id", companyId).single();
+      if (error || !data) return { error: "Client not found. Use list_clients to see valid clients." };
+      return { client: data };
+    }
+
+    // Fuzzy match by client_name or company_name
+    const { data } = await supabase
+      .from("clients")
+      .select("id, client_name, company_name, billing_address, city, state, pincode")
+      .eq("company_id", companyId)
+      .eq("is_archived", false)
+      .or(`client_name.ilike.%${clientName}%,company_name.ilike.%${clientName}%`);
+
+    if (!data || data.length === 0) {
+      const { data: all } = await supabase
+        .from("clients").select("client_name, company_name")
+        .eq("company_id", companyId).eq("is_archived", false).order("client_name");
+      const list = (all ?? []).map((c: any) => `• ${c.company_name ?? c.client_name}`).join("\n");
+      return { error: `No client found matching "${clientName}". Your clients are:\n${list}\n\nWhich client did you mean?` };
+    }
+
+    if (data.length === 1) return { client: data[0] };
+
+    const list = data.map((c: any) => `• ${c.company_name ?? c.client_name}`).join("\n");
+    return { error: `Multiple clients match "${clientName}":\n${list}\n\nWhich one did you mean? Please be more specific.` };
+  }
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
@@ -423,20 +487,13 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
 
       // ── CREATE INVOICE ────────────────────────────────────────────────────
       if (name === "create_invoice") {
-        const clientId: string = a.client_id;
+        const resolved = await resolveClient(a.client_id, a.client_name);
+        if (resolved.error) {
+          return { content: [{ type: "text", text: resolved.error }] };
+        }
+        const client = resolved.client;
         const items: any[] = a.items ?? [];
         const dueDays: number = a.due_days ?? 15;
-
-        const { data: client, error: clientErr } = await supabase
-          .from("clients")
-          .select("client_name, company_name, billing_address, city, state, pincode")
-          .eq("id", clientId)
-          .eq("company_id", companyId)
-          .single();
-
-        if (clientErr || !client) {
-          return { content: [{ type: "text", text: "Client not found. Use list_clients to get valid client IDs." }], isError: true };
-        }
 
         const today = new Date();
         const dueDate = new Date(today);
@@ -546,20 +603,13 @@ export function createMcpServer(supabase: SupabaseClient<any>, companyId: string
 
       // ── CREATE PROPOSAL ───────────────────────────────────────────────────
       if (name === "create_proposal") {
-        const clientId: string = a.client_id;
+        const resolved = await resolveClient(a.client_id, a.client_name);
+        if (resolved.error) {
+          return { content: [{ type: "text", text: resolved.error }] };
+        }
+        const client = resolved.client;
         const items: any[] = a.items ?? [];
         const validDays: number = a.valid_days ?? 30;
-
-        const { data: client, error: clientErr } = await supabase
-          .from("clients")
-          .select("client_name, company_name")
-          .eq("id", clientId)
-          .eq("company_id", companyId)
-          .single();
-
-        if (clientErr || !client) {
-          return { content: [{ type: "text", text: "Client not found. Use list_clients to get valid client IDs." }], isError: true };
-        }
 
         const today = new Date();
         const expiryDate = new Date(today);
