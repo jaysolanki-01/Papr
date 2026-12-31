@@ -44,7 +44,7 @@ export async function createWorkspace(formData: FormData): Promise<OnboardingRes
     return { success: false, error: companyError?.message ?? "Failed to create workspace." };
   }
 
-  // Create profile as owner
+  // Create profile as owner; record terms acceptance (email users accepted at sign-up, social users accept on the onboarding form)
   const { error: profileError } = await admin.from("profiles").insert({
     id: user.id,
     company_id: company.id,
@@ -52,6 +52,7 @@ export async function createWorkspace(formData: FormData): Promise<OnboardingRes
     email: user.email!,
     role: "owner",
     is_active: true,
+    terms_accepted_at: new Date().toISOString(),
   });
 
   if (profileError) {
