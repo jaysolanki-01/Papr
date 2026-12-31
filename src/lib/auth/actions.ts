@@ -122,7 +122,7 @@ export async function login(input: LoginInput, next?: string): Promise<AuthResul
   const { error } = await supabase.auth.signInWithPassword({ email: parsed.data.email.toLowerCase(), password: parsed.data.password });
   if (error) {
     if (error.code === "email_not_confirmed") return { ok: false, field: "unverified", error: "Please verify your email address first. We can send the link again." };
-    return { ok: false, error: "Incorrect email or password." };
+    return { ok: false, error: "Email or password is incorrect." };
   }
   redirect(safeNext(next));
 }
@@ -145,5 +145,6 @@ export async function updatePassword(input: ResetInput): Promise<AuthResult> {
   if (!data.user) return { ok: false, error: "This reset link has expired. Request a new one." };
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return error.code === "weak_password" ? { ok: false, field: "password", error: "That password is too easy to guess. Try a longer, less common one." } : GENERIC;
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/dashboard");
 }
