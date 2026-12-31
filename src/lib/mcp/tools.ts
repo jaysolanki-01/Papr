@@ -185,10 +185,18 @@ HOW TO HANDLE A RAW PROMPT:
     ],
   }));
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   // Resolve a client by id or name, returning the row or a helpful error message.
   async function resolveClient(clientId?: string, clientName?: string): Promise<
     { client: any; error?: never } | { error: string; client?: never }
   > {
+    // If client_id is not a UUID, treat it as a name (handles old schema clients)
+    if (clientId && !UUID_RE.test(clientId)) {
+      clientName = clientId;
+      clientId = undefined;
+    }
+
     if (!clientId && !clientName) {
       const { data } = await supabase
         .from("clients").select("client_name, company_name")
