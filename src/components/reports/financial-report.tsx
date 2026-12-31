@@ -142,8 +142,8 @@ function exportPdf(report: FinancialReport) {
 <p class="period">${report.period.from} &mdash; ${report.period.to}</p>
 
 <div class="summary">
-  <div class="card"><div class="card-title">Revenue</div><div class="card-value green">${fmt(report.revenue.totalPaidPaise)}</div><div>${report.revenue.invoiceCount} invoices</div></div>
-  <div class="card"><div class="card-title">Expenses</div><div class="card-value red">${fmt(report.expenses.totalExpensesPaise)}</div><div>${report.expenses.expenseCount} expenses</div></div>
+  <div class="card"><div class="card-title">Revenue</div><div class="card-value green">${fmt(report.revenue.totalPaidPaise)}</div><div>${report.revenue.invoiceCount} invoice${report.revenue.invoiceCount !== 1 ? "s" : ""}</div></div>
+  <div class="card"><div class="card-title">Expenses</div><div class="card-value red">${fmt(report.expenses.totalExpensesPaise)}</div><div>${report.expenses.expenseCount} expense${report.expenses.expenseCount !== 1 ? "s" : ""}</div></div>
   <div class="card"><div class="card-title">Net Income</div><div class="card-value ${report.netIncomePaise >= 0 ? "green" : "red"}">${fmt(report.netIncomePaise)}</div></div>
   <div class="card"><div class="card-title">Outstanding</div><div class="card-value amber">${fmt(report.revenue.totalOutstandingPaise)}</div><div>${report.revenue.totalOverduePaise > 0 ? fmt(report.revenue.totalOverduePaise) + " overdue" : "No overdue"}</div></div>
 </div>
@@ -331,13 +331,13 @@ export function FinancialReportView() {
             <SummaryCard
               title="Revenue"
               value={formatCurrency(report.revenue.totalPaidPaise)}
-              subtitle={`${report.revenue.invoiceCount} invoices`}
+              subtitle={`${report.revenue.invoiceCount} invoice${report.revenue.invoiceCount !== 1 ? "s" : ""}`}
               variant="green"
             />
             <SummaryCard
               title="Expenses"
               value={formatCurrency(report.expenses.totalExpensesPaise)}
-              subtitle={`${report.expenses.expenseCount} expenses`}
+              subtitle={`${report.expenses.expenseCount} expense${report.expenses.expenseCount !== 1 ? "s" : ""}`}
               variant="red"
             />
             <SummaryCard
