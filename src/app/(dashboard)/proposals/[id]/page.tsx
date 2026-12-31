@@ -216,12 +216,13 @@ export default async function ProposalDetailsPage({
           <CardTitle className="text-base">Line Items</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Service</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">Qty</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">Rate</TableHead>
                 <TableHead className="hidden sm:table-cell text-right">
                   Tax
                 </TableHead>
@@ -249,24 +250,29 @@ export default async function ProposalDetailsPage({
                           {item.description}
                         </p>
                       )}
+                      <p className="sm:hidden text-xs text-muted-foreground">
+                        {item.quantity} {item.unit} × {formatCurrency(item.rate_paise)}
+                        {item.tax_percent ? ` + ${item.tax_percent}% tax` : ""}
+                      </p>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right text-sm">
+                  <TableCell className="hidden sm:table-cell text-right text-sm">
                     {item.quantity} {item.unit}
                   </TableCell>
-                  <TableCell className="text-right text-sm">
+                  <TableCell className="hidden sm:table-cell text-right text-sm">
                     {formatCurrency(item.rate_paise)}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-right text-sm">
                     {item.tax_percent}%
                   </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
+                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
                     {formatCurrency(item.total_paise)}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
 
           <Separator className="my-3" />
 
