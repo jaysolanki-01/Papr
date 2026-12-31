@@ -15,7 +15,7 @@ export function TrialBanner({ trial }: { trial: TrialStatus }) {
       <div className="flex items-center gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span className="flex-1">
-          Your 7-day trial has ended. Upgrade to keep sending invoices and proposals.{" "}
+          Your free trial has ended. Upgrade to keep sending invoices and proposals.{" "}
           <Link href="/billing" className="font-medium underline underline-offset-2">Upgrade now →</Link>
         </span>
       </div>

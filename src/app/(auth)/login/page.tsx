@@ -212,7 +212,7 @@ export default function LoginPage() {
         <p className="text-center text-sm text-muted-foreground">
           New here?{" "}
           <Link href="/signup" className="font-medium text-primary hover:underline">
-            Start your 7-day free trial
+            Start your 30-day free trial
           </Link>
         </p>
 

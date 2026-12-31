@@ -38,7 +38,7 @@ export function describeActivity(counts: MailContext["counts"]): string | null {
 export function welcomeEmail(c: MailContext): EmailSpec {
   const step = c.nextStep;
   return {
-    subject: subj(c, "your 7-day free trial has started"),
+    subject: subj(c, "your 30-day free trial has started"),
     preheader: `Your trial runs until ${formatDateIST(c.trialEndsAt)}.`,
     greeting: hi(c),
     paragraphs: [

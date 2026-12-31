@@ -182,7 +182,7 @@ export default async function BillingPage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Billing &amp; Plans</h1>
         <p className="text-muted-foreground text-sm">
-          Every plan starts with a 7-day free trial. No auto-renewal — you pay when you choose to renew.
+          Every plan starts with a 30-day free trial. No auto-renewal — you pay when you choose to renew.
         </p>
       </div>
 

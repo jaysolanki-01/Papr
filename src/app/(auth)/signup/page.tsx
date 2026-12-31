@@ -90,7 +90,7 @@ export default function SignupPage() {
             <h1 className="text-2xl font-semibold">Check your email</h1>
             <p className="text-sm text-muted-foreground">
               We sent a confirmation link to <strong className="text-foreground">{email}</strong>.
-              Click it to activate your account and start your 7-day free trial.
+              Click it to activate your account and start your 30-day free trial.
             </p>
           </div>
           <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
@@ -116,7 +116,7 @@ export default function SignupPage() {
         <div className="flex flex-col items-center gap-2">
           <Image src="/logo-icon.png" alt="Papr" width={40} height={40} className="rounded-xl" />
           <h1 className="text-2xl font-semibold tracking-tight">Start your free trial</h1>
-          <p className="text-sm text-muted-foreground">7 days free — no card required</p>
+          <p className="text-sm text-muted-foreground">30 days free — no card required</p>
         </div>
 
         {/* OAuth buttons */}

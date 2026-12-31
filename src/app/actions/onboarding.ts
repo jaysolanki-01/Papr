@@ -29,7 +29,7 @@ export async function createWorkspace(formData: FormData): Promise<OnboardingRes
 
   if (!companyName) return { success: false, error: "Company name is required." };
 
-  // Create company with 7-day trial
+  // Create company with 30-day trial
   const { data: company, error: companyError } = await admin
     .from("companies")
     .insert({
