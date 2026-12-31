@@ -18,6 +18,7 @@ import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/i
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
 import { PaymentLinkButton } from "@/components/invoices/payment-link-button";
+import { InvoicePdfPreview } from "@/components/invoices/invoice-pdf-preview";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, InvoiceStatus } from "@/types";
@@ -229,6 +230,8 @@ export default async function InvoiceDetailsPage({
           </CardContent>
         </Card>
       )}
+
+      <InvoicePdfPreview invoiceId={id} />
 
       <Card>
         <CardHeader>
