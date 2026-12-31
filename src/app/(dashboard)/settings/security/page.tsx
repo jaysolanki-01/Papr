@@ -1,22 +1,66 @@
 import Link from "next/link";
-import { Shield, KeyRound, Users, Clock } from "lucide-react";
+import { Shield, KeyRound, Users, Clock, Activity } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/guard";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate } from "@/lib/utils/dates";
+
+const ACTION_LABELS: Record<string, string> = {
+  INSERT: "Created",
+  UPDATE: "Updated",
+  DELETE: "Deleted",
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  invoices: "invoice",
+  proposals: "proposal",
+  payments: "payment",
+  clients: "client",
+  expenses: "expense",
+  recurring_invoices: "recurring invoice",
+};
+
+function describeLog(action: string, entityType: string): string {
+  const verb = ACTION_LABELS[action] ?? action;
+  const entity = ENTITY_LABELS[entityType] ?? entityType.replace(/_/g, " ");
+  return `${verb} ${entity}`;
+}
 
 export default async function SecuritySettingsPage() {
   const profile = await requirePermission("settings:company");
   const supabase = await createClient();
+  const admin = createAdminClient();
 
-  const { data: teamMembers } = await supabase
-    .from("profiles")
-    .select("id, full_name, role, is_active, created_at")
-    .eq("company_id", profile.company_id)
-    .order("created_at", { ascending: true });
+  const [teamMembersResult, activityResult] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, full_name, role, is_active, created_at")
+      .eq("company_id", profile.company_id)
+      .order("created_at", { ascending: true }),
+    admin
+      .from("activity_logs")
+      .select("id, action, entity_type, created_at, user:profiles!activity_logs_user_id_fkey(full_name)")
+      .eq("company_id", profile.company_id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
-  const members = teamMembers ?? [];
+  const members = teamMembersResult.data ?? [];
+  type LogRow = {
+    id: string;
+    action: string;
+    entity_type: string;
+    created_at: string;
+    user: { full_name: string }[] | { full_name: string } | null;
+  };
+  const activityLogs = (activityResult.data ?? []) as unknown as LogRow[];
+  function logUserName(log: LogRow): string {
+    if (!log.user) return "System";
+    if (Array.isArray(log.user)) return log.user[0]?.full_name ?? "System";
+    return log.user.full_name;
+  }
   const activeCount = members.filter((m) => m.is_active).length;
   const inactiveCount = members.filter((m) => !m.is_active).length;
 
@@ -156,6 +200,39 @@ export default async function SecuritySettingsPage() {
           <p>
             Service-role keys are used exclusively on the server. No sensitive
             credentials reach the browser.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center gap-2">
+          <Activity className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-base">Activity Log</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {activityLogs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {activityLogs.map((log) => (
+                <div key={log.id} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium capitalize">
+                      {describeLog(log.action, log.entity_type)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      by {logUserName(log)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-xs text-muted-foreground">
+                    {formatDate(log.created_at)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Showing the last {activityLogs.length} event{activityLogs.length !== 1 ? "s" : ""}.
           </p>
         </CardContent>
       </Card>
