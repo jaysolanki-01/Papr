@@ -122,7 +122,7 @@ const s = StyleSheet.create({
 
   /* header */
   header: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 30, paddingTop: 18, paddingBottom: 14 },
-  logo: { width: 148, height: 30 },
+  logo: { width: 148, maxHeight: 60 },
   tagline: { fontSize: 7.5, color: MUTED, letterSpacing: 0.5, marginTop: 4 },
   companyName: { fontSize: 9, fontFamily: "DejaVuSans-Bold", marginTop: 8 },
   iconRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },

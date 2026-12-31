@@ -566,18 +566,25 @@ export function InvoiceForm({
                     <Label>
                       {item.is_heading ? "Service Name *" : "Description *"}
                     </Label>
-                    <Input
-                      value={item.description}
-                      onChange={(e) =>
-                        updateItem(item.local_id, "description", e.target.value)
-                      }
-                      placeholder={
-                        item.is_heading
-                          ? "e.g. Digital Marketing Services"
-                          : "Service or product description"
-                      }
-                      className={item.is_heading ? "font-medium" : ""}
-                    />
+                    {item.is_heading ? (
+                      <Input
+                        value={item.description}
+                        onChange={(e) =>
+                          updateItem(item.local_id, "description", e.target.value)
+                        }
+                        placeholder="e.g. Digital Marketing Services"
+                        className="font-medium"
+                      />
+                    ) : (
+                      <Textarea
+                        value={item.description}
+                        onChange={(e) =>
+                          updateItem(item.local_id, "description", e.target.value)
+                        }
+                        placeholder="Service or product description"
+                        rows={2}
+                      />
+                    )}
                   </div>
 
                   {item.is_heading && (
