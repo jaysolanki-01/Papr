@@ -140,121 +140,169 @@ export function ServiceList({ services, canManage }: ServiceListProps) {
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <Table className="table-fixed w-full">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-full">Name</TableHead>
-                <TableHead className="hidden sm:table-cell w-28">
-                  Category
-                </TableHead>
-                <TableHead className="hidden md:table-cell w-24">
-                  Billing
-                </TableHead>
-                <TableHead className="text-right w-28">Default Rate</TableHead>
-                <TableHead className="hidden lg:table-cell text-right w-16">
-                  Tax
-                </TableHead>
-                {canManage && (
-                  <TableHead className="w-10">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((service) => (
-                <TableRow key={service.id}>
-                  <TableCell>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium leading-snug">
-                        {service.name}
-                      </p>
+        <>
+          {/* Mobile cards (phones) */}
+          <div className="sm:hidden space-y-2">
+            {filtered.map((service) => (
+              <Card key={service.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium leading-snug">{service.name}</p>
                       {service.description && (
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
                           {service.description}
                         </p>
                       )}
-                      {service.hsn_sac && (
-                        <span className="text-xs text-muted-foreground">
-                          HSN/SAC: {service.hsn_sac}
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {service.category && (
+                          <Badge variant="secondary" className="text-xs">
+                            {service.category}
+                          </Badge>
+                        )}
+                        <span className="text-xs text-muted-foreground capitalize">
+                          Per {service.billing_unit}
                         </span>
+                        {service.default_tax_percent != null && (
+                          <span className="text-xs text-muted-foreground">
+                            {service.default_tax_percent}% tax
+                          </span>
+                        )}
+                        {service.hsn_sac && (
+                          <span className="text-xs text-muted-foreground">
+                            HSN/SAC: {service.hsn_sac}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <p className="text-sm font-medium">
+                        {service.default_rate_paise != null
+                          ? formatCurrency(service.default_rate_paise)
+                          : "—"}
+                      </p>
+                      {canManage && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger>
+                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem render={<Link href={`/services/${service.id}/edit`} />}>
+                              <Pencil className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleToggleActive(service.id, !service.is_active)}
+                              disabled={pending}
+                            >
+                              {service.is_active ? (
+                                <><PowerOff className="mr-2 h-4 w-4" />Deactivate</>
+                              ) : (
+                                <><Power className="mr-2 h-4 w-4" />Activate</>
+                              )}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
                     </div>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    {service.category ? (
-                      <Badge variant="secondary" className="text-xs">
-                        {service.category}
-                      </Badge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-sm capitalize">
-                    Per {service.billing_unit}
-                  </TableCell>
-                  <TableCell className="text-right text-sm">
-                    {service.default_rate_paise != null
-                      ? formatCurrency(service.default_rate_paise)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="hidden lg:table-cell text-right text-sm">
-                    {service.default_tax_percent != null
-                      ? `${service.default_tax_percent}%`
-                      : "—"}
-                  </TableCell>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Desktop table (sm+) */}
+          <Card className="hidden sm:block overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="w-32">Category</TableHead>
+                  <TableHead className="hidden md:table-cell w-28">Billing</TableHead>
+                  <TableHead className="text-right w-32">Default Rate</TableHead>
+                  <TableHead className="hidden lg:table-cell text-right w-16">Tax</TableHead>
                   {canManage && (
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            render={
-                              <Link href={`/services/${service.id}/edit`} />
-                            }
-                          >
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              handleToggleActive(
-                                service.id,
-                                !service.is_active
-                              )
-                            }
-                            disabled={pending}
-                          >
-                            {service.is_active ? (
-                              <>
-                                <PowerOff className="mr-2 h-4 w-4" />
-                                Deactivate
-                              </>
-                            ) : (
-                              <>
-                                <Power className="mr-2 h-4 w-4" />
-                                Activate
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    <TableHead className="w-10">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   )}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((service) => (
+                  <TableRow key={service.id}>
+                    <TableCell className="min-w-0">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium leading-snug">{service.name}</p>
+                        {service.description && (
+                          <p className="truncate text-xs text-muted-foreground max-w-xs">
+                            {service.description}
+                          </p>
+                        )}
+                        {service.hsn_sac && (
+                          <span className="text-xs text-muted-foreground">
+                            HSN/SAC: {service.hsn_sac}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {service.category ? (
+                        <Badge variant="secondary" className="text-xs whitespace-nowrap">
+                          {service.category}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell text-sm capitalize whitespace-nowrap">
+                      Per {service.billing_unit}
+                    </TableCell>
+                    <TableCell className="text-right text-sm whitespace-nowrap">
+                      {service.default_rate_paise != null
+                        ? formatCurrency(service.default_rate_paise)
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell text-right text-sm">
+                      {service.default_tax_percent != null
+                        ? `${service.default_tax_percent}%`
+                        : "—"}
+                    </TableCell>
+                    {canManage && (
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger>
+                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem render={<Link href={`/services/${service.id}/edit`} />}>
+                              <Pencil className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleToggleActive(service.id, !service.is_active)}
+                              disabled={pending}
+                            >
+                              {service.is_active ? (
+                                <><PowerOff className="mr-2 h-4 w-4" />Deactivate</>
+                              ) : (
+                                <><Power className="mr-2 h-4 w-4" />Activate</>
+                              )}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       )}
 
       <p className="text-xs text-muted-foreground">
