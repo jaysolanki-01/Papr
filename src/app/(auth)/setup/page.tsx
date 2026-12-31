@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { loginUrl } from "@/config/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { SetupForm } from "./setup-form";
@@ -18,7 +19,7 @@ async function SetupGate() {
   const { count } = await admin
     .from("companies")
     .select("*", { count: "exact", head: true });
-  if (count && count > 0) redirect("/login");
+  if (count && count > 0) redirect(loginUrl());
 
   return <SetupForm />;
 }

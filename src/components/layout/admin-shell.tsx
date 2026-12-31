@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { signOut } from "@/app/actions/auth";
 import { RouteProgress } from "@/components/ui/route-progress";
 import {
   LayoutDashboard,
@@ -39,15 +39,12 @@ interface AdminShellProps {
 
 export function AdminShell({ children, profile }: AdminShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSignOut = useCallback(async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-  }, [router]);
+    await signOut(); // clears the shared session on the server, then goes to the website sign-in
+  }, []);
 
   const isActive = (item: (typeof adminNavItems)[number]) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href);

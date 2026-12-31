@@ -1,5 +1,6 @@
 "use client";
 
+import { loginUrl } from "@/config/auth";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { setupCompany } from "@/app/actions/setup";
@@ -29,7 +30,7 @@ export function SetupForm() {
     }
 
     setDone(true);
-    setTimeout(() => router.push("/login"), 2000);
+    setTimeout(() => window.location.assign(loginUrl()), 2000);
   }
 
   if (done) {

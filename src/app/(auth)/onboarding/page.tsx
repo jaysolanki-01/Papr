@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
+import { loginUrl } from "@/config/auth";
 import { createWorkspace } from "@/app/actions/onboarding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) { router.replace("/login"); return; }
+      if (!data.user) { window.location.replace(loginUrl("/onboarding")); return; }
       const name = data.user.user_metadata?.full_name as string;
       const company = data.user.user_metadata?.company_name as string;
       if (name) setOwnerName(name);

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cacheTag, cacheLife } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { loginUrl } from "@/config/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasPermission } from "@/lib/permissions/roles";
 import type { Profile, UserRole } from "@/types";
@@ -29,18 +30,21 @@ export const getAuthenticatedProfile = cache(async (): Promise<Profile> => {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect("/login");
+  // Signed out, or the email is not confirmed: sign in on the website, then come back
+  if (!user || !user.email_confirmed_at) {
+    redirect(loginUrl(undefined, "session"));
   }
 
   const profile = await fetchProfileById(user.id);
 
+  // Verified but no workspace yet (signed up, not onboarded): finish setting up the account
   if (!profile) {
-    redirect("/login");
+    redirect("/onboarding");
   }
 
+  // Switched off by an admin. The website explains it instead of bouncing the person back here.
   if (!profile.is_active) {
-    redirect("/login");
+    redirect(loginUrl(undefined, "inactive"));
   }
 
   return profile;

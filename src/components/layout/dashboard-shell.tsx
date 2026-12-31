@@ -2,14 +2,13 @@
 
 import { useState, useCallback } from "react";
 import { ViewTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { MobileNav } from "./mobile-nav";
 import { TrialBanner } from "./trial-banner";
 import { RouteProgress } from "@/components/ui/route-progress";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { createClient } from "@/lib/supabase/client";
+import { signOut } from "@/app/actions/auth";
 import type { Profile } from "@/types";
 import type { TrialStatus } from "@/app/actions/trial";
 import { cn } from "@/lib/utils";
@@ -24,13 +23,10 @@ interface DashboardShellProps {
 export function DashboardShell({ children, profile, unreadCount = 0, trial }: DashboardShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const router = useRouter();
 
   const handleSignOut = useCallback(async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-  }, [router]);
+    await signOut(); // clears the shared session on the server, then goes to the website sign-in
+  }, []);
 
   return (
     <TooltipProvider delay={0}>
