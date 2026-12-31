@@ -529,19 +529,18 @@ HOW TO HANDLE A RAW PROMPT:
             quantity: qty,
             unit: "pcs",
             rate_paise: Math.round(rate * 100),
-            discount_percent: 0,
             discount_amount_paise: 0,
             taxable_amount_paise: lineTotalPaise,
-            tax_percent: taxPct,
             cgst_percent: 0,
-            sgst_percent: 0,
-            igst_percent: 0,
             cgst_amount_paise: 0,
+            sgst_percent: 0,
             sgst_amount_paise: 0,
+            igst_percent: taxPct,
             igst_amount_paise: taxPaise,
+            total_tax_paise: taxPaise,
             total_paise: lineTotalPaise + taxPaise,
             is_heading: false,
-            parent_line_item_id: null,
+            parent_item_id: null,
           };
         });
 
@@ -581,7 +580,7 @@ HOW TO HANDLE A RAW PROMPT:
 
         // Insert line items
         if (lineItems.length > 0) {
-          await supabase.from("invoice_line_items").insert(
+          await supabase.from("invoice_items").insert(
             lineItems.map((li) => ({ ...li, invoice_id: invoice.id }))
           );
         }
@@ -634,14 +633,22 @@ HOW TO HANDLE A RAW PROMPT:
           subtotalPaise += lineTotalPaise;
           totalTaxPaise += taxPaise;
           return {
-            sort_order: idx,
-            description: it.description,
+            sort_order: idx + 1,
+            service_id: null,
+            service_name: it.description ?? "",
+            description: it.description ?? null,
             quantity: qty,
-            unit: "pcs",
+            unit: "unit",
             rate_paise: Math.round(rate * 100),
+            discount_percent: 0,
+            discount_amount_paise: 0,
+            taxable_amount_paise: lineTotalPaise,
             tax_percent: taxPct,
+            tax_amount_paise: taxPaise,
             total_paise: lineTotalPaise + taxPaise,
-            is_heading: false,
+            is_optional: false,
+            phase: null,
+            hsn_sac: null,
           };
         });
 
@@ -655,7 +662,7 @@ HOW TO HANDLE A RAW PROMPT:
             project_title: a.project_title,
             status: "draft",
             subtotal_paise: subtotalPaise,
-            tax_paise: totalTaxPaise,
+            tax_amount_paise: totalTaxPaise,
             total_paise: totalPaise,
             notes: a.notes ?? null,
             valid_until: expiryDate.toISOString().slice(0, 10),
@@ -669,7 +676,7 @@ HOW TO HANDLE A RAW PROMPT:
 
         // Insert line items if the table exists
         if (lineItems.length > 0) {
-          await supabase.from("proposal_line_items").insert(
+          await supabase.from("proposal_items").insert(
             lineItems.map((li) => ({ ...li, proposal_id: proposal.id }))
           );
         }
