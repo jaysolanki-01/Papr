@@ -38,7 +38,12 @@ const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
 };
 
 async function BillingStatusBanner() {
-  const status = await getBillingStatus();
+  let status;
+  try {
+    status = await getBillingStatus();
+  } catch {
+    return null;
+  }
 
   if (status.isTrial && !status.isExpired) {
     return (
@@ -107,7 +112,12 @@ async function BillingStatusBanner() {
 }
 
 async function PaymentHistoryTable() {
-  const history = await getPaymentHistory();
+  let history;
+  try {
+    history = await getPaymentHistory();
+  } catch {
+    return null;
+  }
   if (history.length === 0) return null;
 
   return (
@@ -207,7 +217,10 @@ export default async function BillingPage() {
                       <span className="text-3xl font-bold">{formatPaise(plan.monthlyPaise)}</span>
                       <span className="mb-1 text-sm text-muted-foreground">/month</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">or {formatPaise(plan.yearlyPaise)}/year (2 months free)</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatPaise(Math.round(plan.monthlyPaise * 1.18))}/month incl. 18% GST
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">or {formatPaise(plan.yearlyPaise)}/year · {formatPaise(Math.round(plan.yearlyPaise * 1.18))} incl. GST (2 months free)</p>
                   </div>
                 </div>
                 <ul className="mb-6 flex-1 space-y-2">
