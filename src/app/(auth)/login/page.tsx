@@ -9,11 +9,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tab?: string }>;
-}) {
-  const { tab } = await searchParams;
-  return <AuthPage defaultTab={tab === "signup" ? "signup" : "signin"} />;
+export default function LoginPage() {
+  return <AuthPage defaultTab="signin" />;
 }
