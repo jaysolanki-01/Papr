@@ -1,5 +1,6 @@
 "use server";
 
+import { passwordSchema } from "@/lib/validations/auth";
 import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,10 +49,11 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
   const newPassword = formData.get("new_password") as string;
   const confirmPassword = formData.get("confirm_password") as string;
 
-  if (!newPassword || newPassword.length < 8) {
+  const policy = passwordSchema.safeParse(newPassword ?? "");
+  if (!policy.success) {
     return {
       success: false,
-      error: "Password must be at least 8 characters.",
+      error: "Password must be at least 10 characters and include a lowercase letter, an uppercase letter and a number.",
     };
   }
 
