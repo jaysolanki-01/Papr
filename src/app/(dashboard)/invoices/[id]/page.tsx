@@ -15,7 +15,7 @@ import {
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/invoices";
-import { getCompanyWithSettings } from "@/app/actions/company";
+import { createClient } from "@/lib/supabase/server";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
 import { PaymentLinkButton } from "@/components/invoices/payment-link-button";
@@ -45,13 +45,14 @@ export default async function InvoiceDetailsPage({
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
 
-  const [invoice, items, sendData, companyData] = await Promise.all([
+  const supabase = await createClient();
+  const [invoice, items, sendData, companyRes] = await Promise.all([
     getInvoice(id),
     getInvoiceItems(id),
     getInvoiceSendData(id),
-    getCompanyWithSettings(),
+    supabase.from("companies").select("payment_qr_url").eq("id", profile.company_id).single(),
   ]);
-  const paymentQrUrl = companyData.company?.payment_qr_url ?? null;
+  const paymentQrUrl = (companyRes.data as { payment_qr_url?: string | null } | null)?.payment_qr_url ?? null;
 
   const canEdit =
     hasPermission(role, "invoices:edit_draft") && invoice.status === "draft";
