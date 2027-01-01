@@ -167,22 +167,58 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState<Crop>();
+  const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (inputRef.current) inputRef.current.value = "";
+    const objectUrl = URL.createObjectURL(file);
+    setCrop(undefined);
+    setCompletedCrop(undefined);
+    setCropSrc(objectUrl);
+  }
+
+  function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+    const size = Math.min(w, h);
+    const initial = centerCrop(
+      makeAspectCrop({ unit: "px", width: size }, 1, w, h),
+      w, h,
+    );
+    setCrop(initial);
+  }
+
+  async function handleCropApply() {
+    if (!imgRef.current || !completedCrop) return;
     setLoading(true);
     setError(null);
-    const fd = new FormData();
-    fd.append("qr", file);
-    const res = await uploadCompanyQr(fd);
-    setLoading(false);
-    if (res.success && res.url) {
-      setUrl(res.url);
-    } else {
-      setError(res.error ?? "Upload failed.");
+    try {
+      const blob = await getCroppedBlob(imgRef.current, completedCrop);
+      const file = new File([blob], "qr.webp", { type: "image/webp" });
+      const fd = new FormData();
+      fd.append("qr", file);
+      const res = await uploadCompanyQr(fd);
+      if (res.success && res.url) {
+        setUrl(res.url);
+        if (cropSrc) URL.revokeObjectURL(cropSrc);
+        setCropSrc(null);
+      } else {
+        setError(res.error ?? "Upload failed.");
+      }
+    } catch {
+      setError("Crop failed. Please try again.");
     }
-    if (inputRef.current) inputRef.current.value = "";
+    setLoading(false);
+  }
+
+  function handleCropCancel() {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
   }
 
   async function handleDelete() {
@@ -201,7 +237,7 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
     <div className="space-y-3">
       <Label>Payment QR Code</Label>
       <p className="text-xs text-muted-foreground">
-        PNG, JPG, or WebP, max 1 MB. Upload your UPI / bank QR code — it appears on invoices and proposals so clients can scan and pay instantly.
+        PNG, JPG, or WebP, max 1 MB. Upload your UPI / bank QR code — drag the handles to crop it square before uploading.
       </p>
       <div className="flex items-center gap-4">
         <div className="flex h-24 w-24 items-center justify-center rounded-md border border-dashed border-border bg-muted/30">
@@ -218,7 +254,7 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="hidden"
-            onChange={handleFile}
+            onChange={handleFileSelect}
           />
           <Button
             type="button"
@@ -246,6 +282,48 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
         </div>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {/* Crop modal */}
+      <Dialog open={!!cropSrc} onOpenChange={(open) => { if (!open) handleCropCancel(); }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Crop QR Code</DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground -mt-2">
+            Drag the handles to select the QR code area
+          </p>
+
+          <div className="overflow-auto rounded-md border border-border bg-[#111]" style={{ maxHeight: 480 }}>
+            {cropSrc && (
+              <ReactCrop
+                crop={crop}
+                onChange={(c: Crop) => setCrop(c)}
+                onComplete={(c: PixelCrop) => setCompletedCrop(c)}
+                aspect={1}
+                className="block"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  ref={imgRef}
+                  src={cropSrc}
+                  alt="Crop preview"
+                  onLoad={onImageLoad}
+                  style={{ maxWidth: "100%", display: "block" }}
+                />
+              </ReactCrop>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleCropCancel}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={loading || !completedCrop} onClick={handleCropApply}>
+              {loading ? "Uploading…" : "Apply & Upload"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
