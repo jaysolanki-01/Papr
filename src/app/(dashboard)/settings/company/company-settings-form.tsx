@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useCallback } from "react";
+import Cropper from "react-easy-crop";
+import type { Area } from "react-easy-crop";
 import {
   updateCompanyDetails,
   updateCompanySettings,
@@ -17,9 +19,38 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { INDIAN_STATES } from "@/lib/utils/constants";
 import type { Company, CompanySettings } from "@/types";
-import { Upload, Trash2, ImageIcon } from "lucide-react";
+import { Upload, Trash2, ImageIcon, ZoomIn, ZoomOut } from "lucide-react";
+
+// Output dimensions for the cropped logo (fixed)
+const LOGO_OUTPUT_W = 400;
+const LOGO_OUTPUT_H = 120;
+const LOGO_ASPECT = LOGO_OUTPUT_W / LOGO_OUTPUT_H;
+
+async function getCroppedBlob(imageSrc: string, pixelCrop: Area): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = LOGO_OUTPUT_W;
+      canvas.height = LOGO_OUTPUT_H;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(
+        image,
+        pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height,
+        0, 0, LOGO_OUTPUT_W, LOGO_OUTPUT_H,
+      );
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Canvas toBlob failed"));
+      }, "image/webp", 0.92);
+    };
+    image.onerror = reject;
+    image.src = imageSrc;
+  });
+}
 
 function StatusMessage({
   success,
@@ -257,21 +288,53 @@ function LogoUpload({ currentUrl }: { currentUrl: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+  // Cropper state
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedArea, setCroppedArea] = useState<Area | null>(null);
+
+  const onCropComplete = useCallback((_: Area, areaPixels: Area) => {
+    setCroppedArea(areaPixels);
+  }, []);
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (inputRef.current) inputRef.current.value = "";
+    const objectUrl = URL.createObjectURL(file);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setCroppedArea(null);
+    setCropSrc(objectUrl);
+  }
+
+  async function handleCropApply() {
+    if (!cropSrc || !croppedArea) return;
     setLoading(true);
     setError(null);
-    const fd = new FormData();
-    fd.append("logo", file);
-    const res = await uploadCompanyLogo(fd);
-    setLoading(false);
-    if (res.success && res.url) {
-      setUrl(res.url);
-    } else {
-      setError(res.error ?? "Upload failed.");
+    try {
+      const blob = await getCroppedBlob(cropSrc, croppedArea);
+      const file = new File([blob], "logo.webp", { type: "image/webp" });
+      const fd = new FormData();
+      fd.append("logo", file);
+      const res = await uploadCompanyLogo(fd);
+      if (res.success && res.url) {
+        setUrl(res.url);
+        URL.revokeObjectURL(cropSrc);
+        setCropSrc(null);
+      } else {
+        setError(res.error ?? "Upload failed.");
+      }
+    } catch {
+      setError("Crop failed. Please try again.");
     }
-    if (inputRef.current) inputRef.current.value = "";
+    setLoading(false);
+  }
+
+  function handleCropCancel() {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
   }
 
   async function handleDelete() {
@@ -290,7 +353,7 @@ function LogoUpload({ currentUrl }: { currentUrl: string | null }) {
     <div className="space-y-3">
       <Label>Company Logo</Label>
       <p className="text-xs text-muted-foreground">
-        Appears on invoices and proposals. PNG, JPG, or WebP, max 2 MB. Recommended: transparent background, wide format (e.g. 400×80 px).
+        Appears on invoices and proposals. PNG, JPG, or WebP, max 2 MB. After selecting, crop and position your logo — output is fixed at 400×120 px.
       </p>
       <div className="flex items-center gap-4">
         <div className="flex h-16 w-40 items-center justify-center rounded-md border border-dashed border-border bg-muted/30">
@@ -307,7 +370,7 @@ function LogoUpload({ currentUrl }: { currentUrl: string | null }) {
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="hidden"
-            onChange={handleFile}
+            onChange={handleFileSelect}
           />
           <Button
             type="button"
@@ -335,6 +398,73 @@ function LogoUpload({ currentUrl }: { currentUrl: string | null }) {
         </div>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {/* Crop modal */}
+      <Dialog open={!!cropSrc} onOpenChange={(open) => { if (!open) handleCropCancel(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Crop Logo</DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground -mt-2">
+            Drag to reposition · scroll or use the slider to zoom · output is fixed at 400×120 px
+          </p>
+
+          {/* Crop area */}
+          <div className="relative w-full overflow-hidden rounded-md border border-border bg-black" style={{ height: 240 }}>
+            {cropSrc && (
+              <Cropper
+                image={cropSrc}
+                crop={crop}
+                zoom={zoom}
+                aspect={LOGO_ASPECT}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={onCropComplete}
+                style={{
+                  containerStyle: { borderRadius: "6px" },
+                  cropAreaStyle: { border: "2px solid white", boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)" },
+                }}
+              />
+            )}
+          </div>
+
+          {/* Zoom slider */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(1, +(z - 0.1).toFixed(1)))}
+              className="rounded p-1 text-muted-foreground hover:text-foreground"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <input
+              type="range"
+              min={1}
+              max={4}
+              step={0.05}
+              value={zoom}
+              onChange={(e) => setZoom(Number(e.target.value))}
+              className="flex-1 accent-primary"
+            />
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(4, +(z + 0.1).toFixed(1)))}
+              className="rounded p-1 text-muted-foreground hover:text-foreground"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleCropCancel}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={loading} onClick={handleCropApply}>
+              {loading ? "Uploading…" : "Apply & Upload"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
