@@ -21,9 +21,12 @@ import { Field, FormError, PasswordInput, Submit, TextInput } from "./ui";
 
 export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "signup" }) {
   const [tab, setTab] = useState<"signin" | "signup">(defaultTab);
+  const [passwordChanged, setPasswordChanged] = useState(false);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address can only be read in the browser
+    if (p.get("reset") === "done") setPasswordChanged(true);
     if (p.get("tab") === "signup") setTab("signup");
     else if (p.get("tab") === "signin") setTab("signin");
   }, []);
@@ -154,6 +157,11 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
               noValidate
               className="space-y-4"
             >
+              {passwordChanged && !siError && (
+                <p role="status" className="rounded-lg border border-green-500/40 bg-green-500/10 px-3 py-2.5 text-sm">
+                  Your password has been changed. Log in again with your new password.
+                </p>
+              )}
               {siError && <FormError>{siError}</FormError>}
               {siUnverified && (
                 <>

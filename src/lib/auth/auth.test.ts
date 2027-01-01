@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = {
   signUp: vi.fn(), signInWithPassword: vi.fn(), resend: vi.fn(), resetPasswordForEmail: vi.fn(),
-  getUser: vi.fn(), updateUser: vi.fn(), signInWithOAuth: vi.fn(),
+  getUser: vi.fn(), updateUser: vi.fn(), signInWithOAuth: vi.fn(), signOut: vi.fn(async () => ({ error: null })),
 };
 const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth, rpc }) }));
@@ -120,7 +120,8 @@ describe("resend, reset and social", () => {
     auth.getUser.mockResolvedValue({ data: { user: { id: "u" } } });
     expect(await updatePassword({ password: "weak", confirm: "weak" })).toMatchObject({ ok: false });
     auth.updateUser.mockResolvedValue({ error: null });
-    await expect(updatePassword({ password: "Str0ngPassword", confirm: "Str0ngPassword" })).rejects.toThrow("REDIRECT:/dashboard");
+    await expect(updatePassword({ password: "Str0ngPassword", confirm: "Str0ngPassword" })).rejects.toThrow("REDIRECT:/login?reset=done");
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "global" }); // signed out everywhere, this browser included
   });
   it("social sign-in sends people back to the app callback with the LinkedIn / Azure ids", async () => {
     auth.signInWithOAuth.mockResolvedValue({ data: { url: "https://x.supabase.co/auth/v1/authorize?provider=x" }, error: null });

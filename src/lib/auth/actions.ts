@@ -145,6 +145,7 @@ export async function updatePassword(input: ResetInput): Promise<AuthResult> {
   if (!data.user) return { ok: false, error: "This reset link has expired. Request a new one." };
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return error.code === "weak_password" ? { ok: false, field: "password", error: "That password is too easy to guess. Try a longer, less common one." } : GENERIC;
-  await supabase.auth.signOut({ scope: "others" });
-  redirect("/dashboard");
+  // Sign out everywhere, this browser included, so the person logs in again with the new password
+  await supabase.auth.signOut({ scope: "global" });
+  redirect("/login?reset=done");
 }
