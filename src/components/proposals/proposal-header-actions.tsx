@@ -24,6 +24,7 @@ interface ProposalHeaderActionsProps {
   projectTitle?: string;
   proposalNumber?: string | null;
   companyName?: string;
+  approvalToken?: string | null;
 }
 
 const ACCEPTABLE_STATUSES = ["draft", "pending_approval", "approved", "sent", "changes_requested"];
@@ -37,6 +38,7 @@ export function ProposalHeaderActions({
   projectTitle = "Proposal",
   proposalNumber,
   companyName = "",
+  approvalToken,
 }: ProposalHeaderActionsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -50,11 +52,16 @@ export function ProposalHeaderActions({
   const whatsappUrl = (() => {
     if (!clientPhone) return null;
     const phone = clientPhone.replace(/\D/g, "");
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.paprnow.in";
+    const pdfUrl = approvalToken
+      ? `${appUrl}/api/proposals/${proposalId}/pdf?token=${approvalToken}`
+      : null;
     const ref = proposalNumber ? `Proposal ${proposalNumber}` : "a proposal";
-    const msg = encodeURIComponent(
-      `Hi, please find ${ref} for "${projectTitle}" from ${companyName}. Kindly review at your earliest convenience.`
-    );
-    return `https://wa.me/${phone}?text=${msg}`;
+    const lines = [
+      `Hi, please find ${ref} for "${projectTitle}" from ${companyName}.`,
+      pdfUrl ? `View Proposal: ${pdfUrl}` : "Kindly review at your earliest convenience.",
+    ];
+    return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n\n"))}`;
   })();
 
   function handleSendEmail() {
