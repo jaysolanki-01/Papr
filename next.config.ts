@@ -31,6 +31,13 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      {
+        // Allow PDF routes to be embedded in an iframe on the same origin
+        source: "/api/:type(invoices|proposals)/:id/pdf",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
     ];
   },
   cacheComponents: true,
