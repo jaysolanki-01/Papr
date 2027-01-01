@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const exchange = vi.fn(), verifyOtp = vi.fn(), maybeSingle = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { exchangeCodeForSession: exchange, verifyOtp } }) }));
+const signOut = vi.fn(async () => ({ error: null }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { exchangeCodeForSession: exchange, verifyOtp, signOut } }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }) }) }));
 
 import { NextRequest } from "next/server";
@@ -43,6 +44,7 @@ describe("/auth/callback", () => {
   it("the sign-up confirmation link shows the thank-you page first", async () => {
     maybeSingle.mockResolvedValue({ data: null });
     expect(await call("?token_hash=h&type=signup&next=/dashboard")).toBe("/email-verified");
+    expect(signOut).toHaveBeenCalled(); // they log in themselves from the thank-you page
     maybeSingle.mockResolvedValue({ data: { id: "p" } });
     expect(await call("?token_hash=h&type=signup")).toBe("/email-verified");
   });

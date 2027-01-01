@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 /**
  * Shown right after someone clicks "Confirm email address" in the sign-up email.
- * They are already signed in at this point. "Continue" goes to /dashboard; anyone who has not set up a company
- * yet is sent on to the company setup page from there.
+ * The confirmation link signs them out again (see /auth/callback), so this page is public and "Login" opens the login page.
+ * After logging in, anyone who has not set up a company yet is sent to the company setup page.
  */
 export default function EmailVerifiedPage() {
   return (
@@ -21,9 +21,9 @@ export default function EmailVerifiedPage() {
           <Image src="/logo-icon.png" alt="Papr" width={40} height={40} className="rounded-xl" />
           <div aria-hidden className="grid size-12 place-items-center rounded-full bg-green-500/15 text-2xl text-green-500">✓</div>
           <h1 className="text-2xl font-semibold tracking-tight">Thank you for registering</h1>
-          <p className="text-sm text-muted-foreground">Your email address has been verified. Next, set up your company to start your free trial.</p>
+          <p className="text-sm text-muted-foreground">Your email address has been verified. Log in to set up your company and start your free trial.</p>
         </div>
-        <Button render={<Link href="/dashboard" />} className="h-11 w-full">Continue</Button>
+        <Button render={<Link href="/login" />} className="h-11 w-full">Login</Button>
       </div>
     </div>
   );
