@@ -101,6 +101,11 @@ export interface CompanySettings {
   pdf_accent_color: string | null;
   proposal_pdf_layout: string | null;
   invoice_pdf_layout: string | null;
+  // Legal notice settings (India)
+  legal_advocate_name: string | null;
+  legal_advocate_bar_no: string | null;
+  legal_registered_address: string | null;
+  legal_notice_period_days: number | null;
   // Integration settings
   smtp_host: string | null;
   smtp_port: number | null;
@@ -258,6 +263,7 @@ export interface Invoice {
   cancellation_reason: string | null;
   created_by: string | null;
   last_reminder_at: string | null;
+  legal_notice_sent_at: string | null;
   is_deleted: boolean;
   deleted_at: string | null;
   created_at: string;
