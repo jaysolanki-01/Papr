@@ -15,6 +15,7 @@ import {
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/invoices";
+import { getCompanyWithSettings } from "@/app/actions/company";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
 import { PaymentLinkButton } from "@/components/invoices/payment-link-button";
@@ -44,11 +45,13 @@ export default async function InvoiceDetailsPage({
   const profile = await getAuthenticatedProfile();
   const role = profile.role as UserRole;
 
-  const [invoice, items, sendData] = await Promise.all([
+  const [invoice, items, sendData, companyData] = await Promise.all([
     getInvoice(id),
     getInvoiceItems(id),
     getInvoiceSendData(id),
+    getCompanyWithSettings(),
   ]);
+  const paymentQrUrl = companyData.company?.payment_qr_url ?? null;
 
   const canEdit =
     hasPermission(role, "invoices:edit_draft") && invoice.status === "draft";
@@ -198,12 +201,12 @@ export default async function InvoiceDetailsPage({
         </div>
       )}
 
-      {invoice.status !== "draft" && invoice.status !== "cancelled" && (
+      {invoice.status !== "draft" && invoice.status !== "cancelled" && paymentQrUrl && (
         <div className="flex flex-col items-center gap-2 py-2">
           <p className="text-xs text-muted-foreground">Pay via UPI</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/upi-qr.jpg"
+            src={paymentQrUrl}
             alt="UPI QR Code"
             className="w-48 h-48 object-contain"
           />
