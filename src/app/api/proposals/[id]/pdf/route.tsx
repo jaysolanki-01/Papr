@@ -54,9 +54,10 @@ export async function GET(
       }
 
       const company = companyRes.data as Company;
-      const [logoSrc, signatureSrc] = await Promise.all([
+      const [logoSrc, signatureSrc, qrSrc] = await Promise.all([
         fetchLogoAsBase64(company.logo_url),
         fetchLogoAsBase64(company.signature_url),
+        fetchLogoAsBase64(company.payment_qr_url),
       ]);
       const c = clientRes.data;
       const clientName = c?.company_name || c?.client_name || "Unknown Client";
@@ -70,6 +71,7 @@ export async function GET(
           settings={settingsRes.data as CompanySettings}
           logoSrc={logoSrc}
           signatureSrc={signatureSrc || undefined}
+          qrSrc={qrSrc || undefined}
         />
       );
       const companySlug = company.name.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-]/g, "");
@@ -127,9 +129,10 @@ export async function GET(
     }
 
     const company = companyRes.data as Company;
-    const [logoSrc, signatureSrc] = await Promise.all([
+    const [logoSrc, signatureSrc, qrSrc] = await Promise.all([
       fetchLogoAsBase64(company.logo_url),
       fetchLogoAsBase64(company.signature_url),
+      fetchLogoAsBase64(company.payment_qr_url),
     ]);
 
     type ClientJoin = {
@@ -167,6 +170,7 @@ export async function GET(
         settings={settingsRes.data as CompanySettings}
         logoSrc={logoSrc}
         signatureSrc={signatureSrc || undefined}
+        qrSrc={qrSrc || undefined}
       />
     );
 

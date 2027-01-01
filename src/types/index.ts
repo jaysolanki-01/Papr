@@ -62,6 +62,7 @@ export interface Company {
   pan: string | null;
   logo_url: string | null;
   signature_url: string | null;
+  payment_qr_url: string | null;
   created_at: string;
   updated_at: string;
 }

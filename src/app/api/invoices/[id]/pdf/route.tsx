@@ -41,9 +41,10 @@ export async function GET(
       ]);
       if (!companyRes.data || !settingsRes.data) return new Response("Not found", { status: 404 });
       const company = companyRes.data as Company;
-      const [logoSrc, signatureSrc] = await Promise.all([
+      const [logoSrc, signatureSrc, qrSrc] = await Promise.all([
         fetchLogoAsBase64(company.logo_url),
         fetchLogoAsBase64(company.signature_url),
+        fetchLogoAsBase64(company.payment_qr_url),
       ]);
       const buffer = await renderToBuffer(
         <InvoicePdf
@@ -53,6 +54,7 @@ export async function GET(
           settings={settingsRes.data as CompanySettings}
           logoSrc={logoSrc}
           signatureSrc={signatureSrc || undefined}
+          qrSrc={qrSrc || undefined}
           clientPhone={clientRes.data?.phone ?? null}
           clientEmail={clientRes.data?.email ?? null}
         />
@@ -107,7 +109,7 @@ export async function GET(
     const invoice = invoiceRes.data as Invoice;
 
     const company = companyRes.data as Company;
-    const [clientRes, logoSrc, signatureSrc] = await Promise.all([
+    const [clientRes, logoSrc, signatureSrc, qrSrc] = await Promise.all([
       supabase
         .from("clients")
         .select("phone, email")
@@ -116,6 +118,7 @@ export async function GET(
         .single(),
       fetchLogoAsBase64(company.logo_url),
       fetchLogoAsBase64(company.signature_url),
+      fetchLogoAsBase64(company.payment_qr_url),
     ]);
 
     const buffer = await renderToBuffer(
@@ -126,6 +129,7 @@ export async function GET(
         settings={settingsRes.data as CompanySettings}
         logoSrc={logoSrc}
         signatureSrc={signatureSrc || undefined}
+        qrSrc={qrSrc || undefined}
         clientPhone={clientRes.data?.phone ?? null}
         clientEmail={clientRes.data?.email ?? null}
       />
