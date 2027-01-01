@@ -3,7 +3,7 @@ import { hasPermission } from "@/lib/permissions/roles";
 import type { UserRole } from "@/types";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { Building2, Users, FileText, Shield, User, Plug, Bot } from "lucide-react";
+import { Building2, Users, FileText, Shield, User, Plug, Bot, Scale } from "lucide-react";
 const settingsLinks = [
   {
     title: "Company",
@@ -46,6 +46,13 @@ const settingsLinks = [
     href: "/settings/security",
     icon: Shield,
     permission: "settings:company" as const,
+  },
+  {
+    title: "Legal",
+    description: "Legal notice defaults for overdue payment recovery (India)",
+    href: "/settings/legal",
+    icon: Scale,
+    permission: "legal:manage" as const,
   },
   {
     title: "Claude AI",
