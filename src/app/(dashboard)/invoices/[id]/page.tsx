@@ -15,6 +15,7 @@ import {
 import { getAuthenticatedProfile } from "@/lib/auth/guard";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getInvoice, getInvoiceItems, getInvoiceSendData } from "@/app/actions/invoices";
+import { getLegalNoticeSendData } from "@/app/actions/legal-notice";
 import { createClient } from "@/lib/supabase/server";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { InvoiceSendButtons } from "@/components/invoices/invoice-send-buttons";
@@ -47,16 +48,16 @@ export default async function InvoiceDetailsPage({
   const role = profile.role as UserRole;
 
   const supabase = await createClient();
-  const [invoice, items, sendData, companyRes, settingsRes] = await Promise.all([
+  const canManageLegal = hasPermission(role, "legal:manage");
+
+  const [invoice, items, sendData, companyRes, legalSendData] = await Promise.all([
     getInvoice(id),
     getInvoiceItems(id),
     getInvoiceSendData(id),
     supabase.from("companies").select("payment_qr_url").eq("id", profile.company_id).single(),
-    supabase.from("company_settings").select("legal_notice_period_days").eq("company_id", profile.company_id).single(),
+    canManageLegal ? getLegalNoticeSendData(id).catch(() => null) : Promise.resolve(null),
   ]);
   const paymentQrUrl = (companyRes.data as { payment_qr_url?: string | null } | null)?.payment_qr_url ?? null;
-  const noticePeriodDays = (settingsRes.data as { legal_notice_period_days?: number | null } | null)?.legal_notice_period_days ?? 15;
-  const canManageLegal = hasPermission(role, "legal:manage");
 
   const canEdit =
     hasPermission(role, "invoices:edit_draft") && invoice.status === "draft";
@@ -103,7 +104,7 @@ export default async function InvoiceDetailsPage({
           {!invoice.is_deleted && invoice.status !== "draft" && invoice.status !== "cancelled" && invoice.status !== "paid" && (
             <PaymentLinkButton invoiceId={id} existingUrl={invoice.razorpay_payment_link_url} />
           )}
-          {!invoice.is_deleted && canManageLegal && (invoice.status === "overdue" || invoice.status === "issued" || invoice.status === "partially_paid") && (
+          {!invoice.is_deleted && canManageLegal && legalSendData && (invoice.status === "overdue" || invoice.status === "issued" || invoice.status === "partially_paid") && (
             <LegalNoticeButton
               invoiceId={id}
               invoiceNumber={invoice.invoice_number}
@@ -111,7 +112,11 @@ export default async function InvoiceDetailsPage({
               outstandingPaise={invoice.outstanding_paise}
               dueDate={invoice.due_date}
               noticeSentAt={invoice.legal_notice_sent_at ?? null}
-              noticePeriodDays={noticePeriodDays}
+              noticePeriodDays={legalSendData.noticePeriodDays}
+              clientEmail={legalSendData.clientEmail}
+              clientPhone={legalSendData.clientPhone}
+              accessToken={legalSendData.accessToken}
+              companyName={legalSendData.companyName}
             />
           )}
           <Button
