@@ -10,6 +10,14 @@ export interface OnboardingResult {
   error?: string;
 }
 
+/** Derives a short uppercase prefix from a company name.
+ *  "Sarvopaya Technologies" → "ST", "Papr" → "PAP", "My Co." → "MC" */
+export function derivePrefixFromName(name: string): string {
+  const words = name.trim().replace(/[^a-zA-Z0-9 ]/g, "").split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
+  return words.map((w) => w[0]).join("").toUpperCase().substring(0, 5);
+}
+
 export async function createWorkspace(formData: FormData): Promise<OnboardingResult> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -60,11 +68,12 @@ export async function createWorkspace(formData: FormData): Promise<OnboardingRes
     return { success: false, error: profileError.message };
   }
 
-  // Create default company settings
+  // Create default company settings — prefix derived from company name
+  const prefix = derivePrefixFromName(companyName);
   await admin.from("company_settings").insert({
     company_id: company.id,
-    invoice_prefix: "INV",
-    proposal_prefix: "PROP",
+    invoice_prefix: prefix,
+    proposal_prefix: `${prefix}/PROP`,
     financial_year_start_month: 4,
   });
 

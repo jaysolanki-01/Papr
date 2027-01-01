@@ -381,7 +381,7 @@ export function CompanySettingsForm({
       </TabsContent>
 
       <TabsContent value="documents" className="mt-4">
-        <DocumentsTab settings={settings} />
+        <DocumentsTab settings={settings} companyName={company.name} />
       </TabsContent>
     </Tabs>
   );
@@ -869,10 +869,25 @@ function BankingTab({ settings, signatureUrl, qrUrl }: { settings: CompanySettin
   );
 }
 
-function DocumentsTab({ settings }: { settings: CompanySettings }) {
+function derivePrefixFromName(name: string): string {
+  const words = name.trim().replace(/[^a-zA-Z0-9 ]/g, "").split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
+  return words.map((w) => w[0]).join("").toUpperCase().substring(0, 5);
+}
+
+function DocumentsTab({ settings, companyName }: { settings: CompanySettings; companyName?: string }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invoicePrefix, setInvoicePrefix] = useState(settings.invoice_prefix);
+  const [proposalPrefix, setProposalPrefix] = useState(settings.proposal_prefix);
+
+  function handleSuggest() {
+    if (!companyName) return;
+    const p = derivePrefixFromName(companyName);
+    setInvoicePrefix(p);
+    setProposalPrefix(`${p}/PROP`);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -900,32 +915,48 @@ function DocumentsTab({ settings }: { settings: CompanySettings }) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="invoice_prefix">Invoice Prefix *</Label>
-              <Input
-                id="invoice_prefix"
-                name="invoice_prefix"
-                defaultValue={settings.invoice_prefix}
-                required
-                placeholder="e.g. SPL"
-              />
-              <p className="text-xs text-muted-foreground">
-                Format: SPL/26-27/001
-              </p>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-medium">Document Numbering</Label>
+              {companyName && (
+                <button
+                  type="button"
+                  onClick={handleSuggest}
+                  className="text-xs text-primary underline underline-offset-2 hover:opacity-80"
+                >
+                  Suggest from company name
+                </button>
+              )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="proposal_prefix">Proposal Prefix *</Label>
-              <Input
-                id="proposal_prefix"
-                name="proposal_prefix"
-                defaultValue={settings.proposal_prefix}
-                required
-                placeholder="e.g. SAR/PROP"
-              />
-              <p className="text-xs text-muted-foreground">
-                Format: SAR/PROP/26-27/001
-              </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="invoice_prefix">Invoice Prefix *</Label>
+                <Input
+                  id="invoice_prefix"
+                  name="invoice_prefix"
+                  required
+                  value={invoicePrefix}
+                  onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase())}
+                  placeholder="e.g. SPL"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Format: {invoicePrefix || "SPL"}/26-27/001
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="proposal_prefix">Proposal Prefix *</Label>
+                <Input
+                  id="proposal_prefix"
+                  name="proposal_prefix"
+                  required
+                  value={proposalPrefix}
+                  onChange={(e) => setProposalPrefix(e.target.value.toUpperCase())}
+                  placeholder="e.g. SAR/PROP"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Format: {proposalPrefix || "SAR/PROP"}/26-27/001
+                </p>
+              </div>
             </div>
           </div>
 
