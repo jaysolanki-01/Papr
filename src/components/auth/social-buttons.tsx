@@ -45,7 +45,8 @@ const META: Record<SocialProvider, { name: string; icon: React.ReactNode }> = {
  * Only list a provider once it is switched on in Supabase.
  */
 function enabledProviders(): SocialProvider[] {
-  const raw = process.env.NEXT_PUBLIC_AUTH_PROVIDERS ?? "google,microsoft,linkedin";
+  const raw = process.env.NEXT_PUBLIC_AUTH_PROVIDERS ?? "";
+  if (!raw.trim()) return [];
   return raw.split(",").map((x) => x.trim().toLowerCase()).filter((x): x is SocialProvider => x in META);
 }
 
