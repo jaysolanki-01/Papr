@@ -176,6 +176,14 @@ export function ProposalForm({
     setItems((prev) => prev.filter((_, i) => i !== idx));
   }
 
+  function addItemAfter(idx: number) {
+    setItems((prev) => {
+      const result = [...prev];
+      result.splice(idx + 1, 0, emptyItem());
+      return result;
+    });
+  }
+
   const nonOptionalItems = items.filter((it) => !it.is_optional);
   let subtotalPaise = 0;
   let taxTotalPaise = 0;
@@ -386,8 +394,8 @@ export function ProposalForm({
         </CardHeader>
         <CardContent className="space-y-4">
           {items.map((item, idx) => (
+            <div key={idx}>
             <div
-              key={idx}
               className="rounded-md border border-border p-3 space-y-3"
             >
               <div className="flex items-center justify-between">
@@ -556,6 +564,20 @@ export function ProposalForm({
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="flex justify-center py-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-3 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => addItemAfter(idx)}
+              >
+                <Plus className="mr-1 h-3 w-3" />
+                Add Item
+              </Button>
+            </div>
             </div>
           ))}
         </CardContent>
