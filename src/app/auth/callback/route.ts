@@ -26,6 +26,9 @@ export async function GET(request: NextRequest) {
   // Choosing a new password: straight to the form
   if (next.startsWith("/reset-password")) return NextResponse.redirect(`${origin}${next}`);
 
+  // Clicked "Confirm email address" in the sign-up email: say thank you first, then carry on
+  if (type === "signup") return NextResponse.redirect(`${origin}/email-verified`);
+
   // Someone with no workspace yet (new sign-up or first social sign-in) sets one up first
   const { data: profile } = await createAdminClient().from("profiles").select("id").eq("id", userId).maybeSingle();
   return NextResponse.redirect(`${origin}${profile ? next : "/onboarding/social"}`);
