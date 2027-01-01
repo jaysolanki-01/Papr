@@ -204,6 +204,20 @@ export function InvoiceForm({
     });
   }
 
+  function addItemAfter(afterLocalId: string) {
+    setItems((prev) => {
+      const afterIdx = prev.findIndex((i) => i.local_id === afterLocalId);
+      let insertIdx = afterIdx + 1;
+      // skip any sub-items belonging to this item
+      while (insertIdx < prev.length && prev[insertIdx].parent_local_id === afterLocalId) {
+        insertIdx++;
+      }
+      const result = [...prev];
+      result.splice(insertIdx, 0, emptyItem());
+      return result;
+    });
+  }
+
   function calcItemRatePaise(rate: number): number {
     const er = parseFloat(exchangeRate) || 1;
     return currency !== "INR" && er !== 1
@@ -517,8 +531,8 @@ export function InvoiceForm({
               : topLevelCount > 1;
 
             return (
+              <div key={item.local_id}>
               <div
-                key={item.local_id}
                 className={
                   isSubItem
                     ? "ml-6 space-y-3 rounded-md border border-dashed border-border bg-muted/30 p-3"
@@ -715,6 +729,22 @@ export function InvoiceForm({
                     Click &quot;Sub-service&quot; above to add priced sub-services under this heading
                   </p>
                 )}
+              </div>
+
+              {!isSubItem && (
+                <div className="flex justify-center py-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-3 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => addItemAfter(item.local_id)}
+                  >
+                    <Plus className="mr-1 h-3 w-3" />
+                    Add Item
+                  </Button>
+                </div>
+              )}
               </div>
             );
           })}
