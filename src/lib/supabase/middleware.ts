@@ -33,11 +33,12 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getSession();
   const user = session?.user ?? null;
 
+  // Not listed here on purpose: /onboarding. Signed-in people with no workspace yet are sent there by the guard, so a
+  // signed-in visit must be allowed through (listing it sent them back to /dashboard: an endless loop and a blank page).
   const isAuthPage =
     request.nextUrl.pathname.startsWith("/login") ||
     request.nextUrl.pathname.startsWith("/signup") ||
     request.nextUrl.pathname === "/email-verified" ||
-    request.nextUrl.pathname === "/onboarding" ||
     request.nextUrl.pathname.startsWith("/forgot-password") ||
     request.nextUrl.pathname.startsWith("/setup") ||
     request.nextUrl.pathname.startsWith("/auth/callback");
