@@ -10,9 +10,7 @@ export interface OnboardingResult {
   error?: string;
 }
 
-/** Derives a short uppercase prefix from a company name.
- *  "Sarvopaya Technologies" → "ST", "Papr" → "PAP", "My Co." → "MC" */
-export function derivePrefixFromName(name: string): string {
+function derivePrefixFromName(name: string): string {
   const words = name.trim().replace(/[^a-zA-Z0-9 ]/g, "").split(/\s+/).filter(Boolean);
   if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
   return words.map((w) => w[0]).join("").toUpperCase().substring(0, 5);
