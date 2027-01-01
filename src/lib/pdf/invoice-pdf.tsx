@@ -335,7 +335,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
 
         {/* ITEMS TABLE */}
         <View style={s.table}>
-          <View style={s.thRow}>
+          <View style={s.thRow} minPresenceAhead={80}>
             <View style={[s.hc, s.cSr]}><Text style={s.hText}>Sr.</Text></View>
             <View style={[s.hc, s.cDesc]}><Text style={s.hText}>Description</Text></View>
             <View style={[s.hc, s.cHsn]}><Text style={s.hText}>HSN/SAC</Text></View>
@@ -378,7 +378,9 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
                     )}
                     {Number(item.discount_amount_paise) > 0 ? (
                       <Text style={{ fontSize: 7, color: MUTED, marginTop: 1, marginLeft: isSubItem ? 12 : 0 }}>
-                        Discount {Number(item.discount_percent)}%: -{fmtCurrency(item.discount_amount_paise)}
+                        {Number(item.discount_percent) > 0
+                          ? `Discount ${Number(item.discount_percent)}%: -${fmtCurrency(item.discount_amount_paise)}`
+                          : `Discount: -${fmtCurrency(item.discount_amount_paise)}`}
                       </Text>
                     ) : null}
                     {item.unit && item.unit !== "unit" ? (
@@ -401,7 +403,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
         </View>
 
         {/* TOTALS */}
-        <View style={s.totWrap}>
+        <View style={s.totWrap} wrap={false}>
           <View style={s.totBox}>
             <View style={s.totRow}>
               <Text style={s.totLabel}>Subtotal</Text>
@@ -441,19 +443,31 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
               <Text style={s.grandText}>Grand Total</Text>
               <Text style={s.grandText}>{fmt(invoice.grand_total_paise)}</Text>
             </View>
+            {invoice.amount_paid_paise > 0 ? (
+              <>
+                <View style={s.totRow}>
+                  <Text style={s.totLabel}>Amount Paid</Text>
+                  <Text style={[s.totVal, { color: "#16a34a" }]}>-{fmt(invoice.amount_paid_paise)}</Text>
+                </View>
+                <View style={[s.grandRow, { borderTopColor: "#94a3b8" }]}>
+                  <Text style={s.grandText}>Balance Due</Text>
+                  <Text style={[s.grandText, { color: RED }]}>{fmt(invoice.outstanding_paise)}</Text>
+                </View>
+              </>
+            ) : null}
           </View>
         </View>
 
         {/* AMOUNT IN WORDS / EXCHANGE RATE */}
         {invCurrency === "INR" ? (
-          <View style={s.wordsRow}>
+          <View style={s.wordsRow} wrap={false}>
             <Text style={{ fontSize: 8, color: "#475569" }}>
               <Text style={s.bold}>Amount in Words:  </Text>
               {numberToWords(invoice.grand_total_paise)}
             </Text>
           </View>
         ) : (
-          <View style={s.wordsRow}>
+          <View style={s.wordsRow} wrap={false}>
             <Text style={{ fontSize: 8, color: "#475569" }}>
               <Text style={s.bold}>Exchange Rate:  </Text>
               {`1 ${invCurrency} = Rs. ${invExchangeRate.toFixed(2)} | Total in INR: ${fmtCurrency(invoice.grand_total_paise)}`}
@@ -462,7 +476,7 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
         )}
 
         {/* BANK + DECLARATION */}
-        <View style={s.bottom}>
+        <View style={s.bottom} wrap={false}>
           {settings.bank_account_number ? (
             <View style={s.bankBox}>
               <View style={s.secLabelRow}>
@@ -541,13 +555,13 @@ export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatu
         {(invoice.payment_terms || invoice.notes) ? (
           <View style={{ marginHorizontal: 30, marginTop: 10 }}>
             {invoice.payment_terms ? (
-              <View style={{ marginBottom: 5 }}>
+              <View style={{ marginBottom: 5 }} wrap={false}>
                 <Text style={[s.bold, { fontSize: 8, color: RED }]}>Payment Terms</Text>
                 <Text style={{ fontSize: 8, lineHeight: 1.4, marginTop: 2 }}>{invoice.payment_terms}</Text>
               </View>
             ) : null}
             {invoice.notes ? (
-              <View>
+              <View wrap={false}>
                 <Text style={[s.bold, { fontSize: 8, color: RED }]}>Notes</Text>
                 <Text style={{ fontSize: 8, lineHeight: 1.4, marginTop: 2 }}>{invoice.notes}</Text>
               </View>

@@ -85,7 +85,7 @@ export async function GET(
         .eq("id", id)
         .eq("company_id", profile.company_id)
         .single(),
-      supabase
+      admin
         .from("invoice_items")
         .select("*")
         .eq("invoice_id", id)
