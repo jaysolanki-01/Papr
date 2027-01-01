@@ -18,6 +18,7 @@ import { getProposal, getProposalItems } from "@/app/actions/proposals";
 import { createClient } from "@/lib/supabase/server";
 import { ProposalActions } from "@/components/proposals/proposal-actions";
 import { ProposalHeaderActions } from "@/components/proposals/proposal-header-actions";
+import { ProposalPdfPreview } from "@/components/proposals/proposal-pdf-preview";
 import { formatCurrency } from "@/lib/calculations/money";
 import { formatDate } from "@/lib/utils/dates";
 import type { UserRole, ProposalStatus } from "@/types";
@@ -374,6 +375,8 @@ export default async function ProposalDetailsPage({
           </CardContent>
         </Card>
       )}
+
+      <ProposalPdfPreview proposalId={id} />
 
       <div className="text-xs text-muted-foreground">
         Created {formatDate(proposal.created_at)}
