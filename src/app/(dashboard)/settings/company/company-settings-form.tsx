@@ -23,7 +23,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { INDIAN_STATES } from "@/lib/utils/constants";
 import type { Company, CompanySettings } from "@/types";
-import { Upload, Trash2, ImageIcon } from "lucide-react";
+import { Upload, Trash2, ImageIcon, ZoomIn, ZoomOut } from "lucide-react";
 
 // Max output width — height is proportional to the user's crop selection
 const LOGO_MAX_W = 800;
@@ -305,7 +305,6 @@ function LogoUpload({ currentUrl }: { currentUrl: string | null }) {
 
   function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
     const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-    // Default selection: centred, full width, ~30% height (good for wide logos)
     const initial = centerCrop(
       makeAspectCrop({ unit: "%", width: 90 }, w / Math.max(1, h * 0.3), w, h),
       w, h,
