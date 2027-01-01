@@ -210,21 +210,6 @@ export function NotificationBell({ initialCount }: NotificationBellProps) {
             )}
           </div>
 
-          {/* Footer */}
-          {notifications.length > 0 && (
-            <>
-              <div className="h-px bg-border mx-4" />
-              <div className="px-4 py-3">
-                <Link
-                  href="/notifications"
-                  onClick={() => setOpen(false)}
-                  className="flex w-full items-center justify-center text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  View all notifications
-                </Link>
-              </div>
-            </>
-          )}
         </div>
       )}
     </div>
