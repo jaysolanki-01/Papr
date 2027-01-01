@@ -185,9 +185,8 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
 
   function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
     const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-    const size = Math.min(w, h);
     const initial = centerCrop(
-      makeAspectCrop({ unit: "px", width: size }, 1, w, h),
+      { unit: "%", width: 90, height: 90 },
       w, h,
     );
     setCrop(initial);
@@ -290,7 +289,7 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
             <DialogTitle>Crop QR Code</DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground -mt-2">
-            Drag the handles to select the QR code area
+            Drag any corner or edge handle to resize · drag inside the selection to move it
           </p>
 
           <div className="overflow-auto rounded-md border border-border bg-[#111]" style={{ maxHeight: 480 }}>
@@ -299,7 +298,7 @@ function QrUpload({ currentUrl }: { currentUrl: string | null }) {
                 crop={crop}
                 onChange={(c: Crop) => setCrop(c)}
                 onComplete={(c: PixelCrop) => setCompletedCrop(c)}
-                aspect={1}
+                ruleOfThirds
                 className="block"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
