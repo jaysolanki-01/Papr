@@ -18,7 +18,19 @@ export async function assertPlanLimit(
 
   const plan = company?.plan ?? "trial";
 
-  // During trial — apply pro limits (full access)
+  // Expired trial — block creation entirely, prompt to subscribe
+  const isExpiredTrial =
+    plan === "trial" &&
+    company?.plan_expires_at != null &&
+    new Date(company.plan_expires_at) < new Date();
+
+  if (isExpiredTrial && resource !== "user") {
+    throw new Error(
+      "Your free trial has ended. Subscribe to a plan to continue creating invoices and proposals."
+    );
+  }
+
+  // During active trial — apply pro limits (full access)
   const effectivePlan = plan === "trial" ? "pro" : plan;
 
   // Enterprise has no enforced limits
