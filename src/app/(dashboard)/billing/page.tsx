@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check, X, ChevronRight, AlertTriangle } from "lucide-react";
 import { getBillingStatus, getPaymentHistory } from "@/app/actions/billing";
 import { PLANS, PLAN_IDS, formatPaise, type PlanId } from "@/lib/billing/plans";
+import { TRIAL_DAYS } from "@/config/auth";
 
 const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
   solo: [
@@ -68,9 +69,11 @@ async function BillingStatusBanner() {
       <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4 flex items-start gap-3">
         <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
         <div>
-          <p className="text-sm font-medium text-destructive">Your plan has expired.</p>
+          <p className="text-sm font-medium text-destructive">
+            {status.isTrial ? "Your free trial has ended." : "Your plan has expired."}
+          </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Your data is safe. Renew below to regain full access.
+            Your data is safe. {status.isTrial ? "Subscribe to a plan to continue." : "Renew below to regain full access."}
           </p>
         </div>
       </div>
@@ -182,7 +185,7 @@ export default async function BillingPage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Billing &amp; Plans</h1>
         <p className="text-muted-foreground text-sm">
-          Every plan starts with a 30-day free trial. No auto-renewal — you pay when you choose to renew.
+          Every plan starts with a {TRIAL_DAYS}-day free trial. No auto-renewal — you pay when you choose to renew.
         </p>
       </div>
 

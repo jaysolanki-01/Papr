@@ -144,19 +144,26 @@ export async function getBillingStatus(): Promise<BillingStatus> {
 
   const { data: company } = await admin
     .from("companies")
-    .select("plan, plan_period, plan_expires_at")
+    .select("plan, plan_period, plan_expires_at, trial_ends_at")
     .eq("id", profile.company_id)
     .single();
 
   const plan = company?.plan ?? "trial";
   const planPeriod = company?.plan_period ?? null;
-  const expiresAt = company?.plan_expires_at ? new Date(company.plan_expires_at) : null;
   const now = new Date();
 
   const isTrial = plan === "trial";
   const isPaid = isPaidPlan(plan);
-  const isExpired = isPaid && expiresAt != null && expiresAt < now;
-  const msLeft = expiresAt ? expiresAt.getTime() - now.getTime() : 0;
+
+  // For trial users use trial_ends_at; for paid plans use plan_expires_at
+  const relevantExpiry = isTrial
+    ? (company?.trial_ends_at ? new Date(company.trial_ends_at) : null)
+    : (company?.plan_expires_at ? new Date(company.plan_expires_at) : null);
+
+  const isExpired = isTrial
+    ? (relevantExpiry != null && relevantExpiry < now)
+    : (isPaid && relevantExpiry != null && relevantExpiry < now);
+  const msLeft = relevantExpiry ? relevantExpiry.getTime() - now.getTime() : 0;
   const daysLeft = Math.max(0, Math.ceil(msLeft / 86_400_000));
 
   const effectivePlan = isTrial ? "pro" : (isPaid && !isExpired ? plan : "solo");
