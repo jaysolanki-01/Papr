@@ -133,6 +133,7 @@ export interface ProposalPdfProps {
   settings: CompanySettings;
   logoSrc?: string;
   signatureSrc?: string;
+  qrSrc?: string;
 }
 
 type TocEntry = { label: string; pageNum: number };
@@ -902,12 +903,13 @@ function TandCPage({ proposal, totalPages, company }: {
   );
 }
 
-function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc }: {
+function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc, qrSrc }: {
   proposal: ProposalPdfProps["proposal"];
   totalPages: number;
   company: Company;
   settings: CompanySettings;
   signatureSrc?: string;
+  qrSrc?: string;
 }) {
   const advanceAmt = fmtCurrency(proposal.total_paise);
 
@@ -993,6 +995,19 @@ function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc 
           </View>
         </View>
 
+        {/* Payment QR */}
+        {qrSrc ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16, marginBottom: 4 }}>
+            <Image src={qrSrc} style={{ width: 80, height: 80 }} />
+            <View>
+              <Text style={{ fontSize: 8, fontFamily: "Inter-Bold", color: MUTED }}>SCAN TO PAY</Text>
+              {settings.bank_upi_id ? (
+                <Text style={{ fontSize: 7.5, color: MUTED, marginTop: 2 }}>UPI: {settings.bank_upi_id}</Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+
         {/* Contact */}
         {company.website ? (
           <Text style={s.acceptanceContact}>
@@ -1015,7 +1030,7 @@ function AcceptancePage({ proposal, totalPages, company, settings, signatureSrc 
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function ProposalPdf({ proposal, items, company, settings, logoSrc, signatureSrc }: ProposalPdfProps) {
+export function ProposalPdf({ proposal, items, company, settings, logoSrc, signatureSrc, qrSrc }: ProposalPdfProps) {
   const { tocEntries, totalPages, serviceItems } = computeStructure(proposal, items);
 
   const hasScope = hasContent(proposal.scope_of_work) || hasContent(proposal.deliverables);
@@ -1064,7 +1079,7 @@ export function ProposalPdf({ proposal, items, company, settings, logoSrc, signa
       ) : null}
 
       {/* Acceptance */}
-      <AcceptancePage proposal={proposal} totalPages={totalPages} company={company} settings={settings} signatureSrc={signatureSrc} />
+      <AcceptancePage proposal={proposal} totalPages={totalPages} company={company} settings={settings} signatureSrc={signatureSrc} qrSrc={qrSrc} />
     </Document>
   );
 }
