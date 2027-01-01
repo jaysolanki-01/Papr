@@ -77,7 +77,6 @@ export function LegalNoticeButton({
   function handleEmail() {
     setEmailState("sending");
     setEmailError("");
-    // Use a plain transition (not useTransition) to allow state updates mid-action
     sendLegalNoticeByEmail(invoiceId).then((result) => {
       if (result.success) {
         setEmailState("sent");
@@ -130,7 +129,6 @@ export function LegalNoticeButton({
             </div>
           )}
 
-          {/* Summary */}
           <div className="rounded-md border bg-muted/40 p-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Invoice</span>
@@ -156,7 +154,6 @@ export function LegalNoticeButton({
             </div>
           </div>
 
-          {/* PDF actions */}
           <div className="flex gap-2">
             <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="flex-1">
               <Button variant="outline" size="sm" className="w-full">
@@ -172,7 +169,6 @@ export function LegalNoticeButton({
             </a>
           </div>
 
-          {/* Send via WA / Email */}
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send Notice</p>
             <div className="flex gap-2">
@@ -226,7 +222,6 @@ export function LegalNoticeButton({
             <span>Demand document only — not legal advice. Consult a qualified advocate before filing any suit.</span>
           </div>
 
-          {/* Manual mark as sent */}
           <div className="flex items-center justify-between pt-1 border-t">
             <p className="text-xs text-muted-foreground">Sent it yourself (post / print)?</p>
             <Button

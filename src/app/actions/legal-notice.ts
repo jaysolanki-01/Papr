@@ -217,7 +217,6 @@ export async function sendLegalNoticeByEmail(invoiceId: string): Promise<ActionR
       ],
     });
 
-    // Mark as sent
     const adminClient = createAdminClient();
     await adminClient
       .from("invoices")
