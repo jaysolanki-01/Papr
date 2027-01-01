@@ -197,6 +197,7 @@ interface InvoicePdfProps {
   settings: CompanySettings;
   logoSrc?: string;
   signatureSrc?: string;
+  qrSrc?: string;
   clientPhone?: string | null;
   clientEmail?: string | null;
 }
@@ -208,10 +209,10 @@ function fmtWebsite(url: string | null): string {
   return s;
 }
 
-export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatureSrc, clientPhone, clientEmail }: InvoicePdfProps) {
+export function InvoicePdf({ invoice, items, company, settings, logoSrc, signatureSrc, qrSrc, clientPhone, clientEmail }: InvoicePdfProps) {
   const LOGO_SRC = logoSrc || loadAsset("logo-full.png", "image/png");
   const SIG_SRC = signatureSrc || null;
-  const UPI_QR_SRC = loadAsset("upi-qr.jpg", "image/jpeg");
+  const UPI_QR_SRC = qrSrc || null;
   const addr1 = company.address_line1 || "";
   const addr2 = company.address_line2 || "";
   const cityLine = [company.city, company.state].filter(Boolean).join(", ") + (company.pincode ? " - " + company.pincode : "");

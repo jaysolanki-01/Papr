@@ -258,6 +258,73 @@ export async function deleteCompanySignature(): Promise<ActionResult> {
   return { success: true };
 }
 
+const QR_BUCKET = "company-qrcodes";
+const QR_MIME = ["image/png", "image/jpeg", "image/webp"];
+const QR_MAX = 1 * 1024 * 1024; // 1 MB
+
+async function ensureQrBucket(admin: ReturnType<typeof createAdminClient>) {
+  const { error } = await admin.storage.createBucket(QR_BUCKET, {
+    public: true,
+    allowedMimeTypes: QR_MIME,
+    fileSizeLimit: QR_MAX,
+  });
+  if (error && !error.message.includes("already exists")) throw error;
+}
+
+export async function uploadCompanyQr(formData: FormData): Promise<ActionResult & { url?: string }> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  const file = formData.get("qr") as File | null;
+  if (!file || file.size === 0) return { success: false, error: "No file provided." };
+  if (!QR_MIME.includes(file.type)) return { success: false, error: "Only PNG, JPG, or WebP images are allowed." };
+  if (file.size > QR_MAX) return { success: false, error: "File must be under 1 MB." };
+
+  await ensureQrBucket(admin);
+
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const storagePath = `${profile.company_id}/payment-qr.${ext}`;
+  const bytes = await file.arrayBuffer();
+
+  const { error: upErr } = await admin.storage
+    .from(QR_BUCKET)
+    .upload(storagePath, bytes, { contentType: file.type, upsert: true });
+
+  if (upErr) return { success: false, error: upErr.message };
+
+  const { data: urlData } = admin.storage.from(QR_BUCKET).getPublicUrl(storagePath);
+  const qrUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+  const { error: dbErr } = await admin
+    .from("companies")
+    .update({ payment_qr_url: qrUrl })
+    .eq("id", profile.company_id);
+
+  if (dbErr) return { success: false, error: dbErr.message };
+
+  revalidatePath("/settings/company");
+  return { success: true, url: qrUrl };
+}
+
+export async function deleteCompanyQr(): Promise<ActionResult> {
+  const profile = await requirePermission("settings:company");
+  const admin = createAdminClient();
+
+  for (const ext of ["png", "jpg", "webp"]) {
+    await admin.storage.from(QR_BUCKET).remove([`${profile.company_id}/payment-qr.${ext}`]);
+  }
+
+  const { error } = await admin
+    .from("companies")
+    .update({ payment_qr_url: null })
+    .eq("id", profile.company_id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/settings/company");
+  return { success: true };
+}
+
 export async function getIntegrationSettings(): Promise<{
   smtp: Partial<SmtpConfig> & { configured: boolean };
   whatsappNumber: string | null;

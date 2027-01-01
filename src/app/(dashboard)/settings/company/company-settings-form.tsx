@@ -8,6 +8,8 @@ import {
   deleteCompanyLogo,
   uploadCompanySignature,
   deleteCompanySignature,
+  uploadCompanyQr,
+  deleteCompanyQr,
 } from "@/app/actions/company";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -129,6 +131,95 @@ function SignatureUpload({ currentUrl }: { currentUrl: string | null }) {
   );
 }
 
+function QrUpload({ currentUrl }: { currentUrl: string | null }) {
+  const [url, setUrl] = useState<string | null>(currentUrl);
+  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLoading(true);
+    setError(null);
+    const fd = new FormData();
+    fd.append("qr", file);
+    const res = await uploadCompanyQr(fd);
+    setLoading(false);
+    if (res.success && res.url) {
+      setUrl(res.url);
+    } else {
+      setError(res.error ?? "Upload failed.");
+    }
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setError(null);
+    const res = await deleteCompanyQr();
+    setDeleting(false);
+    if (res.success) {
+      setUrl(null);
+    } else {
+      setError(res.error ?? "Delete failed.");
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <Label>Payment QR Code</Label>
+      <p className="text-xs text-muted-foreground">
+        PNG, JPG, or WebP, max 1 MB. Upload your UPI / bank QR code — it appears on invoices and proposals so clients can scan and pay instantly.
+      </p>
+      <div className="flex items-center gap-4">
+        <div className="flex h-24 w-24 items-center justify-center rounded-md border border-dashed border-border bg-muted/30">
+          {url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt="Payment QR code" className="max-h-22 max-w-full object-contain p-1" />
+          ) : (
+            <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={handleFile}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload className="mr-1.5 h-3.5 w-3.5" />
+            {loading ? "Uploading…" : url ? "Change QR Code" : "Upload QR Code"}
+          </Button>
+          {url && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={deleting}
+              className="text-destructive hover:text-destructive"
+              onClick={handleDelete}
+            >
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              {deleting ? "Removing…" : "Remove QR Code"}
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 export function CompanySettingsForm({
   company,
   settings,
@@ -149,7 +240,7 @@ export function CompanySettingsForm({
       </TabsContent>
 
       <TabsContent value="banking" className="mt-4">
-        <BankingTab settings={settings} signatureUrl={company.signature_url} />
+        <BankingTab settings={settings} signatureUrl={company.signature_url} qrUrl={company.payment_qr_url} />
       </TabsContent>
 
       <TabsContent value="documents" className="mt-4">
@@ -414,7 +505,7 @@ function CompanyDetailsTab({ company }: { company: Company }) {
   );
 }
 
-function BankingTab({ settings, signatureUrl }: { settings: CompanySettings; signatureUrl: string | null }) {
+function BankingTab({ settings, signatureUrl, qrUrl }: { settings: CompanySettings; signatureUrl: string | null; qrUrl: string | null }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -536,6 +627,8 @@ function BankingTab({ settings, signatureUrl }: { settings: CompanySettings; sig
 
         <hr className="my-6 border-border" />
         <SignatureUpload currentUrl={signatureUrl} />
+        <hr className="my-6 border-border" />
+        <QrUpload currentUrl={qrUrl} />
       </CardContent>
     </Card>
   );
