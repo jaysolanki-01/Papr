@@ -5,7 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Circle } from "lucide-react";
 import Link from "next/link";
-import { login, resendVerification, signUp } from "@/lib/auth/actions";
+import { login, resendVerification, signUp, type SignupIntent } from "@/lib/auth/actions";
 import {
   loginSchema,
   passwordRules,
@@ -19,9 +19,34 @@ import { AuthShell } from "./auth-shell";
 import { SocialButtons } from "./social-buttons";
 import { Field, FormError, PasswordInput, Submit, TextInput } from "./ui";
 
+const INTENT_KEY = "papr_signup_intent";
+const VALID_PLANS = ["solo", "pro", "business"];
+const VALID_PERIODS = ["monthly", "yearly"];
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+
+function readIntent(): SignupIntent | null {
+  try {
+    const raw = sessionStorage.getItem(INTENT_KEY);
+    return raw ? (JSON.parse(raw) as SignupIntent) : null;
+  } catch { return null; }
+}
+
+function saveIntent(intent: SignupIntent) {
+  try { sessionStorage.setItem(INTENT_KEY, JSON.stringify(intent)); } catch { /* ignore */ }
+}
+
+function billingNextUrl(intent: SignupIntent): string {
+  const params = new URLSearchParams();
+  if (intent.plan) params.set("plan", intent.plan);
+  if (intent.period) params.set("period", intent.period);
+  const qs = params.toString();
+  return `/billing/checkout${qs ? `?${qs}` : ""}`;
+}
+
 export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "signup" }) {
   const [tab, setTab] = useState<"signin" | "signup">(defaultTab);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [intent, setIntent] = useState<SignupIntent | null>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -29,6 +54,36 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
     if (p.get("reset") === "done") setPasswordChanged(true);
     if (p.get("tab") === "signup") setTab("signup");
     else if (p.get("tab") === "signin") setTab("signin");
+
+    // Read plan/billing/UTM from URL (only on signup page — don't re-save on login page)
+    const rawPlan = p.get("plan") ?? "";
+    const rawBilling = p.get("billing") ?? "";
+    const plan = VALID_PLANS.includes(rawPlan) ? rawPlan : undefined;
+    const period = VALID_PERIODS.includes(rawBilling) ? rawBilling : undefined;
+    const utm: Record<string, string> = {};
+    for (const k of UTM_KEYS) { const v = p.get(k); if (v) utm[k] = v; }
+
+    if (plan || period || Object.keys(utm).length > 0) {
+      const fresh: SignupIntent = { ...(plan ? { plan } : {}), ...(period ? { period } : {}), ...(Object.keys(utm).length ? { utm } : {}) };
+      saveIntent(fresh);
+      setIntent(fresh);
+    } else {
+      // Restore from previous page load (e.g. user refreshed or came from /login)
+      const stored = readIntent();
+      if (stored) setIntent(stored);
+    }
+
+    // If already logged in and a plan was requested, send them straight to checkout
+    if (plan) {
+      import("@/lib/supabase/client").then(({ createClient }) => {
+        createClient().auth.getUser().then(({ data }) => {
+          if (data.user) {
+            const stored = readIntent() ?? { plan, period };
+            window.location.assign(billingNextUrl(stored));
+          }
+        });
+      });
+    }
   }, []);
 
   // --- Sign-in state ---
@@ -47,7 +102,9 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
       return;
     }
     startSi(async () => {
-      const res = await login(v);
+      const currentIntent = intent ?? readIntent();
+      const next = currentIntent?.plan ? billingNextUrl(currentIntent) : undefined;
+      const res = await login(v, next);
       if (res && !res.ok) {
         setSiUnverified(res.field === "unverified");
         if (res.field === "unverified") { setSiError(res.error); return; }
@@ -70,7 +127,8 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
   function handleSignUp(values: SignUpInput) {
     setSuError(null);
     startSu(async () => {
-      const res = await signUp(values);
+      const currentIntent = intent ?? readIntent();
+      const res = await signUp(values, currentIntent ?? undefined);
       if (res.ok) {
         window.location.assign(`/signup/verify?email=${encodeURIComponent(values.email)}`);
         return;
@@ -306,9 +364,16 @@ export function AuthPage({ defaultTab = "signin" }: { defaultTab?: "signin" | "s
               {signupForm.formState.errors.acceptTerms && (
                 <FormError>{signupForm.formState.errors.acceptTerms.message}</FormError>
               )}
-              <p className="text-center text-xs text-muted">
-                Your {TRIAL_DAYS}-day free trial starts when you verify your email. No credit card required.
-              </p>
+              {intent?.plan && (
+                <p className="text-center text-xs rounded-md border border-accent/30 bg-accent/10 px-3 py-2 text-accent">
+                  You selected <strong className="capitalize">{intent.plan}</strong>{intent.period ? ` (${intent.period})` : ""} — we&apos;ll preselect it on the billing page after your trial.
+                </p>
+              )}
+              {!intent?.plan && (
+                <p className="text-center text-xs text-muted">
+                  Your {TRIAL_DAYS}-day free trial starts when you verify your email. No credit card required.
+                </p>
+              )}
               <Submit pending={suPending}>Create account &amp; start trial</Submit>
             </form>
           )}
