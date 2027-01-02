@@ -15,6 +15,15 @@ import { isDisposableEmail } from "@/lib/validations/email-domains";
  */
 export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" | "password" | "confirm" | "unverified" };
 
+const VALID_PLANS = ["solo", "pro", "business"] as const;
+const VALID_PERIODS = ["monthly", "yearly"] as const;
+
+export interface SignupIntent {
+  plan?: string;
+  period?: string;
+  utm?: Record<string, string>;
+}
+
 const GENERIC: AuthResult = { ok: false, error: "Something went wrong. Please try again." };
 
 async function origin() {
@@ -30,7 +39,7 @@ async function ipHash() {
   return createHash("sha256").update(`${process.env.SIGNUP_HASH_SECRET ?? "papr"}:${ip}`).digest("hex");
 }
 
-export async function signUp(input: SignUpInput): Promise<AuthResult> {
+export async function signUp(input: SignUpInput, intent?: SignupIntent): Promise<AuthResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = { ...parsed.data, email: parsed.data.email.toLowerCase() };
@@ -56,6 +65,9 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
         first_name: v.fullName.trim().split(/\s+/)[0] ?? "",
         company_name: v.company,
         phone: v.phone,
+        ...(intent?.plan && (VALID_PLANS as readonly string[]).includes(intent.plan) ? { signup_plan: intent.plan } : {}),
+        ...(intent?.period && (VALID_PERIODS as readonly string[]).includes(intent.period) ? { signup_period: intent.period } : {}),
+        ...(intent?.utm && Object.keys(intent.utm).length > 0 ? { signup_utm: JSON.stringify(intent.utm) } : {}),
       },
     },
   });

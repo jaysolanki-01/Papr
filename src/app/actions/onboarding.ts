@@ -66,6 +66,21 @@ export async function createWorkspace(formData: FormData): Promise<OnboardingRes
     return { success: false, error: profileError.message };
   }
 
+  // Copy signup intent (plan/period/UTM) from user metadata into the company row
+  const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
+  const signupPlan = meta.signup_plan;
+  const signupPeriod = meta.signup_period;
+  const signupUtmRaw = meta.signup_utm;
+  const intentUpdates: Record<string, unknown> = {};
+  if (signupPlan) intentUpdates.signup_plan = signupPlan;
+  if (signupPeriod) intentUpdates.signup_period = signupPeriod;
+  if (signupUtmRaw) {
+    try { intentUpdates.signup_utm = JSON.parse(signupUtmRaw); } catch { /* ignore */ }
+  }
+  if (Object.keys(intentUpdates).length > 0) {
+    await admin.from("companies").update(intentUpdates).eq("id", company.id);
+  }
+
   // Create default company settings — prefix derived from company name
   const prefix = derivePrefixFromName(companyName);
   await admin.from("company_settings").insert({

@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Check, X, ChevronRight, AlertTriangle } from "lucide-react";
+import { Check, X, ChevronRight, AlertTriangle, Star } from "lucide-react";
 import { getBillingStatus, getPaymentHistory } from "@/app/actions/billing";
 import { PLANS, PLAN_IDS, formatPaise, type PlanId } from "@/lib/billing/plans";
 import { TRIAL_DAYS } from "@/config/auth";
+import { getAuthenticatedProfile } from "@/lib/auth/guard";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
   solo: [
@@ -178,7 +180,26 @@ async function PaymentHistoryTable() {
   );
 }
 
+async function getSignupIntent(): Promise<{ plan: PlanId | null; period: "monthly" | "yearly" | null }> {
+  try {
+    const profile = await getAuthenticatedProfile();
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("companies")
+      .select("signup_plan, signup_period, plan")
+      .eq("id", profile.company_id)
+      .single();
+    // Only show preselection if user hasn't paid yet (still on trial)
+    if (!data || data.plan !== "trial") return { plan: null, period: null };
+    const p = data.signup_plan as PlanId | null;
+    const period = data.signup_period as "monthly" | "yearly" | null;
+    return { plan: p ?? null, period: period ?? null };
+  } catch { return { plan: null, period: null }; }
+}
+
 export default async function BillingPage() {
+  const signupIntent = await getSignupIntent();
+
   return (
     <div className="mx-auto max-w-5xl space-y-10 py-6 px-4">
       {/* Header */}
@@ -194,6 +215,30 @@ export default async function BillingPage() {
         <BillingStatusBanner />
       </Suspense>
 
+      {/* Signup intent banner */}
+      {signupIntent.plan && (
+        <div className="rounded-xl border border-primary/40 bg-primary/5 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div className="flex items-start gap-3">
+            <Star className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-medium">
+                You selected <span className="capitalize">{PLANS[signupIntent.plan].name}</span>
+                {signupIntent.period ? ` (${signupIntent.period === "yearly" ? "Annual" : "Monthly"})` : ""} on the pricing page.
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Ready to subscribe? Click below to go straight to checkout.
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/billing/checkout?plan=${signupIntent.plan}&period=${signupIntent.period ?? "monthly"}`}
+            className="shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors text-center"
+          >
+            Subscribe to {PLANS[signupIntent.plan].name}
+          </Link>
+        </div>
+      )}
+
       {/* Plan cards */}
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">Plans</h2>
@@ -201,14 +246,22 @@ export default async function BillingPage() {
           {PLAN_IDS.map((id) => {
             const plan = PLANS[id];
             const isPopular = id === "pro";
+            const isPreselected = id === signupIntent.plan;
             return (
               <div
                 key={id}
                 className={`relative flex flex-col rounded-xl border p-6 ${
-                  isPopular ? "border-primary bg-primary/5 shadow-lg" : "border-border bg-card"
+                  isPreselected ? "border-primary bg-primary/5 shadow-lg ring-2 ring-primary"
+                  : isPopular ? "border-primary bg-primary/5 shadow-lg"
+                  : "border-border bg-card"
                 }`}
               >
-                {isPopular && (
+                {isPreselected && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-primary-foreground whitespace-nowrap">
+                    Your selection
+                  </span>
+                )}
+                {!isPreselected && isPopular && (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-primary-foreground whitespace-nowrap">
                     Most popular
                   </span>
@@ -237,14 +290,14 @@ export default async function BillingPage() {
                   ))}
                 </ul>
                 <Link
-                  href={`/billing/checkout?plan=${id}&period=monthly`}
+                  href={`/billing/checkout?plan=${id}&period=${isPreselected && signupIntent.period ? signupIntent.period : "monthly"}`}
                   className={`block w-full rounded-lg px-4 py-2.5 text-sm font-medium text-center transition-colors ${
-                    isPopular
+                    isPreselected || isPopular
                       ? "bg-primary text-primary-foreground hover:bg-primary/90"
                       : "border border-border bg-background hover:bg-muted"
                   }`}
                 >
-                  Choose {plan.name}
+                  {isPreselected ? `Subscribe to ${plan.name}` : `Choose ${plan.name}`}
                 </Link>
               </div>
             );
